@@ -11,9 +11,9 @@ const btRef = () => FB.db.ref(`${FB.W}/saves/${BT.me}`);
   const h = new URLSearchParams(location.hash.slice(1)), w = h.get('w'), m = h.get('me'); if (btOk(w, 16)) lsSet('hi-w', w); BT.world = btOk(w, 16) ? w : lsGet('hi-w') || '';
   const own = lsGet('hi-me'); if (btOk(m, 24) && m !== own && (!own || !lsGet(BT.save) || confirm('このリンクは、別のキャラクターの物です。\nこの端末で、そのキャラクターに切り替えますか？\n（今のデータは控えに残ります）'))) { if (lsGet(BT.save)) lsSet('hi-old', JSON.stringify({ me: own, d: lsGet(BT.save) })); lsSet('hi-me', m); lsSet('hi-t', '0'); if (own) { try { localStorage.removeItem(BT.save); } catch (e) {} } }
   const ow = h.get('own'); if (btOk(ow, 16)) lsSet('hi-own', ow); // 作った人の鍵。アドレスからはすぐ消す
-  BT.me = lsGet('hi-me') || btKey(26); lsSet('hi-me', BT.me); if (BT.world && (!h.get('me') || h.get('mv'))) history.replaceState(null, '', `#w=${BT.world}`); // ふだんのアドレスは招待リンクと同じ。自分専用の鍵は載せない
+  BT.me = lsGet('hi-me') || btKey(26); lsSet('hi-me', BT.me); if (BT.world && (!h.get('me') || h.get('mv'))) history.replaceState(null, '', `${location.pathname}#w=${BT.world}`); // ふだんのアドレスは招待リンクと同じ。自分専用の鍵は載せない
   try { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) throw 0; } catch (e) { const p = [...document.querySelectorAll('p')].find(x => /読み込んで/.test(x.textContent)); if (p) p.innerHTML = 'このブラウザでは、3Dの画面を出せません。<br>SafariかChromeで開きなおしてください。'; return; }
-  FB.start(window.FB_CONFIG, BT.world); usStart();
+  FB.start(window.FB_CONFIG, BT.world); usStart(); iaShow();
   const limit = new Promise(r => setTimeout(r, 7000)); await Promise.race([limit, (async () => { if (!await FB.ready) return; try { const v = (await btRef().get()).val(); BT.checked = true; if (v && typeof v.d === 'string' && v.t > (+lsGet('hi-t') || 0) && v.d !== lsGet(BT.save)) { JSON.parse(v.d); lsSet(BT.save, v.d); lsSet('hi-t', String(v.t)); } } catch (e) { BT.err = true; } })()]);
   BT.seen = lsGet(BT.save) || ''; for (const f of window.GAME_FILES) { const s = document.createElement('script'); s.src = f; s.async = false; document.body.append(s); }
   setInterval(btSave, 5000); addEventListener('pagehide', () => btSave(true)); document.addEventListener('visibilitychange', () => { if (document.hidden) btSave(true); });
