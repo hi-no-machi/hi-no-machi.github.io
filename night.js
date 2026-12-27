@@ -52,7 +52,7 @@ $('sheet').addEventListener('click', e => { const q = e.target.closest('button')
 const NPL = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const BZ = [[-10, 1.6], [-5.3, -2.1], [-3.4, -7], [4.5, -6.6], [6.1, -1.5], [5.7, 2.7], [-1.5, 6.9], [-7.7, 6.5]];
 function nightStart(v) {
-  if (NG.on || S || DU.on || (D.nlog || []).includes(v.i)) return; sheet(''); if (HM.on) toTown(); runStop(); goal = null; $('nask').hidden = true; NG.ask = null; const el = NEL[D.nel] && (bestOf(D.nel) || D.nel === 'hi') ? D.nel : 'hi';
+  if (NG.on || S || DU.on || (D.nlog || []).includes(v.i)) return; sheet(''); if (HM.on) toTown(); forestOff(); if (me.position.z < FZ0) me.position.set(0, 0, FZ0 + 1); runStop(); goal = null; $('nask').hidden = true; NG.ask = null; const el = NEL[D.nel] && (bestOf(D.nel) || D.nel === 'hi') ? D.nel : 'hi';
   Object.assign(NG, { on: true, id: v.i, t0: v.t, by: v.by || '', real: v.i.startsWith('long-'), sh: shadowsOf(v.i), me: [], others: new Map(), el, cap: el === 'mi' ? 5 : 3, ch: 0, lit: 0, hit: 0, cd: {}, dirty: true, st: null, over: 0, look: 0, tk: 0, g: null, said: {} });
   const T = Math.max(0, (Date.now() - v.t) / 1e3); NG.me.push({ k: 0, i: 0, t: +T.toFixed(1), e: 0 }); for (const o of NET.others.values()) if (o.night?.i === v.i && o.pid) NG.others.set(o.pid, { n: o.name, e: o.night.e }); NG.ch = NG.cap; nightScene(); NG.wave = -1; NG.hit3 = []; $('ngt').hidden = false; $('hud').classList.add('nightly'); tell(true); [196, 165, 147].forEach((f, i) => beep(f, .9, 'sine', .12, f * .97, i * .5)); say('長い夜が来た。灯台を消さないように！', 'good'); folkFlee(T);
 }

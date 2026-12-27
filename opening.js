@@ -66,7 +66,7 @@ const STEPS = [
   ['台所で、まるパンを焼く', '左の台所で、手持ちの小麦2つを使います。', () => D.store.includes('maru') || D.done > 0, () => spotsT.find(s => s.id === 'cook')],
   ['掲示板の頼みごとを、1つかなえる', '広場の掲示板を見て、住人に物を届けます。', () => D.done > 0, () => spotsT.find(s => s.id === 'board')],
   ['丘に、自分のテントを張る', '南の門から「みんなの丘」へ行き、案内板で土地を選びます。', () => !!D.home, () => spotsT.find(s => s.id === (HM.on ? 'guide' : 'hill'))],
-  ['洞窟を、のぞいてみる', '街の北にあります。地下1階で引き返しても大丈夫です。', () => D.rec.dive > 0, () => spotsT.find(s => s.id === 'cave')]
+  ['洞窟を、のぞいてみる', '街の北の、森の奥にあります。森の入口で、ミナが待っています。地下1階で引き返しても大丈夫です。', () => D.rec.dive > 0, () => me.position.z > FZ0 && !GD.on ? folk.find(g => g.who === 'mina')?.position : spotsT.find(s => s.id === 'cave')]
 ], SPAY = 50;
 const stepNow = () => D.fs ? STEPS.findIndex((_, i) => !D.fs.includes(i)) : -1;
 const stepCard = () => { const n = stepNow(); return n < 0 ? '' : `<div class="card fsteps"><b>はじめの一歩</b>${STEPS.map(([a, b], i) => `<p class="${D.fs.includes(i) ? 'ok' : i === n ? 'now' : ''}"><i>${D.fs.includes(i) ? '済' : i + 1}</i><span>${a}${i === n ? `<small>${b}</small>` : ''}</span></p>`).join('')}</div>`; };
