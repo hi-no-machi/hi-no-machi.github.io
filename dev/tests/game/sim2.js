@@ -1,0 +1,20 @@
+const C=new Function(require('fs').readFileSync('core.js','utf8')+';return Core')();const val=i=>(C.ITEMS[i.k].pow||C.ITEMS[i.k].def)+(i.u?0:i.p||0);
+function run(pack,goal,deep){const S=C.start(pack,{deep});const lim=goal*900;let n=0;const seen={};const dirTo=(f,p,g)=>{const d=C.flow(f,g);let b=null,v=d[C.at(p.x,p.y)];C.DIRS.forEach(([dx,dy],i)=>{if(C.canStep(f,p.x,p.y,p.x+dx,p.y+dy)&&d[C.at(p.x+dx,p.y+dy)]<v){v=d[C.at(p.x+dx,p.y+dy)];b=i}});return b};
+while(!S.over&&n++<lim){const p=S.p,f=S.floors[S.depth-1];if(!seen[S.depth])seen[S.depth]=[p.lv,C.attack(S),C.guard(S),p.mhp];const by=k=>p.inv.find(i=>i.k===k);if(S.depth>=goal&&!f.items.length)return S.seen=seen,S;
+ const adj=f.mobs.filter(m=>C.cheb(m,p)===1&&C.canStep(f,p.x,p.y,m.x,m.y)&&!m.nap&&!m.hide);
+ if(!adj.length){let done=0;for(const [c,s] of [['weapon','wep'],['shield','shd']]){const l=p.inv.filter(i=>C.ITEMS[i.k].c===c).sort((a,b)=>val(b)-val(a)),w=l[0];if(w&&p[s]!==w.id){C.act(S,{a:'equip',id:w.id});done=1;break}
+   const o=l.slice(1).find(i=>val(i)<val(w)-0);if(o&&by('fuse')&&(o.p>0||C.ITEMS[o.k].sk)){C.act(S,{a:'use',id:by('fuse').id,to:o.id});done=1;break}if(l.length>1&&!by('fuse')){C.act(S,{a:'drop',id:l.at(-1).id});f.items=f.items.filter(i=>i.it!==l.at(-1));done=1;break}}
+  if(done)continue;if(by('whet')&&p.wep){C.act(S,{a:'use',id:by('whet').id});continue}if(by('oil')&&p.shd){C.act(S,{a:'use',id:by('oil').id});continue}}
+ if(f.rest&&!f.rest.used&&p.x===f.rest.x&&p.y===f.rest.y){C.act(S,{a:'rest'});continue}const near=f.mobs.filter(m=>!m.nap&&!m.hide&&C.visible(f,p,m.x,m.y));if(!(p.seal>0)&&(near.length>2||near.some(m=>m.boss)||near.length&&p.hp<p.mhp*.5)){const q=by('ice')&&!near.some(m=>m.slp)?by('ice'):by('star');if(q){C.act(S,{a:'use',id:q.id});continue}}
+ if(p.seal>0&&(p.hp<p.mhp*.45||p.food<30)&&!adj.length){C.act(S,{a:'wait'});continue}if(p.hp<p.mhp*.45&&!(p.seal>0)){const h=(p.mhp>90&&by('taiyo'))||by('brioche')||by('yakuso')||by('taiyo');if(h){C.act(S,{a:'use',id:h.id});continue}
+  if(adj.length){const t=by('nemuri')||by('moss')||by('hi')||by('warp');if(t){C.act(S,{a:'throw',id:t.id,d:C.DIRS.findIndex(([x,y])=>p.x+x===adj[0].x&&p.y+y===adj[0].y)});continue}}}
+ if(p.food<30&&!(p.seal>0)){const b=by('maru')||p.inv.find(i=>C.ITEMS[i.k].food&&i.id!==p.wep);if(b){C.act(S,{a:'use',id:b.id});continue}}
+ if(adj.length){C.act(S,{a:'move',d:C.DIRS.findIndex(([x,y])=>p.x+x===adj[0].x&&p.y+y===adj[0].y)});continue}
+ if(p.hp<p.mhp*.6&&p.food>40&&!f.mobs.some(m=>C.visible(f,p,m.x,m.y)&&!m.nap)){C.act(S,{a:'wait'});continue}
+ f.items=f.items.filter(i=>!i.price);let g=null;if(p.inv.length<10&&f.items.length)g=f.items[0];else g=f.rest&&!f.rest.used?f.rest:f.down||f.items[0]||f.up;
+ if(g.x===p.x&&g.y===p.y){if(g===f.down)C.act(S,{a:'stairs'});else if(!f.items.length)return S.seen=seen,S;else{f.items.splice(f.items.indexOf(g),1)}continue}
+ const d=dirTo(f,p,g);C.act(S,d==null?{a:'wait'}:{a:'move',d});
+}S.seen=seen;return S}
+const med=['maru','yakuso',{k:'sword',p:5},{k:'ishield',p:5}],hi=['maru',{k:'csword',p:6,s:['wide']},{k:'cshield',p:6},'yakuso','brioche'],top=['maru',{k:'msword',p:10,s:['wide','crit']},{k:'sunsh',p:10,s:['mirror']},'brioche','homef'];
+const only=process.argv[2];for(const [n,pk,deep] of [['本編・初めて',['maru','yakuso','stick'],0],['本編・鍛えた',med,0],['本編・深い階の装備',hi,0],['底なし・鍛えた',med,1],['底なし・深い階の装備',hi,1],['底なし・最高の装備',top,1]]){if(only&&+only!==deep)continue;const G=deep?100:20,N=deep?30:80,st={},cz={},reach=Array(G+1).fill(0);let c=0,tn=0;for(let i=0;i<N;i++){const S=run(pk,G,deep);const x=S.over?S.over.depth:S.depth;if(!S.over)c++;tn+=S.turn/x;for(let k=1;k<=x;k++)reach[k]++;if(S.over){const q=S.over.cause;cz[q]=(cz[q]||0)+1}for(const k in S.seen)(st[k]=st[k]||[]).push(S.seen[k])}
+const pts=deep?[5,10,15,20,30,40,50,60,70,80,90,100]:[3,5,7,8,10,12,14,16,18,20];console.log(n,'到達率%',pts.map(k=>k+':'+Math.round(reach[k]/N*100)).join(' '),'踏破',c,'1階',Math.round(tn/N)+'ターン',Object.entries(cz).sort((a,b)=>b[1]-a[1]).slice(0,7).map(x=>x.join('')).join(' '));console.log('   Lv/攻/守/HP',pts.filter(k=>st[k]).map(k=>k+':'+[0,1,2,3].map(i=>Math.round(st[k].reduce((a,b)=>a+b[i],0)/st[k].length)).join('/')).join(' '))}

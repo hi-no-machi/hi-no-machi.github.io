@@ -1,0 +1,9 @@
+node_modules/
+__pycache__/
+world.txt
+owner.txt
+firebase_rules*.txt
+rules.json
+*Firebaseルール*
+灯の街_*.png
+game/node_modules

@@ -1,0 +1,28 @@
+from mock3 import *
+async def main():
+  async with async_playwright() as p:
+    b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+    c=await b.new_context(viewport={'width':390,'height':780}); await c.add_init_script(MOCK+';'+DB)
+    await c.add_init_script("if(window.name==='B'){window.__deny=1;const g=Storage.prototype.getItem,s=Storage.prototype.setItem;Storage.prototype.getItem=function(k){return g.call(this,k==='chika3-v1'?'B':k)};Storage.prototype.setItem=function(k,v){return s.call(this,k==='chika3-v1'?'B':k,v)}}")
+    async def pg(n):
+      g=await c.new_page(); g.on('pageerror',lambda e:print(n,'ERR',e,(e.stack or '')[:300])); await g.route('**/three.min.js',lambda r:r.fulfill(body=three,content_type='text/javascript')); await g.route('**/fonts.g*/**',lambda r:r.abort()); await g.evaluate(f"window.name='{n}'")
+      await g.goto('http://localhost:8123/index.html'); await g.wait_for_timeout(1500); await g.fill('#mkname',n+'さん'); await g.click('#mkok'); await g.wait_for_timeout(300); await g.click('[data-close]'); return g
+    a=await pg('A'); ev=a.evaluate; W=a.wait_for_timeout; sh=lambda n:a.screenshot(path=n+'.png')
+    go="""(d,opt)=>{begin(Core.start(['sword','ishield','kinoko','maru'],opt||{}));S.opt=opt||{};S.p.hp=S.p.mhp=400;while(S.depth<d){const f=F();S.p.x=f.down.x;S.p.y=f.down.y;f.mobs=[];S.over=null;Core.act(S,{a:'stairs'})}S.p.hp=400;logs.length=0;$('log').replaceChildren()}"""
+    await ev("window.__go="+go)
+    # 店
+    print('shop',await ev("()=>{for(let n=0;n<30;n++){const g=Core.start;__go(3,{shop:1});if(F().shop)break}S.bag={amb:500};const f=F(),q=f.items.find(o=>o.price);f.mobs=[];S.p.x=f.shop.x;S.p.y=f.shop.y;f.seen.fill(1);loadFloor();window.__q=q;return [!!f.shop,f.items.filter(o=>o.price).length].join()}")); await ev("act({a:'wait'})"); await W(900); await sh('s1')
+    await ev("()=>{const f=F(),q=__q;const [dx,dy]=[[1,0],[-1,0],[0,1],[0,-1]].find(([x,y])=>Core.walk(f,q.x+x,q.y+y));S.p.x=q.x+dx;S.p.y=q.y+dy;act({a:'move',d:DIRS.findIndex(([a,b])=>a===-dx&&b===-dy)})}"); await W(900); print(await a.inner_text('#go'),await ev("S.bag.amb+'/'+__q.price+'/'+S.p.inv.length")); await a.click('#go'); await W(500); print('bought',await ev("(S.bag.amb||0)+'/'+S.p.inv.length+'/'+F().items.filter(o=>o.price).length")); await ev("itemMenu(S.p.inv[2].id)"); await a.click('[data-do=sell]'); await W(500); print('sold',await ev("(S.bag.amb||0)+'/'+S.p.inv.length"),await a.inner_text('#log'))
+    # 祠
+    print('altar',await ev("()=>{for(let n=0;n<60;n++){__go(5,{altar:1});if(F().altar)break}const f=F(),q=f.altar;f.mobs=[];f.seen.fill(1);const [dx,dy]=[[1,0],[-1,0],[0,1],[0,-1]].find(([x,y])=>Core.walk(f,q.x+x,q.y+y));S.p.x=q.x+dx;S.p.y=q.y+dy;loadFloor();window.__d=DIRS.findIndex(([a,b])=>a===-dx&&b===-dy);return !!q}")); await W(900); await sh('s2'); await ev("act({a:'move',d:__d})"); await W(1100); await sh('s3'); await a.click('[data-bless="1"]'); await W(800); print(await ev("S.p.inv.map(i=>Core.name(i)).join()+'/'+F().altar.used"))
+    # かげのすみか
+    print('house',await ev("()=>{for(let n=0;n<60;n++){__go(5,{house:1});if(F().house)break}const f=F(),c=f.house.c;f.seen.fill(1);const i=f.rm.findIndex((v,i)=>v===c&&f.t[i]===1&&!f.mobs.some(m=>m.x===i%34&&m.y===(i/34|0)));S.p.x=i%34;S.p.y=i/34|0;loadFloor();act({a:'wait'});return f.mobs.filter(m=>m.hs).length}")); await W(1300); await sh('s4'); print(await a.inner_text('#log'),await ev("scene()+moodNow()"))
+    # 新しい敵と、化けた箱、水辺
+    print('foes',await ev("()=>{for(let n=0;n<90;n++){__go(4,{});if(F().t.includes(3))break}const f=F(),w=f.t.indexOf(3),x=w%34,y=w/34|0;f.seen.fill(1);f.items=[];S.p.x=x;S.p.y=y+f.t.filter((v,i)=>v===3&&i%34===x&&f.rm[i]===f.rm[w]).length;const mk=(k,dx,dy,o={})=>({id:9000+dx*10+dy,k,x:S.p.x+dx,y:S.p.y+dy,hp:60,mhp:60,atk:3,def:0,nap:false,slp:9,al:9,loot:null,...o});f.mobs=[mk('slug',-1,0),mk('monkey',1,0),mk('flute',-1,-1),mk('mimic',2,0),mk('mimic',1,1,{hide:'cshield'})].filter(m=>f.t[m.y*34+m.x]===1);loadFloor();return f.mobs.map(m=>m.k).join()}")); await W(900); await sh('s5')
+    print('mimic',await ev("()=>{const f=F();f.mobs=[{id:9500,k:'mimic',x:S.p.x-1,y:S.p.y,hp:9,mhp:9,atk:9,def:0,nap:true,slp:0,al:0,loot:null,hide:'sword'}];loadFloor();const h=S.p.hp;act({a:'move',d:6});return h}")); await W(1400); print(await ev("[S.p.hp,F().mobs[0]?.hide,S.p.x].join()"),await a.inner_text('#log')); await ev("act({a:'move',d:6})"); await W(1200)
+    # 投げ返し、火に強い敵
+    print(await ev("()=>{const f=F();S.p.x=f.up.x;S.p.y=f.up.y;let r=[];for(const d of [2,6,0,4]){const [dx,dy]=DIRS[d];if(Core.walk(f,S.p.x+dx,S.p.y+dy)&&Core.walk(f,S.p.x+2*dx,S.p.y+2*dy)){f.mobs=[{id:9600,k:'monkey',x:S.p.x+2*dx,y:S.p.y+2*dy,hp:50,mhp:50,atk:5,def:0,nap:false,slp:0,al:9}];const it=S.p.inv.find(i=>ITEMS[i.k].food)||S.p.inv[0];const e=Core.act(S,{a:'throw',id:it.id,d});r.push(e.filter(q=>q.t==='log').map(q=>q.m).join('／'));f.mobs=[{id:9601,k:'wisp',x:S.p.x+2*dx,y:S.p.y+2*dy,hp:5,mhp:50,atk:5,def:0,nap:false,slp:0,al:9}];S.p.inv.push({id:9700,k:'hi'});const g=Core.act(S,{a:'throw',id:9700,d});r.push(g.filter(q=>q.t==='log').map(q=>q.m).join('／'));break}}return r.join('\\n')}"))
+    await ev("()=>{D.foe={slime:3,kage:1,monkey:2,mimic:1,dragon:1,slug:1,flute:1};bag()}"); await W(200); await a.click('[data-foes]'); await W(400); await sh('s6'); await b.close()
+asyncio.run(main())
+import cv2,numpy as np
+for o,l in (('S1',['s1','s2','s3']),('S2',['s4','s5','s6'])): cv2.imwrite(o+'.png',np.hstack([cv2.imread(x+'.png') for x in l]))
