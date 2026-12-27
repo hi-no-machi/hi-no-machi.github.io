@@ -299,7 +299,7 @@ const Core = (() => {
     if (m.hp <= 0 && kd(m).revive && !m.rv) { m.rv = 1; m.hp = Math.ceil(m.mhp * .4); m.slp = 3; ev.push({ t:'zzz', id: m.id }); return log(`${mn(m)}は倒れたが、また起き上がろうとしている！`, 'bad'); }
     if (m.hp <= 0) {
       f.mobs = f.mobs.filter(o => o !== m); S.kills++;
-      ev.push({ t:'die', id: m.id, k: m.k });
+      ev.push({ t:'die', id: m.id, k: m.k, b: m.boss ? 1 : 0 });
       log(`${mn(m)}を倒した${m.boss ? '！！' : ''}`, m.boss ? 'good' : ''); if (m.boss) { genD = eff(S.depth) + 3; dropItem(f, m.x, m.y, newItem('life')); dropItem(f, m.x, m.y, found(randomKind(true), genD)); dropItem(f, m.x, m.y, { ...newItem('amb'), n: Math.round(200 + eff(S.depth) * 40) }); } if (m.k === 'mimic') dropItem(f, m.x, m.y, (genD = eff(S.depth) + 2, found(randomKind(true), genD)));
       if (m.loot) { dropItem(f, m.x, m.y, m.loot); log(`盗まれた${name(m.loot)}を落とした`, 'good'); }
       if (MOBS[m.k].gift && Math.random() < MOBS[m.k].gift) dropItem(f, m.x, m.y, newItem(pick(['yakuso', 'yakuso', 'nemuri', 'hi', 'warp']))); else if (m.k === 'golem') { dropItem(f, m.x, m.y, newItem('stone')); if (Math.random() < .5) dropItem(f, m.x, m.y, newItem('crystal')); }
