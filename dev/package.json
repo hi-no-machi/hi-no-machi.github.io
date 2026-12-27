@@ -1,0 +1,1 @@
+{ "name": "hi-no-machi-dev", "private": true, "description": "灯の街：組み立てとテストの道具", "dependencies": { "firebase": "13.5.1", "three": "0.160.0" }, "devDependencies": { "targaryen": "3.1.0", "ws": "7.5.16" } }

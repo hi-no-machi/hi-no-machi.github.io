@@ -1,0 +1,5 @@
+const WS = require('ws'), W = '/worlds/testworldcode123456/room/'; const N = +process.argv[2], walk = +process.argv[3];
+const ava = '{"type":"human","skin":0,"hair":"short","hairc":2,"kind":"fox","fur":0,"eye":"round","eyec":0,"wear":"tunic","c1":0,"c2":8,"head":"goggle","glass":"none","neck":"scarf","c3":1,"back":"pack","lit":"s.5"}';
+for (let i = 0; i < N; i++) { const u = 'abcdefghijklmnopqrstuvwx' + String(1000 + i), id = `${u}_bot${i}`, w = new WS('ws://localhost:5555/.ws?v=5&ns=' + u); let r = 0, t = Math.random() * 9; const send = (a, b) => w.send(JSON.stringify({ t: 'd', d: { r: ++r, a, b } }));
+  w.on('open', () => { send('o', { p: W + id, d: null }); send('m', { p: W + id, d: { a: ava, e: 'null', g: 'null', h: '0', i: `"u4x3t3v663p6s0b1${i}"`, l: 'null', n: `"友${i}"`, p: '[0,0,0,0,0]', q: 'null', s: '0', w: 'null' } });
+    setInterval(() => { t += .05; const on = (Date.now() / 1000 + i * 3) % 10 < walk * 10; if (on) send('m', { p: W + id, d: { p: JSON.stringify([+(Math.cos(t + i) * 9).toFixed(2), +(Math.sin(t + i) * 9 + 6).toFixed(2), +t.toFixed(2) % 6, 0, 0]) } }); }, 170); }); }
