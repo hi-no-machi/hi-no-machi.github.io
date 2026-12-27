@@ -71,17 +71,19 @@ function extras(b, a) { // 首と背中
   if (a.neck === 'tie') { for (const k of [-1, 1]) put3(b, ball, c, k * .055, .49, .145, .055, .036, .025, 0, 0, k * .4); put3(b, ball, dim(c, .8), 0, .49, .158, .022); }
   if (a.neck === 'bell') { put3(b, ring1, c, 0, .51, 0, .115, .115, .3, Math.PI / 2); put3(b, ball, 0xffcf5c, 0, .475, .145, .04); put3(b, box1, 0x7a5a20, 0, .462, .183, .04, .008, .01); }
   const z = a.wear === 'cape' ? -.29 : -.25;
+  if (RLM[a.neck]) RLM[a.neck](b, z); if (RLM[a.back]) RLM[a.back](b, z);
   if (a.back === 'pack') { put3(b, box1, 0x9a6238, 0, .36, z, .26, .27, .14); put3(b, ball, 0x865230, 0, .46, z - .01, .145, .075, .09); limb(b, 0xe4d2a4, [-.13, .55, z], [.13, .55, z], .055); put3(b, box1, 0xffcf5c, 0, .35, z - .075, .05, .05, .02); }
   if (a.back === 'wing') for (const k of [-1, 1]) for (const [x, y, s, r] of [[.13, .48, 1, .9], [.17, .4, .85, 1.3], [.15, .33, .65, 1.7]]) put3(b, ball, 0xffffff, k * x, y, z + .02, .05 * s, .15 * s, .025, 0, k * .4, -k * r);
   if (a.back === 'shroom') { limb(b, 0xe8f5ee, [0, .3, z + .02], [0, .5, z - .04], .05); put3(b, shell, glow(0x59f0d8), 0, .5, z - .04, .17, .13, .17, -.25); for (const [x, q] of [[.07, .05], [-.08, .02], [0, -.09]]) put3(b, ball, glow(0xffffff), x, .605, z - .06 + q, .022); halo(b, 0x46f0e0, 0, .56, z - .05, .75); }
   if (a.back === 'quiver') { put3(b, cyl1, 0x7a4a2a, .02, .38, z + .03, .075, .32, .075, 0, 0, -.4); for (const [x, h, q] of [[-.02, .64, 0xf4e6c4], [.05, .67, 0xe4c48a], [.1, .61, 0xf4e6c4]]) limb(b, q, [x + .02, .5, z + .03], [x + .06, h, z + .03], .022); }
 }
-const capped = a => a.head === 'straw' || a.head === 'witch' || a.head === 'silk' || a.head === 'beret'; // 頭にかぶる帽子。帽子の中に入る毛は描かない
+const RLM = {}, CAPS = new Set(['straw', 'witch', 'silk', 'beret']), capped = a => CAPS.has(a.head); // 頭にかぶる帽子。帽子の中に入る毛は描かない
 const HATP = { // 帽子の形。髪のふくらみ（頭の約1.1倍）より外側を通す。耳のある動物は、耳の間に収まる細い形
   straw: [[0, .84], [.42, .82], [.72, .68], [.93, .38], [1.03, .06], [1.66, -.06], [1.7, -.02], [1.03, .12]], strawe: [[0, .62], [.4, .6], [.66, .46], [.76, .06], [1.5, -.06], [1.54, -.02], [.76, .12]],
   witch: [[.02, 1.9], [.13, 1.5], [.4, 1.02], [.74, .68], [1, .2], [1.04, .08], [1.62, -.04], [1.66, 0], [1.04, .14]] };
 function headwear(h, r, a, ears) { // 頭と顔の飾り
   const c = COLORS[a.c3], id = a.head, r1 = r, fluffy = ears ? a.kind === 'sheep' : a.hair === 'curly', slim = ears && a.kind !== 'sheep'; if (fluffy && !capped(a)) r *= 1.2; // もこもこの毛には、飾りも一回り大きく
+  const own = (m, k) => { const q = grp(); q.scale.setScalar(k); h.add(q); m(q); }; if (RLM[id]) own(RLM[id], r); if (RLM[a.glass]) own(RLM[a.glass], r1); // 落とし物の飾り（relics.js）
   if (id === 'goggle') { put3(h, ring1, 0x5b3a2c, 0, r * .52, -r * .02, r * .98, r * .96, r * .9, Math.PI / 2 - .12); for (const k of [-1, 1]) { const q = onFace(h, r * 1.07, k * .32, .56); put3(q, disc1, 0xc99a4e, 0, 0, 0, r * .27, r * .27, .05); put3(q, ball, glow(0x8fe6ea), 0, 0, .025, r * .2, r * .2, .015); put3(q, ball, glow(0xffffff), -.02, .02, .038, .014); } }
   if (id === 'straw') { const y = r * (slim ? .66 : .62); put3(h, lathe(slim ? 'strawe' : 'straw', HATP[slim ? 'strawe' : 'straw']), two(0xe9c878), 0, y, -r * .06, r, r, r, -.12); put3(h, lathe('hatb', [[1, .5], [.97, -.5], [1.02, -.5], [1.02, .5]]), two(c), 0, y + r * .15, -r * .08, r * (slim ? .78 : 1.03), r * .16, r * (slim ? .78 : 1.03), -.12); }
   if (id === 'witch' && slim) { put3(h, lathe('witche', [[.02, 1.5], [.1, 1.2], [.34, .5], [.66, .12], [.7, .04], [1.3, -.06], [1.32, -.02], [.7, .1]]), two(c), 0, r * .55, -r * .1, r * 1.12, r * 1.05, r * 1.12, -.2); put3(h, ball, glow(0x7af0e0), r * .1, r * 2.0, -r * .52, .03); }

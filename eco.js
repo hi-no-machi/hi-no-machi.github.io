@@ -15,7 +15,7 @@ const FURN = { // よろず屋でだけ手に入る家具 [名前, 値段, 形]
 };
 G.ring = G.ring || new T.TorusGeometry(1, .09, 6, 22);
 for (const [k, [n, y]] of Object.entries(FURN)) PROP[k] = [n, '', y];
-const HATS = { silk: 1800, star: 2600, crown: 9000 }, HATX = ['hood', 'flame'], hatOk = k => (!HATS[k] && !HATX.includes(k)) || !!D.hats?.[k];
+const HATS = { silk: 1800, star: 2600, crown: 9000 }, HATX = ['hood', 'flame'], hatOk = k => k.startsWith('r_') ? !!D.rel?.[k.slice(2)] : (!HATS[k] && !HATX.includes(k)) || !!D.hats?.[k], ownL = l => l.filter(x => hatOk(x[0]));
 const PRICE = { wheat: 8, wood: 20, stone: 20, crystal: 90, shroom: 30, maru: 30, baguette: 45, brioche: 90, kinoko: 80, chikara: 140, yakuso: 35, nemuri: 45, warp: 120, hi: 60, stick: 60, peel: 100, sword: 320, kama: 280, hammer: 420, csword: 700, fsword: 1100, msword: 1900, lid: 60, wshield: 110, ishield: 300, shell: 420, cshield: 700, mirror: 1100, sunsh: 1900, whet: 90, oil: 90, moss: 30, fuse: 260, homef: 180, spear: 2100, dsword: 2500, ysword: 3300, lsword: 4400, scale: 2300, starsh: 2900, yshield: 4000, star: 130, ice: 130, life: 600, taiyo: 90 }, GEMP = 900, GEMV = { 水底の鐘: 3000, 眠る火種: 3000, はじまりの灯: 12000, 根っこの冠: 1500, 笑うきのこ: 2000, 湖の真珠: 2500, 虹のプリズム: 3500, とけない雪: 4500, 火山の心臓: 6000, 止まらない時計: 7500, 沈んだ街の表札: 9000, 落ちてきた星: 12000, 夜明けの種: 20000 }, gearP = g => Math.round((PRICE[g.k] + Math.max(0, g.p) * 60 + (g.s?.length || 0) * 150) * (g.p < 0 ? .6 : 1)); // よろず屋が買い取る値段
 const RANKS = [['テント', 500, 6], ['小さな家', 3000, 9], ['広い家', 10000, 10], ['二階建て', 25000, HH], ['地下室つきの家', 50000, HH]]; // [呼び名, 代金, 建てられる高さ]
 const RNOTE = ['', '布の屋根から、木の家へ。高さ9段まで建てられます。', '敷地が、土地いっぱいの16×16マスに広がります。', '高さ14段まで。二階建てや塔が建てられます。', '地面を掘れるようになります。32×32マス、深さ10段。'];
