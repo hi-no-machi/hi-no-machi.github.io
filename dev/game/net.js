@@ -29,7 +29,7 @@ const unbake = g => g.traverse(o => { if (o.baked) { o.geometry.dispose(); o.mat
 
 function bubble(text) { // 吹き出し
   const c = document.createElement('canvas'), g = c.getContext('2d'), f = '700 38px "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif'; g.font = f; const w = Math.ceil(g.measureText(text).width) + 48; c.width = w; c.height = 86; g.font = f; g.fillStyle = '#fff6e6'; g.beginPath(); g.roundRect(0, 0, w, 66, 26); g.fill(); g.beginPath(); g.moveTo(w / 2 - 12, 64); g.lineTo(w / 2, 84); g.lineTo(w / 2 + 12, 64); g.fill(); g.fillStyle = '#3a2430'; g.textBaseline = 'middle'; g.fillText(text, 24, 35);
-  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false, fog: false })); s.scale.set(w / 86 * .62, .62, 1); s.renderOrder = 12; return s;
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false, fog: false })); s.scale.set(w / 86 * .62, .62, 1); s.renderOrder = 12; s.layers.set(1); return s;
 }
 function talk(o, i) { // o: 話す人（自分なら me）
   if (o.bub) { TS.remove(o.bub); o.bub.material.map.dispose(); o.bub.material.dispose(); } o.bub = bubble(STAMPS[i]); o.bubT = 3.2; TS.add(o.bub);
