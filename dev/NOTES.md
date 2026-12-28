@@ -41,6 +41,7 @@
 | home.js / build.js / order.js / co.js | みんなの丘、ブロック建築、工務店、共同の建築 |
 | eco.js / shop.js | こはく、よろず屋、お店 |
 | lights.js / duel.js / trial.js | 灯あつめ、灯くらべ、試練 |
+| map.js | 右上の地図と、設定画面 |
 | night.js / hurt.js | 長い夜と、街の被害・修理 |
 | lore.js / life.js | 物語と結び、暮らしの腕前 |
 | neighbors.js | 通行人の動物と、見本の家 |
