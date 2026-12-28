@@ -35,8 +35,8 @@ function drum(t, v, f0 = 110) { const a = MU.ac, o = a.createOscillator(), g = a
 
 function playBar(k, n, t, mood = 0) { // k番の曲の、n小節目をt秒から演奏する。mood：緊張の強さ0〜3
   const Q = SONGS[k], L = Q.m.length, i = n % L, turn = Math.floor(n / L), up = Q.up || 0, bt = 60 / Q.t, C = Q.c[i], ch = C.n.map(x => C.r + x + up), r = C.r + up - (C.r + up > 47 ? 12 : 0), at = b => t + b * bt + Math.random() * .008, hum = () => .86 + Math.random() * .24, tone = j => ch[j % ch.length] + 12 * Math.floor(j / ch.length);
-  const s = Q.s, rest = s !== 'chase' && turn % 3 === 2 && i < L / 2; // 3回に1度、旋律は前半を休む
-  if (!rest && !(s === 'chase' && mood < 1)) { const o = turn % 2 && s !== 'chase' ? ({ flute: 'pluck', pluck: 'flute', box: 'box' })[Q.lead] || Q.lead : Q.lead, oct = Q.lead === 'box' && s !== 'drip' ? 12 : 0; for (const [b, d, m] of Q.m[i]) voice(o, m + up + oct, at(b), d * bt * .94, hum()); }
+  const s = Q.s, rest = s !== 'chase' && turn % 3 === 2 && i < L / 2; // 3回に1度、前半は旋律をオルゴールで静かに鳴らす。まるごと休むと、スマホの小さなスピーカーでは曲が止まって聞こえる
+  if (!(s === 'chase' && mood < 1)) { const o = rest ? 'box' : turn % 2 && s !== 'chase' ? ({ flute: 'pluck', pluck: 'flute', box: 'box' })[Q.lead] || Q.lead : Q.lead, oct = Q.lead === 'box' && s !== 'drip' ? 12 : 0; for (const [b, d, m] of Q.m[i]) voice(o, m + up + oct, at(b), d * bt * .94, (rest ? .5 : 1) * hum()); }
   if (s === 'walk') { voice('bass', r, at(0), bt); voice('bass', r + 7, at(2), bt, .8); [1, 1.5, 3, 3.5].forEach((b, j) => { voice('pluck', tone(j % 3 + 1), at(b), bt * .5, .42 * hum()); voice('pluck', tone(j % 3), at(b), bt * .5, .34 * hum()); }); for (let b = 0; b < 4; b += .5) noise(at(b), .045, b % 1 ? .022 : .012, 6500); if (i % 8 === 7) voice('box', tone(4) + 12, at(3), bt, .4); }
   if (s === 'roll') { voice('bass', r, at(0), bt * 2, .8); ch.forEach(m => voice('pad', m, t, bt * 3.6, .7)); [0, 1, 2, 3, 2, 1].forEach((j, q) => voice('pluck', tone(j), at(.5 + q * .5), bt, .3 * hum())); }
   if (s === 'air') { voice('bass', r, at(0), bt * 3, .6); ch.forEach(m => voice('pad', m, t, bt * 3.8, .9)); [2, 4, 3].forEach((j, q) => voice('box', tone(j), at(1 + q), bt, .26 * hum())); }
@@ -53,12 +53,16 @@ function scene() { // 今、流れる曲
 }
 const inHouseF = () => { const f = S && !S.over && F(); return !!f?.house?.on && f.mobs.some(m => m.hs && !m.nap); };
 const moodNow = () => S && inHouseF() ? 1 : NG.on ? Math.min(2, Math.max(0, NG.wave)) : S && S.treasure ? 1 : 0;
+const AHEAD = 2.5; // 何秒先まで音を予約しておくか。短いと、画面が重くなって次の予約が遅れたときに途切れる
+let wakeAt = 0;
+function wakeAC() { if (!AC || !D.snd || document.hidden || AC.state === 'running' || AC.state === 'closed') return; try { AC.resume().catch(() => {}); } catch (e) {} } // 電話や、ほかのアプリの音で止められたあと、鳴らしなおす
 function musicTick() {
   if (!AC || document.hidden) return; if (!MU.ac) { if (!D.snd || D.nomu) return; muSet(AC); } const now = AC.currentTime, k = D.snd && !D.nomu ? scene() : '';
   if (k !== MU.k) { const o = MU.bus; if (o) { o.gain.cancelScheduledValues(now); o.gain.setValueAtTime(o.gain.value, now); o.gain.linearRampToValueAtTime(0, now + 1.1); setTimeout(() => { o.disconnect(); o.send.disconnect(); }, 3500); } MU.bus = null; MU.k = k; MU.at = now + (o ? .7 : .15); if (k) { MU.bus = muBus(SONGS[k].v); if (k === 'long') MU.bar.long = 0; else MU.bar[k] = Math.ceil((MU.bar[k] || 0) / 8) * 8; } } // 同じ場所へ戻ったら、曲の区切りから続ける
-  if (!k || AC.state !== 'running') return; if (MU.at < now) MU.at = now + .06; while (MU.at < now + .7) { MU.at += playBar(k, MU.bar[k], MU.at, moodNow()); MU.bar[k]++; }
+  if (AC.state !== 'running') { if (Date.now() - wakeAt > 1000) { wakeAt = Date.now(); wakeAC(); } return; } if (!k) return; if (MU.at < now) MU.at = now + .06; while (MU.at < now + AHEAD) { MU.at += playBar(k, MU.bar[k], MU.at, moodNow()); MU.bar[k]++; }
 }
 setInterval(musicTick, 120);
+for (const e of ['touchend', 'click']) addEventListener(e, wakeAC, true); // iPhoneは、指を離したときでないと音を始められないことがある
 document.addEventListener('visibilitychange', () => { if (!AC) return; if (document.hidden) AC.suspend(); else AC.resume().catch(() => {}); });
 { // 音のボタン：全部 → 音楽だけ消す → 全部消す
   const b = $('snd'), show = () => b.textContent = !D.snd ? '音 切' : D.nomu ? '曲 切' : '音 入'; b.onclick = () => { if (!D.snd) { D.snd = true; D.nomu = false; } else if (!D.nomu) D.nomu = true; else D.snd = false; show(); save(); musicTick(); say(!D.snd ? '音を全部消した' : D.nomu ? '音楽を消した。効果音は鳴る' : '音楽と効果音を鳴らす'); }; show();
