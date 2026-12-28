@@ -84,7 +84,7 @@ function buildTown() {
   // 道と広場
   const dots = [], path = (x0, z0, x1, z1, w = .75) => { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / .4); for (let i = 0; i <= n; i++) dots.push([x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, w * (.92 + (i * 7 % 5) * .04)]); };
   path(0, 0, 0, -6.4, .95); path(0, 0, -7, -1.2); path(-1, 1, -7.4, 3.2); path(0, .6, 5.4, 2.4); path(1, -1, 4.6, -3); path(0, 1, 0, 17, .8); path(-6.6, 4.6, -9.5, 5.6); path(-9.5, 5.6, -12.8, 6.4); path(-12.8, 6.4, -10, 10.7); path(-10, 10.7, -5, 11.8); path(-5, 11.8, 0, 11.8); path(-7, -.7, -13.4, .2); path(4.6, -3, 8.5, -2.7); path(8.5, -2.7, 13.2, -1); path(13.2, -1, 14, 3.6); path(14, 3.6, 12, 7.8); path(12, 7.8, 6, 9.6); path(6, 9.6, 0, 9.6); path(0, 15, 8, 14.6); if (B.forge) path(-2, -1, -4.4, -4.2);
-  dots.push([0, .3, 2.7]); const disc = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 26), mat(0xecd6a6), dots.length); dots.forEach(([x, z, r], i) => { O.rotation.set(0, 0, 0); O.position.set(x, .012, z); O.scale.set(r, .03, r); O.updateMatrix(); disc.setMatrixAt(i, O.matrix); }); disc.receiveShadow = true; disc.frustumCulled = false; TS.add(disc);
+  dots.push([0, .3, 2.7]); const disc = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 26), mat(0xecd6a6), dots.length); dots.forEach(([x, z, r], i) => { O.rotation.set(0, 0, 0); O.position.set(x, .012, z); O.scale.set(r, .03, r); O.updateMatrix(); disc.setMatrixAt(i, O.matrix); }); disc.receiveShadow = true; disc.frustumCulled = false; TS.add(disc); MP.roads = dots;
   const onPath = (x, z, m = .25) => dots.some(([a, b, r]) => Math.hypot(a - x, b - z) < r + m);
   // 草と花
   const rnd = k => { const v = Math.sin(k * 127.1) * 43758.5; return v - Math.floor(v); }; tufts = new T.InstancedMesh(G.cone, mat(0xffffff), 920); let n = 0;
@@ -200,7 +200,7 @@ function townFrame(dt, t) {
     if (dm < 1.5) g.ang = Math.atan2(p.x - g.position.x, p.z - g.position.z); else if ((g.wait -= dt) < 0) { const dx = g.to.x - g.position.x, dz = g.to.z - g.position.z, d = Math.hypot(dx, dz); if (d < .08) { g.wait = 2 + Math.random() * 5; const a = Math.random() * 6.28, r = Math.random() * 1.1, x = f.x + Math.cos(a) * r, z = f.z + Math.sin(a) * r; if (!solid.some(([sx, sz, sr]) => Math.hypot(sx - x, sz - z) < sr + .4)) g.to.set(x, 0, z); } else { on = true; g.position.x += dx / d * dt * .9; g.position.z += dz / d * dt * .9; g.ang = Math.atan2(dx, dz); } }
     step(g, on); g.tag.position.set(g.position.x, 1.85 * (f.s || 1), g.position.z); g.tag.visible = dm < 3.4;
   }
-  walkStep(dt, t); othersStep(dt, t, step); orbStep(t); trialStep(dt, t); outStep(dt, t); stepStep(dt, t);
+  walkStep(dt, t); othersStep(dt, t, step); orbStep(t); trialStep(dt, t); outStep(dt, t); stepStep(dt, t); mapStep(dt);
   if ((smoke.t += dt) > .5 && !calm) { smoke.t = 0; const m = new T.Mesh(G.ball, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .4, depthWrite: false })); m.position.copy(smoke.at); m.scale.setScalar(.12); TS.add(m); smoke.list.push({ m, t: 0 }); }
   smoke.list = smoke.list.filter(q => { q.t += dt * .4; q.m.position.y += dt * .6; q.m.position.x += dt * .15; q.m.scale.setScalar(.12 + q.t * .35); q.m.material.opacity = .4 * (1 - q.t); if (q.t < 1) return true; TS.remove(q.m); q.m.material.dispose(); return false; });
   for (let i = pf.length - 1; i >= 0; i--) { const q = pf[i]; q.t += dt * 1.6; q.v[1] -= dt * 7; q.m.position.x += q.v[0] * dt; q.m.position.y = Math.max(.04, q.m.position.y + q.v[1] * dt); q.m.position.z += q.v[2] * dt; q.m.scale.multiplyScalar(1 - dt * 2); if (q.t > 1) { TS.remove(q.m); pf.splice(i, 1); } }
@@ -282,7 +282,7 @@ function town(from) { // 街を開く
   if (OP.boot) return; if (!D.ava) maker(true); else hello();
 }
 function hello() {
-  if (!D.hello) { D.hello = 1; if (!D.fs && !D.done && !D.home && !D.rec.dive) D.fs = []; save(); townHud(); sheet(`<h2>ようこそ、灯の街へ</h2><p>ここは、闇に沈まずに残った、小さな広場です。畑も、台所も、洞窟もあります。</p><p>暮らすのも、建てるのも、もぐるのも自由です。誰かの役に立つたび、新しい<b>灯</b>が見つかります。</p>${stepCard()}<p class="how">歩くには、左下に指を置いて動かすか、行きたい場所を押します。くわしくは、右上の「遊び方」でいつでも見られます。</p><button class="big" data-close>はじめる</button>`); }
+  if (!D.hello) { D.hello = 1; if (!D.fs && !D.done && !D.home && !D.rec.dive) D.fs = []; save(); townHud(); sheet(`<h2>ようこそ、灯の街へ</h2><p>ここは、闇に沈まずに残った、小さな広場です。畑も、台所も、洞窟もあります。</p><p>暮らすのも、建てるのも、もぐるのも自由です。誰かの役に立つたび、新しい<b>灯</b>が見つかります。</p>${stepCard()}<p class="how">歩くには、左下に指を置いて動かすか、行きたい場所を押します。くわしくは、右上の「設定」にある「遊び方」で、いつでも見られます。</p><button class="big" data-close>はじめる</button>`); }
 }
 // ----- 街の操作 -----
 { // 左下のスティック。触れた場所が中心になり、どの向きにも歩ける
