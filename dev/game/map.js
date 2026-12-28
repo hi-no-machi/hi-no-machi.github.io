@@ -22,6 +22,7 @@ function mapDraw(c, big) { // 小さい地図は印だけ。大きい地図に�
     g.fillStyle = '#7d5538'; for (let i = 0; i < 9; i++) { const q = PLOT(i); g.fillRect(X(q.x - .7), Z(q.z - .7), 1.4 * k, 1.4 * k); }
     const at = spotsT.filter(s => MAPP[s.id]); for (const s of at) pin(MAPP[s.id][0], s.x, s.z); for (const s of at) word(MAPP[s.id][1], s.x, s.z, MAPP[s.id][2]); for (const n of MAPN) word(...n);
   }
+  { const q = stepAim(); if (q) { dot('#2a1826', q.x, q.z, 7 * u); dot('#ffcf5c', q.x, q.z, 5.5 * u); dot('#e2503a', q.x, q.z, 2.5 * u); if (big) word('次はここ', q.x, q.z, 'd'); } } // はじめの一歩の行き先
   for (const o of NET.others.values()) if (o.g?.visible) dot('#9fe8ff', o.g.position.x, o.g.position.z, 3.5 * u);
   g.save(); g.translate(X(me.position.x), Z(me.position.z)); g.rotate(Math.PI - (me.ang || 0)); const r = (big ? 8 : 6) * u; g.beginPath(); g.moveTo(0, -r); g.lineTo(r * .75, r * .8); g.lineTo(0, r * .4); g.lineTo(-r * .75, r * .8); g.closePath(); g.fillStyle = '#ef5a3c'; g.strokeStyle = '#fff'; g.lineWidth = 1.5 * u; g.lineJoin = 'round'; g.fill(); g.stroke(); g.restore(); // 自分。とがったほうが、向いている先
 }
