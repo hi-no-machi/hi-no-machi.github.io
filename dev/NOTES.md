@@ -42,6 +42,7 @@
 | eco.js / shop.js | こはく、よろず屋、お店 |
 | lights.js / duel.js / trial.js | 灯あつめ、灯くらべ、試練 |
 | map.js | 右上の地図と、設定画面 |
+| tips.js | 初めての場所の案内（見た印は `D.tip`。もう慣れた人には `all` を付けて出さない）。「はじめの一歩」5つは opening.js |
 | look.js | 灯のにじみ（ブルーム）と、夜の色。描き終えた画面に重ねる。洞窟の水の映りこみもここ。重い端末では自動で切れる。名札は `TAGS` の層に置くと、にじまない |
 | night.js / hurt.js | 長い夜と、街の被害・修理 |
 | lore.js / life.js | 物語と結び、暮らしの腕前 |
@@ -62,6 +63,7 @@
 Chrome、`pip install playwright`、`npm install` が必要。
 - `bash dev/test.sh t1.py`：2人をつないだ通し。t2 使用量の記録、t3 人数ごとの通信量、t4 LINEからの移動、t5 落とし物、t6 森と案内
 - `cd dev/game && node ../tests/game/fuzz.js`：ダンジョンをでたらめに遊ばせて、異常をさがす。`rooms.js` は届かない部屋さがし、`sim2.js` は難しさの目安
+- `tut.py`：はじめての案内（新しい人をスマホとパソコンで、もう遊んでいる人も）。引数 `p` `w` `old` で1つだけにできる
 - 画面ごと：`cd dev/game && ln -s ../node_modules . && python3 -m http.server 8123` を動かしたまま、別の画面で `cd dev/game && PYTHONPATH=../tests/game python3 ../tests/game/nb.py` など
 
 ## データとお金
