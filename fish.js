@@ -1,5 +1,5 @@
-// ===== 池の釣りと、釣り堀やさん：ボタン1つで遊べる。急がなくてよく、失敗しても何も減らない =====
-// D.fish = { bag: { 種類: 数 }, rec: { 種類: { n: 釣った数, m: いちばん大きい cm } }, sold: { d: 日, n: その日に売った数 }, gift: 1 }
+// ===== 池の釣りと、釣り堀やさん：ボタン1つで遊べる。急がなくてよく、にげられた分は料金に数えない =====
+// D.fish = { bag: { 種類: 数 }, rec: { 種類: { n: 釣った数, m: いちばん大きい cm } }, sold: { d: 日, n: その日に売った数 }, gift: 1, left: 払った分の残り, free: 無料で遊んだ日 }
 // 釣った物は倉庫（D.store）に入れない。前の版が知らない品を読んで止まらないように、ここだけで数える
 // 魚はただの魚として描く。街の住人（カエル、カニ、カメなど）は、釣れる物に入れない
 const FISH = { // n 名前, w 釣れやすさ, p 値段, s 大きさ(cm), c 色, l 体の長さ, h 体の高さ, at いつ釣れるか, r めずらしい, g 光る
@@ -21,10 +21,11 @@ const FISH = { // n 名前, w 釣れやすさ, p 値段, s 大きさ(cm), c 色,
   pot: { n: '穴のあいた鍋', w: 7, p: 5, t: '池の水が、底からきれいにこぼれていく。' },
   lamp: { n: 'さびたランタン', w: 6, p: 8, t: '持ち手が、すりへっている。だれかが、夜どおし持って歩いた物らしい。' }
 };
+const FEE = 30, FEEN = 5; // 1回の料金（こはく）と、釣れる数。売りすぎて安くなった日でも、ならすと損をしない額
 const FULL = 12, HALF = 30, FGIFT = 10, POND = [-16, 7], FSPOT = [-13.15, 6.65], FBOB = [-15.75, 7.05]; // 1日に、ふつうの値段で売れる数、半分の値段になる数。帳面が何種類でお礼が届くか。池と、立つ場所と、うきの場所
 const catchOf = k => Object.hasOwn(FISH, k) ? FISH[k] : Object.hasOwn(JUNK, k) ? JUNK[k] : null, fishN = () => Object.keys(FISH).filter(k => fishD().rec[k]).length;
 function fishD() { // 古いデータや、こわれたデータでも動くようにする
-  const o = v => v && typeof v === 'object' && !Array.isArray(v); if (!o(D.fish)) D.fish = {}; const f = D.fish; if (!o(f.bag)) f.bag = {}; if (!o(f.rec)) f.rec = {}; return f;
+  const o = v => v && typeof v === 'object' && !Array.isArray(v); if (!o(D.fish)) D.fish = {}; const f = D.fish; if (!o(f.bag)) f.bag = {}; if (!o(f.rec)) f.rec = {}; if (!Number.isInteger(f.left) || f.left < 0) f.left = 0; return f;
 }
 const bagL = () => Object.keys({ ...FISH, ...JUNK }).filter(k => fishD().bag[k] > 0), soldF = () => fishD().sold?.d === today() ? fishD().sold.n || 0 : 0;
 const fishP = (k, i) => FISH[k]?.r || JUNK[k] ? catchOf(k).p : Math.max(1, Math.floor(FISH[k].p * (i < FULL ? 1 : i < HALF ? .5 : .2))); // めずらしい魚とハズレの値段は、いつも同じ
@@ -72,7 +73,7 @@ const YF = { tab: 'sell' };
 VS.fishya = () => {
   const f = fishD(), l = bagAll(), n = fishN(), all = Object.keys(FISH).length; let h = `${head('釣り堀')}<div class="purse">${amb(D.amb || 0)}</div><div class="ctab two">${[['sell', '魚を売る'], ['book', `魚の帳面 ${n}/${all}`]].map(([k, t]) => `<button data-fs="tab" data-k="${k}" class="${YF.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   if (YF.tab === 'sell') {
-    const left = Math.max(0, FULL - soldF()); h += `<p>タヌ吉「さおは、ただで貸すよ。桟橋で釣っておいで。買った魚は、うちの生けすで、のんびり泳がせておくからね」</p>${l.length ? `<button class="big till" data-fs="all">全部売る　${amb(fishSum(l))}</button><div class="list">${l.map(([k, m]) => `<div class="it sell">${fishCv(k)}<span>${catchOf(k).n} ×${m}<small>${FISH[k]?.r ? 'めずらしい魚！　' : JUNK[k] ? '直して使うよ　' : ''}1つ ${fishP(k, soldF())}こはく</small></span><button data-fs="one" data-k="${k}">1つ</button></div>`).join('')}</div><p class="how">${left ? `今日は、あと${left}ひきまで、ふつうの値段で買います。それより多いと、安くなります。` : '今日はたくさん買ったので、安くなっています。明日になると、もとの値段に戻ります。'}めずらしい魚は、いつでも同じ値段です。</p>` : '<p class="how">まだ何も釣っていません。池の桟橋で、「釣りをする」を押してみましょう。</p>'}`;
+    const left = Math.max(0, FULL - soldF()); h += `<p>タヌ吉「1回${FEE}こはくで、${FEEN}つ釣れるまで遊べるよ。毎日、最初の1回は、ただ。買った魚は、うちの生けすで、のんびり泳がせておくからね」</p><p class="how">${f.left ? `あと${f.left}つ釣れます。` : f.free !== today() ? '今日の1回目は、まだです。無料で遊べます。' : `次の1回は${FEE}こはくです。`}</p>${l.length ? `<button class="big till" data-fs="all">全部売る　${amb(fishSum(l))}</button><div class="list">${l.map(([k, m]) => `<div class="it sell">${fishCv(k)}<span>${catchOf(k).n} ×${m}<small>${FISH[k]?.r ? 'めずらしい魚！　' : JUNK[k] ? '直して使うよ　' : ''}1つ ${fishP(k, soldF())}こはく</small></span><button data-fs="one" data-k="${k}">1つ</button></div>`).join('')}</div><p class="how">${left ? `今日は、あと${left}ひきまで、ふつうの値段で買います。それより多いと、安くなります。` : '今日はたくさん買ったので、安くなっています。明日になると、もとの値段に戻ります。'}めずらしい魚は、いつでも同じ値段です。</p>` : '<p class="how">まだ何も釣っていません。池の桟橋で、「釣りをする」を押してみましょう。</p>'}`;
   } else {
     h += `<p class="how">${n >= all ? '全部の魚に会いました！' : f.gift ? '昼だけ、夜だけの魚もいます。' : `${FGIFT}種類の魚に会うと、タヌ吉からお礼が届きます。`}</p><div class="cgrid fbook">${Object.entries(FISH).map(([k, F]) => { const r = f.rec[k]; return r ? `<div class="fcell">${fishCv(k)}<span>${F.n}</span><small>${r.n}ひき<br>最大${r.m}cm</small></div>` : `<div class="no"><i>？</i><span>${F.r ? 'めずらしい魚' : 'まだ見ぬ魚'}</span><small>${F.at === 'n' ? '夜' : F.at === 'd' ? '昼' : 'いつでも'}</small></div>`; }).join('')}</div>`;
   }
@@ -81,7 +82,9 @@ VS.fishya = () => {
 $('sheet').addEventListener('click', e => {
   const b = e.target.closest('[data-fs]'), q = b?.dataset; if (!b || b.disabled || S) return; const f = fishD();
   if (q.fs === 'tab') { YF.tab = q.k; beep(440, .05); VS.fishya(); }
-  if (q.fs === 'again') { sheet(''); if (near?.t === 'fish') fishGo(); }
+  if (q.fs === 'again') { sheet(''); if (near?.t === 'fish') VS.fish(); }
+  if (q.fs === 'pay') { if (f.left || (D.amb || 0) < FEE) return; D.amb -= FEE; f.left = FEEN; save(); townHud(); sheet(''); tune([523, 659]); say(`${FEE}こはくを払った。${FEEN}つ釣れるまで遊べる`, 'good'); if (near?.t === 'fish') fishGo(); }
+  if (q.fs === 'shop') { YF.tab = 'sell'; VS.fishya(); }
   if (q.fs === 'one' || q.fs === 'all') {
     const l = q.fs === 'all' ? bagAll() : f.bag[q.k] > 0 && catchOf(q.k) ? [[q.k, 1]] : []; if (!l.length) return; const t = fishSum(l), n = l.reduce((a, [k, m]) => a + (FISH[k] && !FISH[k].r ? m : 0), 0);
     for (const [k, m] of l) if ((f.bag[k] -= m) < 1) delete f.bag[k]; f.sold = { d: today(), n: soldF() + n }; earn(t); life('trade', t); townHud(); keepScroll(VS.fishya); say(`${q.fs === 'all' ? '釣った物' : catchOf(q.k).n}を売って、${t.toLocaleString()}こはくを受け取った`, 'good');
@@ -100,11 +103,15 @@ function fishGo() {
   const k = g.mark = sign('！', 0, 0, 0); k.scale.multiplyScalar(1.7); k.visible = false; g.add(k); TS.add(g); if (me.hand.children.length) me.hand.visible = false; SFX.throw();
   if (!Object.keys(fishD().rec).length) tipCard(['釣り堀のタヌ吉', 'うきがしずんで「！」が出たら、ボタンを押してね。']);
 }
+function fishAsk() { // 残りがないとき。今日の最初の1回は無料、次からは料金を聞く
+  const f = fishD(), a = D.amb || 0; if (f.free !== today()) { f.free = today(); f.left = FEEN; save(); say(`タヌ吉「今日の1回目は、ただだよ。${FEEN}つ釣れるまで、どうぞ」`, 'good'); return fishGo(); }
+  const ok = a >= FEE, sell = bagL().length > 0; sheet(`${head('釣り堀')}<div class="purse">${amb(a)}</div><p>タヌ吉「${ok ? `もう1回、どうだい？ ${FEE}こはくで、${FEEN}つ釣れるまで遊べるよ」` : sell ? 'こはくが足りないね。釣った魚を、うちで売っていくかい？」' : 'こはくが足りないね。明日になれば、また1回、ただで遊べるよ」'}</p><p class="how">にげられた分は、数えません。残りは、いつまでもなくなりません。</p><div class="row">${ok ? `<button class="p" data-fs="pay">${FEE}こはくで釣る</button>` : ''}${sell ? `<button${ok ? '' : ' class="p"'} data-fs="shop">魚を売る</button>` : ''}<button data-close>やめる</button></div>`);
+}
 function fishEnd() { // さおをしまう
   if (!FS.g) return; const g = FS.g; TS.remove(g); g.mark.material.map.dispose(); g.line.geometry.dispose(); g.rod.geometry.dispose(); free(g); FS.g = null; FS.on = false; FS.st = ''; me.hand.visible = true; me.arm.rotation.x = 0;
 }
 VS.fish = () => { // 赤いボタン、Enter、画面を押したとき
-  if (!FS.on) return fishGo();
+  if (!FS.on) return fishD().left ? fishGo() : fishAsk();
   if (FS.st === 'bite') { FS.st = 'pull'; FS.t = 0; FS.g.mark.visible = false; const m = FS.fish = fishMesh(FS.k); m.scale.setScalar(1.25); FS.g.add(m); puff(FBOB[0], FBOB[1], 0xbfeaff, 14, .2); SFX.throw(); }
   else if (FS.st === 'wait' && FS.t > .4) { say('まだ、まだ。うきが、ぐっとしずむまで待とう'); beep(300, .05, 'sine', .04); }
 };
@@ -113,9 +120,9 @@ function fishTap(q) { // 釣っている間に、池や自分のまわりを押�
 }
 function fishGot() {
   const k = FS.k, F = catchOf(k), f = fishD(), fish = !!FISH[k], old = f.rec[k], u = Math.random(), cm = fish ? Math.round((F.s[0] + (F.s[1] - F.s[0]) * (u * .6 + u * u * .4)) * 10) / 10 : 0, big = old && fish && cm > (old.m || 0); fishEnd();
-  f.bag[k] = (+f.bag[k] || 0) + 1; f.rec[k] = { n: (old?.n || 0) + 1, m: Math.max(old?.m || 0, cm) }; const gift = !f.gift && fishN() >= FGIFT; if (gift) { f.gift = 1; (D.furn ||= {}).bigfish = (D.furn.bigfish || 0) + 1; } save(); townHud(); puff(me.position.x, me.position.z, fish ? F.g || 0xbfeaff : 0x9a8a6a, F.r ? 30 : 8, 1); F.r ? SFX.treasure() : fish ? SFX.get() : beep(260, .16, 'triangle', .07, 170);
-  if (old && !F.r) say(fish ? `${F.n}が釣れた！ ${cm}cm${big ? '。これまでで、いちばん大きい！' : ''}` : `${F.n}が釣れた……`, fish ? 'good' : '');
-  else { sheet(`${head(F.r ? 'めずらしい魚だ！' : fish ? 'はじめての魚！' : 'あれれ……')}<div class="fgot">${fishCv(k)}<b>${F.n}</b>${fish ? `<span>${cm}cm${big ? '　いちばん大きい！' : ''}</span>` : ''}<p>${F.t}</p></div><div class="row"><button class="p" data-fs="again">もう1回</button><button data-close>終わる</button></div>`); fishPics(); }
+  f.bag[k] = (+f.bag[k] || 0) + 1; f.rec[k] = { n: (old?.n || 0) + 1, m: Math.max(old?.m || 0, cm) }; f.left = Math.max(0, f.left - 1); const more = f.left ? `あと${f.left}つ` : 'この回は、おしまい', gift = !f.gift && fishN() >= FGIFT; if (gift) { f.gift = 1; (D.furn ||= {}).bigfish = (D.furn.bigfish || 0) + 1; } save(); townHud(); puff(me.position.x, me.position.z, fish ? F.g || 0xbfeaff : 0x9a8a6a, F.r ? 30 : 8, 1); F.r ? SFX.treasure() : fish ? SFX.get() : beep(260, .16, 'triangle', .07, 170);
+  if (old && !F.r) say(fish ? `${F.n}が釣れた！ ${cm}cm${big ? '。これまでで、いちばん大きい！' : ''}（${more}）` : `${F.n}が釣れた……（${more}）`, fish ? 'good' : '');
+  else { sheet(`${head(F.r ? 'めずらしい魚だ！' : fish ? 'はじめての魚！' : 'あれれ……')}<div class="fgot">${fishCv(k)}<b>${F.n}</b>${fish ? `<span>${cm}cm${big ? '　いちばん大きい！' : ''}</span>` : ''}<p>${F.t}</p><small>${more}</small></div><div class="row"><button class="p" data-fs="again">もう1回</button><button data-close>終わる</button></div>`); fishPics(); }
   if (gift) setTimeout(() => say(`タヌ吉から「${FURN.bigfish[0]}」が届いた。家の「家具」から置ける`, 'good'), 1500);
 }
 const FH = new T.Vector3(), FT = new T.Vector3(), FBB = new T.Vector3(), FY = new T.Vector3(0, 1, 0), FD = new T.Vector3();
