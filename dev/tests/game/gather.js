@@ -1,0 +1,51 @@
+// 家の材料と、街の力仕事のテスト： cd dev && NODE_PATH=$(npm root -g) node tests/game/gather.js [絵の置き場] [前の版の game フォルダ]
+const { chromium } = require('playwright'), fs = require('fs'), http = require('http'), path = require('path');
+const D0 = path.join(__dirname, '../../'), OUT = process.argv[2] || '/tmp/gather', OLD = process.argv[3]; fs.mkdirSync(OUT, { recursive: true }); let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'NG  ', n, x); };
+(async () => {
+  const srv = http.createServer((q, r) => { const u = q.url.split('?')[0], f = u.startsWith('/old/') ? path.join(OLD || '', u.slice(5)) : path.join(D0, 'game', u); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': (/html/.test(u) ? 'text/html' : 'text/javascript') + '; charset=utf-8' }); r.end(b); }); }).listen(8143);
+  const br = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errs = [];
+  const open = async (save, url = 'index.html') => {
+    const c = await br.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await c.newPage(); p.on('pageerror', e => errs.push(url + ' ' + e.message));
+    await p.route('**/three.min.js', r => r.fulfill({ path: D0 + 'node_modules/three/build/three.min.js' })); await p.route(/fonts\.g/, r => r.abort());
+    await p.addInitScript(s => { window.__notitle = true; if (s && !localStorage.getItem('chika3-v1')) localStorage.setItem('chika3-v1', JSON.stringify(s)); }, save);
+    await p.goto('http://localhost:8143/' + url); await p.waitForFunction('typeof musicTick==="function"&&!!me'); await p.waitForTimeout(500); return p;
+  };
+  const again = async p => { await p.reload(); await p.waitForFunction('typeof musicTick==="function"&&!!me'); await p.waitForTimeout(300); };
+  // 前の版のデータ：しっくい、土、水、岩を使い放題で置いた家
+  const B = '40c20a10z6y4j3g5m2k', home = { hn: '古い家', b: B, u: '', p: [['table', 9, 0, 9, 0]], t: 1000, v: 1000 };
+  const base = { ava: { type: 'human', name: 'テスト', skin: 0, hair: 'bob', hairc: 2, wear: 'tunic', c1: 0, c2: 8, c3: 1, head: 'none', neck: 'none', back: 'none', eye: 'round' }, hello: 1, tip: { all: 1, one: 1 }, eco: 1, amb: 500, rank: 3, debt: 0, pid: 'testtesttest', store: ['stick', 'maru'], res: { wood: 7, stone: 3, crystal: 1, wheat: 5, shroom: 2 }, bl: { stone: 5 }, sky: 1, rec: { dive: 3, win: 1, best: 0 } };
+  const flow = async () => {
+    const p = await open({ ...base, home }), ev = (f, a) => p.evaluate(f, a);
+    ok('前の家がそのまま', await ev(b => D.home.b === b && D.home.p.length === 1, B)); ok('当面の材料が届く', await ev(() => [D.res.wood, D.res.stone, D.res.soil, D.res.water].join() === '7,11,4,2'));
+    await p.waitForFunction("!$('sheet').hidden"); await p.waitForTimeout(300); await p.screenshot({ path: OUT + '/news.png' }); await p.tap('.big[data-close]'); await again(p); await p.waitForTimeout(1200); ok('届くのも、お知らせも1度だけ', await ev(() => D.res.stone === 11 && $('sheet').hidden));
+    ok('使い放題のブロックがない', await ev(() => BLK.concat(ROOF).every(b => FAMN[b[2]]))); ok('左上は5つのまま', await ev(() => $('state').querySelectorAll('.chips span').length === 6)); ok('土と水は売れない', await ev(() => { YZ.tab = 'sell'; VS.store(); const s = [...document.querySelectorAll('[data-ys]')].map(b => b.dataset.ys); sheet(''); return s.length && !s.includes('soil') && !s.includes('water'); }));
+    // こわす、置く、戻す
+    const r = await ev(() => {
+      toHill(D.pid); openBuild(); setView('top'); const o = {}, cnt = () => JSON.stringify([D.res, D.bl]), at = c => { const i = BM.a.subarray(0, GND).indexOf(BID.get(c)); return [i % 16, i >> 8, (i >> 4) % 16]; };
+      const s0 = stock('stone'); for (let i = 0; i < 3; i++) delAt(at('c')); o.pl = D.bl.pl === 3 && stock('stone') === s0; delAt(at('j')); o.rk = D.bl.rk === 1 && stock('stone') === s0;
+      const w0 = stock('soil'); delAt(at('a')); delAt(at('z')); o.soil = stock('soil') === w0 + 2; const e0 = stock('water'); delAt(at('y')); o.water = stock('water') === e0 + 1; delAt(at('m')); o.brick = stock('stone') === s0 + 1;
+      const put = (c, i) => { BM.sel = c; BM.tab = 'wall'; return putAt([i, 9, 9]); }; put('d', 0); o.own = D.bl.pl === 2 && stock('stone') === s0 + 1; D.res.stone = 0; D.bl.stone = 0; o.no = put('m', 1) === 'stone'; o.yes = put('e', 1) === '' && put('f', 2) === ''; o.out = put('c', 3) === 'stone'; o.j = put('j', 3) === '' && put('j', 4) === 'stone';
+      D.res.stone = 1; o.one = put('c', 4) === '' && D.res.stone === 0 && D.bl.stone === 15; snapU(); const c = cnt(), a = BM.a.join(); put('m', 5); delAt([4, 9, 9]); undo(); o.undo = cnt() === c && BM.a.join() === a;
+      D.res.soil = 0; D.bl.soil = 0; D.res.water = 0; D.bl.water = 0; o.dirt = ['a', 'b', 'z'].every(k => put(k, 7) === 'soil') && ['x', 'y'].every(k => put(k, 7) === 'water'); return o;
+    }); for (const [k, v] of Object.entries({ pl: 'しっくいは、しっくいで戻る', rk: '岩は岩で戻る', soil: '土と砂は土に戻る', water: '水は水に戻る', brick: 'れんがは石材に戻る', own: '手もとのしっくいから使う（色は変えられる）', no: 'しっくいで、れんがは作れない', yes: '石材がなくても置き直せる', out: 'なくなると置けない', j: '岩も同じ', one: '石材1つで16個', undo: '「戻す」で数がぴったり合う', dirt: '土や水も、なければ置けない' })) ok(v, r[k]);
+    await ev(() => { palette(); BM.sel = 'a'; }); await p.waitForTimeout(900); await p.tap('[data-bv="b"]'); ok('足りないと、行き先を教える', (await p.textContent('#bhint')).includes('土取り場')); await p.screenshot({ path: OUT + '/build.png' });
+    // 建て直して、こわして、前の家に戻す、をくり返しても増えない
+    const v = await ev(() => { const film = () => { if (BM.film) { TS.remove(BM.film.g); BM.film = null; BM.grow = 0; $('build').classList.remove('film'); redrawLot(); } }, sum = () => Object.keys(FAMN).reduce((t, k) => t + stock(k), 0) + (D.bl.pl || 0) + (D.bl.rk || 0), all = () => { for (let i = 0; i < GND; i++) if (BM.a[i]) delAt([i % 16, i >> 8, (i >> 4) % 16]); while (BM.p.length) delAt([BM.p[0][1], BM.p[0][2], BM.p[0][3]]); }, l = []; construct(housePlan('hut')); film(); for (let i = 0; i < 5; i++) { all(); l.push(sum()); if (D.oldHome) { const o = D.oldHome; construct({ a: unpack16(o.b), p: cleanProps(o.p) }, true); film(); } } return l; }); ok('前の家に戻す、をくり返しても増えない', v[1] > v[0] && v[2] === v[1] && v[4] === v[1], v.join());
+    await ev(() => { closeBuild(); sheet(''); toTown(); }); await p.waitForTimeout(300);
+    // 力仕事
+    for (const k of ['gwood', 'gstone', 'gsoil', 'gwater']) {
+      const pos = await ev(k => { const [x, z] = GA.at[k]; for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283, X = x + Math.sin(a) * 1.05, Z = z + Math.cos(a) * 1.05, q = new T.Vector3(X, 0, Z); townEdge(q); if (Math.hypot(q.x - X, q.z - Z) > .01 || solid.some(s => Math.hypot(s[0] - X, s[1] - Z) < s[2] + .3)) continue; me.position.copy(q); camT.copy(q); if (findNear()?.t === k) return [X, Z]; } return null; }, k); ok(k + '：そばに立てる', !!pos); if (!pos) continue;
+      await p.waitForTimeout(400); const g = await ev(k => [GATH[k].k, GATH[k].d, D.res[GATH[k].k], $('go').textContent], k); await p.tap('#go'); await p.waitForTimeout(900); await p.screenshot({ path: `${OUT}/${k}.png` }); ok(k + '：働く', await ev(k => GA.k === k && $('go').textContent === 'やめる', k), g[3]);
+      if (k === 'gstone') { await p.waitForFunction(() => gaDone('gstone') === 1, null, { timeout: 60000 }); await ev(() => buildTown()); await p.waitForTimeout(300); ok('街の作り直しでも続く', await ev(() => GA.k === 'gstone' && GA.me === me)); await ev(() => { me.position.x += .5; }); await p.waitForTimeout(300); ok('歩くとやめる', await ev(() => !GA.k && !GA.tool && me.hand.children.every(o => o.visible))); await ev(() => { me.position.x -= .5; }); await p.waitForTimeout(300); await p.tap('#go'); }
+      const t = await ev(async k => { const st = gaStep; let n = 0; while (GA.k && n < 5000) { st(.05); n++; } return n * .05; }, k); const e = await ev(([k, r]) => [D.res[r], gaLeft(k)], [k, g[0]]); ok(k + '：1日の分だけ増える', e[0] === g[2] + g[1] && e[1] === 0, `残りを${t.toFixed(1)}秒で`); await p.waitForTimeout(200); await p.tap('#go'); await p.waitForTimeout(200); ok(k + '：取りすぎない', await ev(([r, n]) => D.res[r] === n && !GA.k, [g[0], e[0]]));
+    }
+    await again(p); ok('読みこみ直しても、今日の分は戻らない', await ev(() => Object.keys(GATH).every(k => gaLeft(k) === 0))); await ev(() => { D.gat.d = '昨日'; }); await p.waitForTimeout(200); ok('次の日は、また取れる', await ev(() => gaLeft('gwood') === 4)); await ev(() => { sheet(''); mapView(); }); await p.waitForTimeout(300); await p.screenshot({ path: OUT + '/map.png' }); await ev(() => guideView('build')); await p.waitForTimeout(200); await p.screenshot({ path: OUT + '/guide.png' }); await ev(() => storage()); await p.waitForTimeout(200); await p.screenshot({ path: OUT + '/store.png' });
+    const sv = await ev(() => { sheet(''); D.home.b = pack16(unpack16('40c20a10z')); save(); return JSON.parse(JSON.stringify(D)); });
+    if (OLD) { const q = await open(sv, 'old/index.html'), s = await q.evaluate(() => { VS.store(); storage(); toHill(D.pid); openBuild(); BM.sel = 'c'; putAt([5, 5, 5]); BM.dirty = true; closeBuild(); return JSON.parse(localStorage.getItem('chika3-v1')); }); ok('前の版で開いても、家と材料が残る', s.home.b.startsWith('40c20a10z') && s.res.soil === sv.res.soil && s.bl.pl === sv.bl.pl); const n = await open(s); ok('新しい版に戻っても、届け物は増えない', await n.evaluate(r => D.res.stone === r.stone && D.res.soil === r.soil && !D.mat1n, sv.res)); }
+  };
+  const odd = async () => {
+    let p = await open({ ...base, home: undefined }); await p.waitForTimeout(1000); ok('家のない人には、知らせを出さない', await p.evaluate(() => $('sheet').hidden && D.res.soil === 0 && D.res.stone === 3)); await p.evaluate(() => { D.rank = 0; claimTent(); }); await p.waitForTimeout(300); ok('材料がなくても、テントは建つ', await p.evaluate(() => BM.a.some((v, i) => v && i < GND)));
+    for (const x of [{ gat: 5 }, { gat: { d: new Date().toDateString(), gwood: 'x', gstone: 99 } }, { bl: null, gat: null }]) { p = await open({ ...base, ...x }); ok('変なデータ ' + JSON.stringify(x), await p.evaluate(() => Object.keys(GATH).every(k => gaLeft(k) >= 0 && gaLeft(k) <= GATH[k].d) && stock('stone', 'pl') >= 48)); await p.context().close(); }
+  };
+  for (const r of await Promise.allSettled([flow(), odd()])) if (r.status === 'rejected') ok('途中で止まった', false, r.reason.message.slice(0, 500)); ok('エラーなし', !errs.length, errs.slice(0, 5).join(' / ')); await br.close(); srv.close(); console.log(bad ? `${bad} 件だめ` : '全部よし'); process.exit(bad ? 1 : 0);
+})();

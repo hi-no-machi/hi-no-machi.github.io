@@ -147,6 +147,7 @@ const Core = (() => {
   const uid = () => ++S.seq;
   const newItem = (k, b, g) => ({ id: uid(), k, b: !!b, ...(g ? { p: g.p || 0, s: g.s?.slice() } : {}) });
   const gear = it => ['weapon', 'shield'].includes(ITEMS[it.k]?.c), plusT = it => it.u ? '？' : it.p ? (it.p > 0 ? '+' : '−') + Math.abs(it.p) : ''; // u：装備するまで、プラスがわからない
+  const lot = (m, e) => { const n = m === 'wood' || m === 'stone' ? e < 2 ? 1 : Math.min(5, 2 + (e >> 2)) : m === 'crystal' ? Math.min(3, 1 + (e >> 3)) : 1; return n > 1 ? { ...newItem(m), n } : newItem(m); }; // 落ちている資材。1か所に落ちている数
   const name = it => MATS[it.k] || ITEMS[it.k].n + plusT(it);
   const mn = m => m.boss || MOBS[m.k].n;
   const found = (k, d) => { const it = newItem(k); if (gear(it)) { const r = Math.random(); it.p = r < .14 ? -1 - rnd(2) : r < .5 ? 0 : r < .8 ? 1 : r < .94 ? 2 : 3; if (it.p > 0) it.p += rnd(1 + (d / 3 | 0)); it.u = 1; } return it; };
@@ -211,7 +212,8 @@ const Core = (() => {
     if (depth > 1 && Math.random() < .55) f.items.push({ ...spot(), it: found(randomKind(true), e) });
     if (!deep && [...(S?.one ? [2, 3] : []), 6, 10, 13, 17].includes(depth) || deep && depth % 10 === 5) f.items.push({ ...spot(), it: newItem('homef') }); // のぼり階段がないので、必ず1つ落ちている。10階と20階は、宝を取ったときにも出る
     if (deep ? depth % 3 : depth === 2 || depth > 3) f.items.push({ ...spot(), it: newItem('maru') }); // 確実に落ちている食べ物はここだけ
-    for (const m of [['wood', 'wood', 'stone', pick(['wood', 'stone'])], ['stone', 'wood', 'crystal', pick(SEEDS)], ['crystal', 'crystal', 'stone', pick(SEEDS)]][Math.min(3, depth) - 1]) f.items.push({ ...spot(), it: newItem(m) });
+    for (const m of [['wood', 'wood', 'stone', pick(['wood', 'stone'])], ['stone', 'wood', 'crystal', pick(SEEDS)], ['crystal', 'crystal', 'stone', pick(SEEDS)]][Math.min(3, depth) - 1]) f.items.push({ ...spot(), it: lot(m, e) });
+    if (depth > 3) f.items.push({ ...spot(), it: lot(pick(['wood', 'stone']), e) }); // 深い階ほど、家の材料が多い
     if (depth === 2 && opt.camp) f.camp = { ...spot(start), used: 0 }; // 工務店が建てた休憩所
     // 特別な部屋：同じ階に2つまで
     const free = cells.map((r, c) => c).filter(c => !cells[c].s && c !== start && c !== far && cells[c].w * cells[c].h >= 16).sort(() => Math.random() - .5), into = c => { for (let n = 0; n < 300; n++) { const r = cells[c], x = r.x + rnd(r.w), y = r.y + rnd(r.h), i = at(x, y); if (t[i] === 1 && !used.has(i)) { used.add(i); return { x, y }; } } return null; };

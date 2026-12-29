@@ -1,16 +1,17 @@
 // ===== みんなの丘：自分の土地にブロックで家を建て、見つけた物を飾る =====
 const HB = .5, HN = 16, HH = 14, HC = [0, 70], LOTX = 11, LOTZ = 12.5, PER = 12; // HB: 1ブロックの大きさ
-// [記号, 名前, 材料（なければ使い放題）, 横の模様, 上の模様, 性質]
+// [記号, 名前, 材料, 横の模様, 上の模様, 性質]。使い放題の物はない
 const BLK = [
-  ['a', '土', '', 'dirt'], ['b', '草', '', 'grass', 'grasst'], ['z', '砂', '', 'sand'], ['x', '雪', '', 'snow'], ['y', '水', '', 'water', 'water', 'clear'],
-  ['c', '白しっくい', '', 'pl#fbf3e2'], ['d', '桃しっくい', '', 'pl#f4b9a8'], ['e', '黄しっくい', '', 'pl#f2d27c'], ['f', '空しっくい', '', 'pl#a9d3de'],
+  ['a', '土', 'soil', 'dirt'], ['b', '草', 'soil', 'grass', 'grasst'], ['z', '砂', 'soil', 'sand'], ['x', '雪', 'water', 'snow'], ['y', '水', 'water', 'water', 'water', 'clear'],
+  ['c', '白しっくい', 'stone', 'pl#fbf3e2'], ['d', '桃しっくい', 'stone', 'pl#f4b9a8'], ['e', '黄しっくい', 'stone', 'pl#f2d27c'], ['f', '空しっくい', 'stone', 'pl#a9d3de'],
   ['g', '板', 'wood', 'plank#d39a5c'], ['i', '濃い板', 'wood', 'plank#7a4c30'], ['h', '丸太', 'wood', 'log', 'logt'],
-  ['k', '石積み', 'stone', 'stone#a9a294'], ['l', '白い石', 'stone', 'stone#e6e0d2'], ['j', '岩', '', 'rough'], ['w', '苔石', 'stone', 'moss'], ['m', 'れんが', 'stone', 'brick'], ['n', '石畳', 'stone', 'pave'],
+  ['k', '石積み', 'stone', 'stone#a9a294'], ['l', '白い石', 'stone', 'stone#e6e0d2'], ['j', '岩', 'stone', 'rough'], ['w', '苔石', 'stone', 'moss'], ['m', 'れんが', 'stone', 'brick'], ['n', '石畳', 'stone', 'pave'],
   ['r', 'わら', 'wheat', 'straw'], ['t', 'ガラス', 'crystal', 'glass', 'glass', 'clear'], ['u', '水晶', 'crystal', 'cryst', 'cryst', 'glow'], ['v', '光るきのこ', 'shroom', 'shr', 'shr', 'glow']
 ];
 const ROOF = [['A', '赤い屋根', 'stone', 'tile#d9563c'], ['E', '青い屋根', 'stone', 'tile#3f7fa6'], ['I', '緑の屋根', 'stone', 'tile#5b8f56'], ['M', 'わら屋根', 'wheat', 'straw'], ['Q', 'テントの布', 'wheat', 'cloth']]; // 斜めの形。4つの向きに記号を1つずつ使う
-const BID = new Map(), BDEF = [null]; BLK.forEach(([c, n, fam, s, t, k]) => { BID.set(c, BDEF.length); BDEF.push({ c, n, fam, s, t: t || s, k: k || '' }); }); ROOF.forEach(([c, n, fam, s]) => { for (let r = 0; r < 4; r++) { const q = String.fromCharCode(c.charCodeAt(0) + r); BID.set(q, BDEF.length); BDEF.push({ c: q, n, fam, s, t: s, k: 'slope', r }); } });
-const FAMN = { wood: ['木材', 16], stone: ['石材', 16], crystal: ['水晶', 8], wheat: ['小麦', 16], shroom: ['光るキノコ', 8] }; // 材料1つから作れるブロックの数
+const OWNP = { c: 'pl', d: 'pl', e: 'pl', f: 'pl', j: 'rk' }; // 昔は使い放題だったので、こわしても石材には戻さない。しっくいはしっくい（4色どれにでも）、岩は岩として手もとに残る。これで、ただの物が石材に化けない
+const BID = new Map(), BDEF = [null]; BLK.forEach(([c, n, fam, s, t, k]) => { BID.set(c, BDEF.length); BDEF.push({ c, n, fam, s, t: t || s, k: k || '', own: OWNP[c] }); }); ROOF.forEach(([c, n, fam, s]) => { for (let r = 0; r < 4; r++) { const q = String.fromCharCode(c.charCodeAt(0) + r); BID.set(q, BDEF.length); BDEF.push({ c: q, n, fam, s, t: s, k: 'slope', r }); } });
+const FAMN = { wood: ['木材', 16], stone: ['石材', 16], crystal: ['水晶', 8], wheat: ['小麦', 16], shroom: ['光るキノコ', 8], soil: ['土', 32], water: ['水', 32] }; // 材料1つから作れるブロックの数
 const PROP = { // 家具 [名前, 材料]
   door: ['扉', 'wood'], window: ['窓', 'wood'], case: ['コレクションケース', 'wood'], sign: ['看板', 'wood'], stall: ['店の台', 'wood'], table: ['机', 'wood'], chair: ['いす', 'wood'], bed: ['ベッド', 'wood'], shelf: ['本棚', 'wood'], rug: ['じゅうたん', 'wheat'], lamp: ['ランタン', 'stone'], oven: ['かまど', 'stone'], barrel: ['たる', 'wood'], pot: ['花鉢', 'stone'], tree: ['庭木', 'wood'], fence: ['柵', 'wood'], chim: ['えんとつ', 'stone']
 };
