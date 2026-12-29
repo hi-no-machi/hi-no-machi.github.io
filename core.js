@@ -142,11 +142,12 @@ const Core = (() => {
 
   let S = null, ev = [];
   const oneway = s => !!(s.deep || s.one); // 下りるだけの洞窟。one の印がない、前の版で潜りはじめた続きだけは、のぼり階段が残る
-  const log = (m, c) => ev.push({ t:'log', m, c });
+  const log = (m, c, g) => ev.push({ t:'log', m, c, g }); // g は拾った物の [名前, 数]。画面では1行にまとまる
   const F = () => S.floors[S.depth - 1];
   const uid = () => ++S.seq;
   const newItem = (k, b, g) => ({ id: uid(), k, b: !!b, ...(g ? { p: g.p || 0, s: g.s?.slice() } : {}) });
   const gear = it => ['weapon', 'shield'].includes(ITEMS[it.k]?.c), plusT = it => it.u ? '？' : it.p ? (it.p > 0 ? '+' : '−') + Math.abs(it.p) : ''; // u：装備するまで、プラスがわからない
+  const lot = (m, e) => { const n = m === 'wood' || m === 'stone' ? e < 2 ? 1 : Math.min(5, 2 + (e >> 2)) : m === 'crystal' ? Math.min(3, 1 + (e >> 3)) : 1; return n > 1 ? { ...newItem(m), n } : newItem(m); }; // 落ちている資材。1か所に落ちている数
   const name = it => MATS[it.k] || ITEMS[it.k].n + plusT(it);
   const mn = m => m.boss || MOBS[m.k].n;
   const found = (k, d) => { const it = newItem(k); if (gear(it)) { const r = Math.random(); it.p = r < .14 ? -1 - rnd(2) : r < .5 ? 0 : r < .8 ? 1 : r < .94 ? 2 : 3; if (it.p > 0) it.p += rnd(1 + (d / 3 | 0)); it.u = 1; } return it; };
@@ -211,7 +212,8 @@ const Core = (() => {
     if (depth > 1 && Math.random() < .55) f.items.push({ ...spot(), it: found(randomKind(true), e) });
     if (!deep && [...(S?.one ? [2, 3] : []), 6, 10, 13, 17].includes(depth) || deep && depth % 10 === 5) f.items.push({ ...spot(), it: newItem('homef') }); // のぼり階段がないので、必ず1つ落ちている。10階と20階は、宝を取ったときにも出る
     if (deep ? depth % 3 : depth === 2 || depth > 3) f.items.push({ ...spot(), it: newItem('maru') }); // 確実に落ちている食べ物はここだけ
-    for (const m of [['wood', 'wood', 'stone', pick(['wood', 'stone'])], ['stone', 'wood', 'crystal', pick(SEEDS)], ['crystal', 'crystal', 'stone', pick(SEEDS)]][Math.min(3, depth) - 1]) f.items.push({ ...spot(), it: newItem(m) });
+    for (const m of [['wood', 'wood', 'stone', pick(['wood', 'stone'])], ['stone', 'wood', 'crystal', pick(SEEDS)], ['crystal', 'crystal', 'stone', pick(SEEDS)]][Math.min(3, depth) - 1]) f.items.push({ ...spot(), it: lot(m, e) });
+    if (depth > 3) f.items.push({ ...spot(), it: lot(pick(['wood', 'stone']), e) }); // 深い階ほど、家の材料が多い
     if (depth === 2 && opt.camp) f.camp = { ...spot(start), used: 0 }; // 工務店が建てた休憩所
     // 特別な部屋：同じ階に2つまで
     const free = cells.map((r, c) => c).filter(c => !cells[c].s && c !== start && c !== far && cells[c].w * cells[c].h >= 16).sort(() => Math.random() - .5), into = c => { for (let n = 0; n < 300; n++) { const r = cells[c], x = r.x + rnd(r.w), y = r.y + rnd(r.h), i = at(x, y); if (t[i] === 1 && !used.has(i)) { used.add(i); return { x, y }; } } return null; };
@@ -331,9 +333,9 @@ const Core = (() => {
     if (k >= 0 && f.items[k].price) log(`${name(f.items[k].it)}　${f.items[k].price}こはく。手持ちは${S.bag?.amb || 0}`);
     else if (k >= 0) {
       const o = f.items[k];
-      if (MATS[o.it.k]) { f.items.splice(k, 1); S.bag = S.bag || {}; S.bag[o.it.k] = (S.bag[o.it.k] || 0) + (o.it.n || 1); ev.push({ t:'get' }); log(`${name(o.it)}を${o.it.n ? o.it.n + 'こ' : ''}手に入れた`, 'good'); }
+      if (MATS[o.it.k]) { f.items.splice(k, 1); S.bag = S.bag || {}; S.bag[o.it.k] = (S.bag[o.it.k] || 0) + (o.it.n || 1); ev.push({ t:'get' }); log(`${name(o.it)}を${o.it.n ? o.it.n + 'こ' : ''}手に入れた`, 'good', [name(o.it), o.it.n || 1]); }
       else if (p.inv.length >= 10) log(o.it.k === 'homef' ? '持ち物がいっぱい。何か1つ使うか置くと、帰り火を拾える' : `持ち物がいっぱい。${name(o.it)}は拾えない`, 'bad');
-      else { f.items.splice(k, 1); p.inv.push(o.it); ev.push({ t:'get' }); log(o.it.k === 'homef' ? '帰り火を拾った。持ち物から使うと、いつでも街へ帰れる' : `${name(o.it)}を拾った`, 'good'); }
+      else { f.items.splice(k, 1); p.inv.push(o.it); ev.push({ t:'get' }); log(o.it.k === 'homef' ? '帰り火を拾った。持ち物から使うと、いつでも街へ帰れる' : `${name(o.it)}を拾った`, 'good', o.it.k === 'homef' ? null : [name(o.it), 1]); }
     }
     if (f.tre && f.tre.x === p.x && f.tre.y === p.y) {
       S.treasure = S.deep ? TREASURES[7 + S.depth / 10] : pick(S.depth === 3 ? TREASURES.slice(0, 5) : S.depth < 20 ? TREASURES.slice(5, 7) : TREASURES.slice(7, 8)); (S.tres = S.tres || []).push(S.treasure); f.tre = null; const hf = S.depth === last() || !S.deep && S.depth === 10; if (hf) dropItem(f, p.x, p.y, newItem('homef')); ev.push({ t:'treasure' });

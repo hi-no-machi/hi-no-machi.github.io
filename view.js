@@ -308,9 +308,24 @@ function slash(g) { // 武器の軌跡
   const o = grp(); m.rotation.x = -Math.PI / 2; if (g.stab) m.position.z = g.wk ? 1.05 : .65; o.add(m); o.position.set(g.to.x, .46, g.to.z); o.rotation.y = g.ang; fx.add(o); arcs.push({ o, m, t: 0 });
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const logs = [];
-let said = 0;
-function say(m, c) { said = Date.now(); logs.push([m, c || '']); if (logs.length > 4) logs.shift(); $('log').replaceChildren(...logs.map(([t, k], i) => { const p = document.createElement('p'); p.textContent = t; p.className = k + (i < logs.length - 2 ? ' old' : ''); return p; })); }
+// 左上の知らせ。拾った物は1行にまとめて早めに消す。危ない知らせ（bad）はまとめず、うすくせず、場所が足りないときも最後まで残す
+const logs = []; let turnN = 0;
+function gotText(l) { const a = [...l.got].reverse(); return `${a.slice(0, 3).map(([k, n]) => k + (n > 1 ? `${n}こ` : '')).join('、')}${a.length > 3 ? `、ほか${a.length - 3}種類` : ''}を拾った${l.tail}`; }
+function say(m, c = '', g, tail = '') { // g = [名前, 数]：拾った物。tail は、そのうしろに付ける言葉
+  let l = g ? logs.find(q => q.got && !q.out) : c !== 'bad' && logs.at(-1)?.m === m && !logs.at(-1).out ? logs.at(-1) : null;
+  if (l) logs.splice(logs.indexOf(l), 1); else l = { m, c, n: 0, el: document.createElement('p'), got: g ? new Map() : null };
+  l.n++; l.t = Date.now(); l.turn = turnN; let s = S && l.n > 1 ? `${m} ×${l.n}` : m;
+  if (g) { const n = (l.got.get(g[0]) || 0) + g[1]; l.got.delete(g[0]); l.got.set(g[0], n); l.tail = tail; s = gotText(l); }
+  l.el.textContent = s; logs.push(l);
+  if (logs.length > 4) { const old = logs.slice(0, -1); logs.splice(logs.indexOf(old.find(q => q.out) || old.find(q => q.got) || old.find(q => q.c !== 'bad') || old[0]), 1); }
+  logDraw();
+}
+function logDraw() { logs.forEach((l, i) => { l.el.className = l.c + (l.c !== 'bad' && i < logs.length - 2 ? ' old' : '') + (l.out ? ' out' : ''); }); $('log').replaceChildren(...logs.map(l => l.el)); }
+setInterval(() => { // 洞窟では、時間がたっても4歩ぶん動くまでは消さない（手を止めている間に消えると読めない）
+  if (!logs.length) return; const now = Date.now(); let ch = false;
+  for (const l of [...logs]) { if (l.out) { logs.splice(logs.indexOf(l), 1); ch = true; } else if (now - l.t > (l.got ? 5000 : l.c === 'bad' ? 10000 : 7000) && (l.got || !S || turnN - l.turn >= 4)) { l.out = true; l.el.classList.add('out'); } }
+  if (ch) logDraw();
+}, 500);
 const who = id => id === 0 ? hero : mobs.get(id);
 const RAYC = { fire: [0xf4603c, 0xffc04d], ice: [0x9fe0ff, 0xffffff], bolt: [0xffe95a, 0xffffff], star: [0xffe9a0, 0xc8b0ff], shot: [0x5a5a64, 0xffb04a], dew: [0x7fe0ff, 0xe0faff], thorn: [0x4a3c64, 0xc8b0ff], dark: [0x3a2a6a, 0x9a7af0], web: [0xf4f0ff, 0xd8d0f0], conf: [0xd89aff, 0xffd8ff], seal: [0xffa8d0, 0x9fe0ff] };
 async function play(ev) {
@@ -319,7 +334,7 @@ async function play(ev) {
   if (!ev.some(e => e.t === 'floor' || (e.t === 'warp' && e.id === 0))) { hero.to.set(p.x, 0, p.y); aimAt(hero, p.dir); }
   for (const e of ev) {
     const g = e.id !== undefined ? who(e.id) : null, vis = g && g.visible;
-    if (e.t === 'log') { say(e.m, e.c); if (e.c) stop = true; }
+    if (e.t === 'log') { say(e.m, e.c, e.g); if (e.c) stop = true; }
     if (e.t === 'atk' && g && vis) { g.ang = Math.atan2(e.x - g.to.x, e.y - g.to.z); g.lunge = 1; g.lx = Math.sign(e.x - g.to.x); g.lz = Math.sign(e.y - g.to.z); if (e.id) actGo(g, 'hit');
       if (e.id === 0) { g.rotation.y = g.ang; g.swing = 1; g.stab = g.wk === 'peel' || !g.wk; setTimeout(() => slash(g), 90); beep(g.wk ? 700 : 420, .13, 'sine', .05, 180, .07); await wait(185); } else await wait(calm ? 90 : 170); if (e.id) actHit(g, e); }
     if (e.t === 'miss') { if (g) pop(g.to.x, g.to.z, 'ミス', '#d9c3c6'); SFX.miss(); await wait(90); stop = true; }
@@ -362,7 +377,7 @@ async function play(ev) {
 }
 async function act(a) {
   if (busy || !S || S.over) return true;
-  busy = 1; let stop = true;
+  busy = 1; turnN++; let stop = true;
   try {
     const ev = Core.act(S, a); if (!S.test) { watchCave(ev); trialCave(ev); } if (ev.some(e => e.t === 'floor')) $('go').hidden = true;
     if (!S.test) for (const e of ev) if (e.t === 'die' && MOBS[e.k]) { D.foe = D.foe || {}; if (!D.foe[e.k]) setTimeout(() => say(`${MOBS[e.k].n}の戦い方を、覚え書きに書いた`), 900); D.foe[e.k] = (D.foe[e.k] || 0) + 1; relDrop(e.k, e.b); }

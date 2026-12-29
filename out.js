@@ -8,7 +8,7 @@ function outskirts(A, wall, house, night) {
   for (const [x, z, r] of [[-17.1, 6.3, .26], [-16.6, 7.9, .3], [-15.7, 6, .22]]) { A('cyl', 0x5f9a5a, x, .06, z, r, .02, r); A('ball', 0xffc4d6, x + .05, .12, z, .08, .07, .08); }
   for (let i = 0; i < 9; i++) { const a = 2.2 + i * .27, x = -16 + Math.cos(a) * 2.7, z = 7 + Math.sin(a) * 2.05; A('cyl', 0x6f9a4a, x, .35, z, .025, .7, .025, 0, 0, (i % 3 - 1) * .12); A('cap', 0x8a5a34, x, .74, z, .045, .07, .045); }
   { const x = -14.62, z = 6.18; A('cyl', 0x7a4f32, x, .6, z, .045, 1.2, .045); A('box', 0x7a4f32, x - .14, 1.18, z, .36, .05, .05); A('cone', 0x4a3a3a, x - .28, 1.1, z, .15, .1, .15); A('box', glow(night ? 0xffd98a : 0xffeeb8), x - .28, .95, z, .16, .2, .16); if (night) halo(TS, 0xffb860, x - .28, .95, z, 2.2); } // 桟橋の灯
-  sign('池', -16, 1.6, 7);
+  sign('池', -16, 1.6, 7); fishPut(A, wall, night); gaPut(A, wall); // 釣り堀（fish.js）と、力仕事の場所（gather.js）
   // 風車
   { const g = grp(); g.position.set(16.2, 0, .2); TS.add(g); wall(16.2, .2, 1.15); add(g, 'cyl', 0x9a8d7a, 0, .15, 0, 1.05, .3, 1.05); for (const [y, r, c] of [[.9, .88, 0xfff0d8], [1.9, .76, 0xf4e3c8], [2.8, .64, 0xfff0d8]]) add(g, 'cyl', c, 0, y, 0, r, 1.1, r); add(g, 'cone', 0xd9603f, 0, 3.75, 0, .86, .95, .86); add(g, 'box', 0x6b4027, 0, .75, .86, .5, .95, .1); add(g, 'box', glow(win), 0, 2.05, .74, .34, .36, .06); if (night) halo(g, 0xffb860, 0, 2.05, .9, 1.6);
     const b = OUT.blades = grp(); b.position.set(0, 2.95, .92); g.add(b); add(b, 'ball', 0x7a4f32, 0, 0, 0, .14); for (let i = 0; i < 4; i++) { const w = grp(); w.rotation.z = i * Math.PI / 2; b.add(w); add(w, 'box', 0x7a4f32, 0, .85, 0, .07, 1.7, .05); add(w, 'box', 0xfff6e6, .2, 1, .02, .36, 1.25, .03); } sign('風車', 16.2, 5, .2); }
@@ -38,9 +38,9 @@ const dropGot = () => D.pick?.d === dropKey() && Array.isArray(D.pick.g) ? D.pic
 function dropMesh(k) { if (k === 'wheat') { const g = grp(); for (let i = -2; i < 3; i++) { add(g, 'cyl', 0xf0c050, i * .05, .22, 0, .014, .44, .014, 0, 0, -i * .16); add(g, 'ball', 0xf0c050, i * .09, .46, 0, .04, .1, .04, 0, 0, -i * .2); } add(g, 'tor', 0xb5743a, 0, .2, 0, .08, .08, .12, Math.PI / 2); return g; } return itemMesh(k === 'shroom' ? 'kinoko' : k); }
 function dropsPut() { OUT.key = dropKey(); const got = dropGot(); OUT.drops = dropsNow().map((d, i) => { if (got.includes(i)) return null; const g = grp(); g.position.set(d.x, 0, d.z); const m = dropMesh(d.k); m.scale.setScalar(1.15); g.add(m); halo(g, 0xffe9a0, 0, .62, 0, 1.15); TS.add(g); return { ...d, g, i }; }); }
 function outStep(dt, t) {
-  if (HM.on || !OUT.blades) return; if (!calm) OUT.blades.rotation.z -= dt * .5; OUT.till.visible = D.till > 0; OUT.till.position.y = 2.1 + (calm ? 0 : Math.sin(t * 2.4) * .08); OUT.till.rotation.y = t;
+  fishStep(dt, t); gaStep(dt); if (HM.on || !OUT.blades) return; if (!calm) OUT.blades.rotation.z -= dt * .5; OUT.till.visible = D.till > 0; OUT.till.position.y = 2.1 + (calm ? 0 : Math.sin(t * 2.4) * .08); OUT.till.rotation.y = t;
   if (OUT.key !== dropKey()) { for (const d of OUT.drops) if (d) TS.remove(d.g); dropsPut(); } if (NG.on) return; const p = me.position;
-  for (const d of OUT.drops) if (d && Math.hypot(d.x - p.x, d.z - p.z) < .75) { const g = [...dropGot(), d.i]; D.pick = { d: dropKey(), g }; gain(d.k, 1); save(); TS.remove(d.g); OUT.drops[d.i] = null; puff(d.x, d.z, 0xffe9a0, 8, .4); SFX.get(); townHud(); say(`${nameOf(d.k)}を拾った${g.length >= DROPN ? '。落とし物を全部見つけた！ また半日すると落ちている' : `（あと${DROPN - g.length}つ、街のどこかに）`}`, 'good'); }
+  for (const d of OUT.drops) if (d && Math.hypot(d.x - p.x, d.z - p.z) < .75) { const g = [...dropGot(), d.i]; D.pick = { d: dropKey(), g }; gain(d.k, 1); save(); TS.remove(d.g); OUT.drops[d.i] = null; puff(d.x, d.z, 0xffe9a0, 8, .4); SFX.get(); townHud(); const n = DROPN - g.length; say('', 'good', [nameOf(d.k), 1], n > 0 ? `（あと${n}つ、街のどこかに）` : ''); if (n <= 0) say('落とし物を全部見つけた！ また半日すると落ちている', 'good'); }
 }
 
 // ----- 2本の指で、近づける・遠ざける。スティックで歩いている最中の、もう1本の指は数えない -----

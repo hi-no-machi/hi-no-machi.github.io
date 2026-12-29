@@ -1,5 +1,6 @@
 // ===== 街：歩く、育てる、作る、建てる、頼みごと =====
-const RES = { wood: '木材', stone: '石材', crystal: '水晶', wheat: '小麦', shroom: '光るキノコ' };
+const RES = { wood: '木材', stone: '石材', crystal: '水晶', wheat: '小麦', shroom: '光るキノコ', soil: '土', water: '水' };
+const RESV = Object.keys(RES).filter(k => k !== 'soil' && k !== 'water'); // 左上に出す物、よろず屋で売れる物。土と水は、家にだけ使う
 const nameOf = k => RES[k] || MATS[k] || ITEMS[k].n;
 const have = k => k in RES ? D.res[k] : k.startsWith('s_') ? D.seeds[k.slice(2)] : D.store.filter(x => x === k).length;
 const gain = (k, n) => { if (k in RES) D.res[k] += n; else if (k.startsWith('s_')) D.seeds[k.slice(2)] += n; else for (let i = 0; i < n; i++) D.store.push(k); };
@@ -42,7 +43,7 @@ const ORDERS = [
 ];
 const orderPay = i => Math.max(80, Math.round(Object.entries(ORDERS[i][1]).reduce((s, [k, n]) => s + PRICE[k] * n, 0) * 1.6 * (1 + (lifeLv('help') - 1) * .05) / 10) * 10); // 頼みごとのお礼のこはく
 const FOLK = {
-  gen:  { n: '棟梁のゲン', x: -4.6, z: 3.3, look: { type: 'animal', kind: 'bear', wear: 'happi', c1: 4, c2: 8, c3: 1, head: 'band', neck: 'none', back: 'none', eye: 'dot' }, say: ['材料さえあれば、何でも建ててやる。', '木は浅い階、水晶は深い階によく落ちてるらしい。', '壊れた物を直すと、前よりいい物になる。それが仕事だ。'] },
+  gen:  { n: '棟梁のゲン', x: -4.6, z: 3.3, look: { type: 'animal', kind: 'bear', wear: 'happi', c1: 4, c2: 8, c3: 1, head: 'band', neck: 'none', back: 'none', eye: 'dot' }, say: ['材料さえあれば、何でも建ててやる。', '北の森でまき、北西のはずれで石。手を動かしゃ、家は建つ。', '木は浅い階、水晶は深い階によく落ちてるらしい。', '壊れた物を直すと、前よりいい物になる。それが仕事だ。'] },
   sora: { n: '農家のソラ', x: 4.9, z: 1.5, look: { type: 'human', skin: 1, hair: 'bob', hairc: 3, wear: 'overall', c1: 3, c2: 8, c3: 1, head: 'straw', neck: 'none', back: 'none', glass: 'freckle' }, say: ['畑は逃げないよ。何日か放っておいても大丈夫。', '小麦と薬草の種は、いつでも分けてあげる。', '洞窟の菌は、ここの土でもよく育つの。', 'ミナなら、北の森の入口にいるよ。いつも誰かを待ってるの。'] },
   mina: { n: '冒険者のミナ', x: 1.75, z: -6.9, look: { type: 'animal', kind: 'cat', wear: 'cape', c1: 5, c2: 9, c3: 5, head: 'witch', neck: 'none', back: 'quiver', eyec: 1 }, say: ['引き返すのも腕のうち。物資だけ持って帰る日もあるよ。', 'スライムはパンに弱いの。投げてみて。', '宝を取ると、地下が騒ぎだす。帰り火は、早めに拾っておいて。'] },
   toto: { n: '商人のトト', x: 1.55, z: 5.4, look: { type: 'animal', kind: 'cat', fur: 1, wear: 'apron', c1: 2, c2: 8, c3: 1, head: 'beret', neck: 'none', back: 'none', eyec: 2 }, say: ['家具は毎日入れ替わるニャ。', '売りすぎると、その日は安くなるニャ。'] },
@@ -159,10 +160,10 @@ function plots(force) { // 作物の姿。育ちぐあいが変わったとき�
 // ----- 街での動き -----
 function townHud() {
   const sky = SKY(HOUR()); $('where').textContent = `${HM.on ? HM.page === COP ? 'みんなの現場' : `みんなの丘 ${HM.page + 1}丁目` : `${sky.n}の街`}${crowd() > 1 ? `　${crowd()}人` : ''}`; $('cam').textContent = '昼と夜'; $('bag').textContent = '倉庫';
-  stepHud(); $('state').innerHTML = `<div class="chips"><span title="こはく" class="ambc">${ICON('amb')}${(D.amb || 0).toLocaleString()}</span>${Object.keys(RES).map(k => `<span title="${RES[k]}">${ICON(k)}${D.res[k]}</span>`).join('')}</div>`;
+  stepHud(); $('state').innerHTML = `<div class="chips"><span title="こはく" class="ambc">${ICON('amb')}${(D.amb || 0).toLocaleString()}</span>${RESV.map(k => `<span title="${RES[k]}">${ICON(k)}${D.res[k]}</span>`).join('')}</div>`;
 }
 function findNear() {
-  const p = me.position; let b = null, bd = 9;
+  const p = me.position; let b = null, bd = 9; if (FS.on) return { t: 'fish' };
   for (const s of spotsT) { const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < s.r && d < bd) { bd = d; b = { t: s.id, h: s.h }; } }
   for (const g of folk) { const d = Math.hypot(g.position.x - p.x, g.position.z - p.z); if (d < 1.15 && d < bd) { bd = d; b = { t: 'talk', g }; } }
   { const w = walkNear(p, bd); if (w) { bd = w.d; b = { t: 'walk', w: w.w }; } }
@@ -171,7 +172,7 @@ function findNear() {
   if (!b) for (const o of NET.others.values()) if (o.g?.visible) { const d = Math.hypot(o.g.position.x - p.x, o.g.position.z - p.z); if (d < 1.4 && d < bd) { bd = d; b = { t: 'hi', o }; } }
   return b;
 }
-const LABEL = { walk: '話す', site: 'みんなの現場へ', co: '現場を見る', store: 'よろず屋に入る', stall: 'お店を見る', up: '地上へ出る', hill: 'みんなの丘へ', back: '街へ戻る', guide: '案内板を見る', lot: '建てる', visit: '家の様子', orn: 'よく見る', case: 'ケースを開ける', hi: 'あいさつ', cave: '洞窟へ潜る', cook: '料理する', build: '工務店に入る', board: '頼みごとを見る', home: '倉庫を開く', mix: '灯の祠を開く', shelf: '棚を見る', forge: '武器を作る' };
+const LABEL = { fish: '釣りをする', fishya: '釣り堀を見る', walk: '話す', site: 'みんなの現場へ', co: '現場を見る', store: 'よろず屋に入る', stall: 'お店を見る', up: '地上へ出る', hill: 'みんなの丘へ', back: '街へ戻る', guide: '案内板を見る', lot: '建てる', visit: '家の様子', orn: 'よく見る', case: 'ケースを開ける', hi: 'あいさつ', cave: '洞窟へ潜る', cook: '料理する', build: '工務店に入る', board: '頼みごとを見る', home: '倉庫を開く', mix: '灯の祠を開く', shelf: '棚を見る', forge: '武器を作る' };
 const STK = { on: false, x: 0, y: 0, run: false }, RUNP = 1.75; let shiftOn = false; for (const n of ['keydown', 'keyup']) addEventListener(n, e => { shiftOn = e.shiftKey; }); addEventListener('blur', () => { shiftOn = false; });
 function townFrame(dt, t) {
   if (MK.on) return makerFrame(dt, t);
@@ -187,10 +188,10 @@ function townFrame(dt, t) {
     p.x += vx / l * sp; p.z += vz / l * sp;
     for (let n = 0; n < 2; n++) for (const [x, z, r] of solid) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), m = r + .28; if (d < m && d > .001) { p.x = x + dx / d * m; p.z = z + dz / d * m; } }
     if (HM.on) hillMove(p, ox, oz);
-    if (!HM.on) townEdge(p);
+    if (!HM.on) { townEdge(p); gateGo(p, vz); }
     if (goal) goal.stuck = Math.hypot(p.x - ox, p.z - oz) < sp * .35 ? (goal.stuck || 0) + dt : 0; me.ang = Math.atan2(vx, vz);
   }
-  if (!run) me.run = false; if (me.run && !calm && (me.dust = (me.dust || 0) + dt) > .2) { me.dust = 0; if (!HM.on || p.y < .1) puff(p.x, p.z, 0xe8d8b0, 2, .06); }
+  if (!run) me.run = HM.wait = false; if (me.run && !calm && (me.dust = (me.dust || 0) + dt) > .2) { me.dust = 0; if (!HM.on || p.y < .1) puff(p.x, p.z, 0xe8d8b0, 2, .06); }
   const step = (g, on) => { turnTo(g, dt * .7); const R2 = on && g.run, w = on ? Math.sin(t * (R2 ? 20 : 13)) * (R2 ? 1.15 : .8) : 0; g.body.rotation.x = R2 ? .2 : 0; g.legs[0].rotation.x = w; g.legs[1].rotation.x = -w; g.body.position.y = on ? Math.abs(Math.sin(t * (R2 ? 20 : 13))) * (R2 ? .1 : .06) : 0; g.body.scale.y = on ? 1 : 1 + Math.sin(t * 2.6 + g.position.x) * .015; };
   hillStep(dt); step(me, run); me.tag.position.set(p.x, p.y + 1.92, p.z);
   for (const g of folk) {
@@ -204,7 +205,7 @@ function townFrame(dt, t) {
   if ((smoke.t += dt) > .5 && !calm) { smoke.t = 0; const m = new T.Mesh(G.ball, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .4, depthWrite: false })); m.position.copy(smoke.at); m.scale.setScalar(.12); TS.add(m); smoke.list.push({ m, t: 0 }); }
   smoke.list = smoke.list.filter(q => { q.t += dt * .4; q.m.position.y += dt * .6; q.m.position.x += dt * .15; q.m.scale.setScalar(.12 + q.t * .35); q.m.material.opacity = .4 * (1 - q.t); if (q.t < 1) return true; TS.remove(q.m); q.m.material.dispose(); return false; });
   for (let i = pf.length - 1; i >= 0; i--) { const q = pf[i]; q.t += dt * 1.6; q.v[1] -= dt * 7; q.m.position.x += q.v[0] * dt; q.m.position.y = Math.max(.04, q.m.position.y + q.v[1] * dt); q.m.position.z += q.v[2] * dt; q.m.scale.multiplyScalar(1 - dt * 2); if (q.t > 1) { TS.remove(q.m); pf.splice(i, 1); } }
-  if ((tick += dt) > .25) { tick = 0; plots(); watchTown(); if (logs.length && Date.now() - said > 7000) { logs.length = 0; $('log').replaceChildren(); } const n = openOrders().length; if (n !== townFrame.n) { if (townFrame.n !== undefined && n > townFrame.n && !NG.on) { say('掲示板に新しい頼みごとが貼られた', 'good'); buildTown(); } townFrame.n = n; } }
+  if ((tick += dt) > .25) { tick = 0; plots(); watchTown(); const n = openOrders().length; if (n !== townFrame.n) { if (townFrame.n !== undefined && n > townFrame.n && !NG.on) { say('掲示板に新しい頼みごとが貼られた', 'good'); buildTown(); } townFrame.n = n; } }
   near = findNear(); const g = $('go'); g.hidden = !near || open; if (near) { const q = D.plots[near.i]; g.textContent = near.t === 'plot' ? !q ? '種をまく' : grown(q) >= 1 ? '収穫する' : left(q) : near.t === 'talk' ? '話す' : LABEL[near.t]; }
   nightStep(dt, t); if (NG.on) g.hidden = true;
   camT.lerp(p, 1 - Math.pow(.004, dt)); const tall = innerWidth < innerHeight, k = (tall ? 1.7 : 1.2) * PZ.z; const kk = HM.inside ? k * .72 : k; camK += (kk - camK) * Math.min(1, dt * (PZ.on ? 16 : 5)); cam.position.set(camT.x, camT.y + (HM.on ? 6.6 : 5.35) * camK, camT.z + (HM.on ? 6.6 : 7.7) * camK); cam.lookAt(camT.x, camT.y + .8, camT.z);
@@ -221,7 +222,7 @@ const head = t => `<div class="h"><h2>${t}</h2><button class="x" data-close>閉�
 const V = {
   plant(i) { sheet(`${head('何を植える？')}<p class="how">放っておいても育ち、枯れません。空いている畑：${Array.from({ length: plotN() }, (_, k) => D.plots[k]).filter(p => !p).length}</p>${Object.entries(CROPS).filter(([k, K]) => K.free || D.seeds[k]).map(([k, K]) => `<div class="card"><div class="h"><b>${K.n}</b><span>${K.free ? 'ソラがくれる種' : `種 ${D.seeds[k]}`}</span></div><p>${growSec(k) >= 60 ? Math.ceil(growSec(k) / 60) + '分' : growSec(k) + '秒'}で${nameOf(K.get[0])}が${K.get[1]}つ採れる</p><div class="row"><button data-t="plant" data-k="${k}" data-i="${i}">ここに植える</button><button data-t="plantall" data-k="${k}">空いた畑全部に</button></div></div>`).join('')}<p class="how">珍しい種や菌は、洞窟の深い階や頼みごとのお礼で手に入ります。</p>`); },
   make(list, title, note) { sheet(`${head(title)}<p class="how">${note}</p>${list.map(([k, n], i) => `<div class="card"><div class="h"><b>${ITEMS[k].n}</b><span>倉庫に${have(k)}</span></div><p>${ITEMS[k].d}</p>${need(n)}<button data-t="make" data-l="${list === COOK ? 'c' : 'f'}" data-i="${i}"${enough(n) ? '' : ' disabled'}>作る</button></div>`).join('')}`); },
-  build() { const e = Object.entries(BUILDS).filter(([, b]) => !b.after || D.built[b.after]), row = ([k, b]) => `<div class="card${D.built[k] ? ' done' : ''}"><b>${b.n}</b><p>${b.d}</p>${D.built[k] ? '<p>完成</p>' : need(b.need) + `<button data-t="build" data-k="${k}"${enough(b.need) ? '' : ' disabled'}>建てる</button>`}</div>`; sheet(`${head('工務店')}<p class="how">木材や石材は、洞窟で拾うか、掲示板の頼みごとのお礼で手に入ります。</p>${e.filter(([k]) => !D.built[k]).map(row).join('') || '<p>今建てられる物は、全部建てた！</p>'}${e.filter(([k]) => D.built[k]).map(row).join('')}`); },
+  build() { const e = Object.entries(BUILDS).filter(([, b]) => !b.after || D.built[b.after]), row = ([k, b]) => `<div class="card${D.built[k] ? ' done' : ''}"><b>${b.n}</b><p>${b.d}</p>${D.built[k] ? '<p>完成</p>' : need(b.need) + `<button data-t="build" data-k="${k}"${enough(b.need) ? '' : ' disabled'}>建てる</button>`}</div>`; sheet(`${head('工務店')}<p class="how">木材や石材は、まき場や石切り場、掲示板の頼みごと、洞窟で手に入ります。</p>${e.filter(([k]) => !D.built[k]).map(row).join('') || '<p>今建てられる物は、全部建てた！</p>'}${e.filter(([k]) => D.built[k]).map(row).join('')}`); },
   board() { const o = openOrders(); sheet(`${head('掲示板')}${o.map(q => { const [w, n, g, ask] = ORDERS[q.i]; return `<div class="card"><b>${FOLK[w].n}</b><p>「${ask}」</p>${need(n)}<div class="need">お礼 <span>${ICON('amb')}${orderPay(q.i)}</span>${Object.entries(g).map(([k, v]) => `<span>${ICON(k)}${nameOf(k)} ${v}</span>`).join('')}</div><button data-t="order" data-i="${q.i}"${enough(n) ? '' : ' disabled'}>渡す</button></div>`; }).join('') || '<p>今は頼みごとがない。少しすると新しく貼られる。</p>'}${o.length < 3 && o.length ? '<p class="how">次の頼みごとは、少しすると貼られます。</p>' : ''}`); },
   cave() {
     const max = D.built.bag ? 5 : 4, list = [...['maru', 'yakuso'].map(k => [k, 1]), ...D.store.map(k => [k, 0]), ...D.gear.map(g => [g.k, 0, g])]; if (!V.pk) { const best = f => list.map(([k, , g], i) => [ITEMS[k][f] ? ITEMS[k][f] + (g?.p || 0) : 0, i]).sort((a, b) => b[0] - a[0])[0], w = best('pow'), q = best('def'); V.pk = [0, 1, ...(w[0] ? [w[1]] : []), ...(q[0] ? [q[1]] : [])]; } V.pk = V.pk.filter(i => i < list.length).slice(0, max); V.list = list; V.max = max;
@@ -248,7 +249,7 @@ function useNear() {
   if (NG.on) return;
   if (S || !near || !$('sheet').hidden) return; const n = near;
   if (n.t === 'plot') { const p = D.plots[n.i]; if (!p) { tipSheet('plot'); V.plant(n.i); } else if (grown(p) >= 1) harvest(); else say(`${CROPS[p.k].n}は、${left(p)}で育つ`); }
-  else if (n.t === 'hi') { me.ang = Math.atan2(n.o.g.position.x - me.position.x, n.o.g.position.z - me.position.z); stamp(0); sheet(`${head(esc(n.o.name))}<div class="row">${n.o.pid ? `<button class="p" data-du="ask" data-k="${esc(n.o.pid)}">灯くらべを申し込む</button>` : ''}<button data-du="ppl">スタンプ</button></div>`); }
+  else if (n.t === 'hi') { me.ang = Math.atan2(n.o.g.position.x - me.position.x, n.o.g.position.z - me.position.z); stamp(0); sheet(`${head(esc(n.o.name))}<div class="row">${n.o.pid ? `<button class="p" data-du="ask" data-k="${esc(n.o.pid)}">灯くらべを申し込む</button><button data-gp="to" data-i="${esc(n.o.pid)}" data-n="${esc(n.o.name)}">贈り物を渡す</button>` : ''}<button data-du="ppl">スタンプ</button></div>`); }
   else if (n.t === 'talk') { if (n.g.who === 'mina' && GD.on) return say('ミナ「足もとに、気をつけてね」'); if (n.g.who === 'mina' && newbie()) return minaView(); if (loreTalk(n.g.who)) return; if (n.g.who === 'toto') return VS.store(); const f = FOLK[n.g.who], o = openOrders().find(q => ORDERS[q.i][0] === n.g.who && enough(ORDERS[q.i][1])); beep(330, .07); if (o) V.board(); else if (n.g.who === 'mina') minaView(); else { n.g.say = ((n.g.say ?? -1) + 1) % f.say.length; say(`${f.n}「${f.say[n.g.say]}」`); } }
   else if (n.t === 'walk') walkTalk(n.w);
   else if (tipSheet(n.t), n.t === 'cook') V.make(COOK, '台所', '小麦と洞窟の素材で料理を作ります。作った物は倉庫に入ります。');
@@ -293,7 +294,7 @@ function hello() {
   z.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) z.addEventListener(n, end); STK.end = () => end(); addEventListener('blur', () => end()); z.addEventListener('contextmenu', e => e.preventDefault());
 }
 $('view').addEventListener('pointerdown', e => {
-  if (S || MK.on || BM.on || !$('sheet').hidden) return; ray.setFromCamera(new T.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam); plane.constant = HM.on ? -me.position.y : 0; if (!ray.ray.intersectPlane(plane, hitP)) return;
+  if (S || MK.on || BM.on || !$('sheet').hidden) return; ray.setFromCamera(new T.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam); plane.constant = HM.on ? -me.position.y : 0; if (!ray.ray.intersectPlane(plane, hitP) || fishTap(hitP)) return;
   const all = [...spotsT.map(s => ({ x: s.x, z: s.z })), ...folk.map(g => ({ x: g.position.x, z: g.position.z, f: 1 })), ...WK.map(w => ({ x: w.g.position.x, z: w.g.position.z, f: 1 })), ...HM.on ? [] : Array.from({ length: plotN() }, (_, i) => PLOT(i))];
   const t = all.map(o => [Math.hypot(o.x - hitP.x, o.z - hitP.z), o]).sort((a, b) => a[0] - b[0])[0]; goal = t[0] < 1 ? { x: t[1].x, z: t[1].z + (t[1].f ? .8 : 0), use: 1 } : { x: hitP.x, z: hitP.z };
 });

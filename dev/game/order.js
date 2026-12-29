@@ -41,13 +41,13 @@ $('sheet').addEventListener('click', e => {
   const b = e.target.closest('button'), q = b?.dataset; if (!b || b.disabled || S) return;
   if (q.ot) { OV.turn += +q.ot; orderView(true); } if (q.ok) { Object.assign(OV, { k: q.ok, w: HOUSES[q.ok][2], r: HOUSES[q.ok][3] }); beep(440, .06); orderView(true); $('sheet').firstElementChild.scrollTop = 0; } if (q.ow) { OV.w = q.ow; orderView(true); } if (q.or) { OV.r = q.or; orderView(true); }
   if (q.og && D.home) { let pl; if (q.og === 'old') { const o = D.oldHome; if (!o) return; pl = { a: unpack16(o.b), p: cleanProps(o.p).filter(p => p[0] !== 'dish') }; } else { pl = housePlan(OV.k, OV.w, OV.r); if (OV.up) { if (D.debt) return; D.rank = rankN() + 1; D.debt = RANKS[D.rank][1]; } else { if (D.amb < reFee()) return; D.amb -= reFee(); } save(); }
-    sheet(''); if (!BM.on) { toHill(D.pid); openBuild(); } construct(pl); if (q.og !== 'old' && !OV.up) BM.undo.at(-1).pay = reFee(); }
+    sheet(''); if (!BM.on) { toHill(D.pid); openBuild(); } construct(pl, q.og === 'old'); if (q.og !== 'old' && !OV.up) BM.undo.at(-1).pay = reFee(); }
 });
 
 // ----- 建てる -----
-function construct(pl) { // 前の建物の材料は、新しい家に使われる。飾りと買った家具は手もとに戻る
+function construct(pl, back) { // back：前の家に戻す。前の建物の材料は、新しい家に使われる。飾りと買った家具は手もとに戻る
   const old = { b: pack16(BM.a), p: BM.p.filter(p => p[2] >= 0) }; digStop(); fxClear(); BM.fresh.clear(); snapU(); const u = BM.undo.at(-1); u.old = D.oldHome || null; u.sw = true;
-  if (old.b && !BM.tent) D.oldHome = old; for (const p of old.p) if (p[0] === 'dish') D.store.push(p[5]);
+  if (old.b && !BM.tent) D.oldHome = old; else if (back) delete D.oldHome; /* 全部こわしてから何度も戻して、材料を増やせないように */ for (const p of old.p) if (p[0] === 'dish') D.store.push(p[5]);
   const open = (x, z) => BM.a[cellI(x, -1, z)] === 0; for (let i = 0; i < GND; i++) BM.a[i] = pl.a[i] && i < 256 && BDEF[pl.a[i]].c !== 'k' && open(i % 16, i >> 4) ? 0 : pl.a[i]; // 地下への階段はふさがない
   const have = {}; BM.p = [...BM.p.filter(p => p[2] < 0)]; for (const p of pl.p) { if (p[2] === 0 && open(p[1], p[3])) continue; if (p[0] === 'gem' && usedOf('gem', p[5]) >= D.tre.filter(t => t === p[5]).length || PROP[p[0]]?.[2] && propLeft(p[0]) < 1) continue; BM.p.push(p.map(v => Array.isArray(v) ? v.map(q => Array.isArray(q) ? [...q] : q) : v)); }
   BM.dirty = true; BM.cut = HH; BM.vt = HH; BM.box = null; $('bstart').hidden = true; me.position.set(BM.lot[0] + 4, 0, BM.lot[1] + 8.9); me.ang = Math.PI; save(); BM.job++; let top = 1; for (let i = 0; i < GND; i++) if (pl.a[i]) top = (i >> 8) + 1; BM.gtop = top + 1;
