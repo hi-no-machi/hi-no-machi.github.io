@@ -78,7 +78,7 @@ function othersStep(dt, t, step) {
 const crowd = () => NET.on ? NET.others.size + 1 : 0;
 function people() { // みんなの一覧とスタンプ
   const l = [...NET.others.values()];
-  sheet(`<div class="h"><h2>スタンプ</h2><button class="x" data-close>閉じる</button></div>${window.FBUI ? '<div class="row"><button data-fbui>家族や友だちを招く</button></div>' : ''}<div class="stamps">${STAMPS.map((s, i) => `<button data-stamp="${i}">${s}</button>`).join('')}</div><h2>いま遊んでいる人（${l.length + 1}）</h2><div class="list">${[[`${D.ava?.name || ''}（あなた）`, 0], ...l.map(o => [o.name, o.s, Date.now() - o.seenAt > 90000, o.h])].map(([n, s, z, h]) => `<div class="it"><span>${esc(n)}<small>${s ? `洞窟の地下${s}階` : z ? '街でひと休み中' : h ? h === COP + 1 ? "みんなの現場" : `丘の${h}丁目` : '街にいる'}</small></span></div>`).join('')}</div>${l.length ? '' : '<p class="how">今は他に誰もいません。別の端末でもこのページを開くと、もう1人の自分が街に現れます。</p>'}`);
+  sheet(`<div class="h"><h2>スタンプ</h2><button class="x" data-close>閉じる</button></div>${window.FBUI ? '<div class="row"><button data-fbui>家族や友だちを招く</button></div>' : ''}<div class="stamps">${STAMPS.map((s, i) => `<button data-stamp="${i}">${s}</button>`).join('')}</div>${gpButton()}<h2>いま遊んでいる人（${l.length + 1}）</h2><div class="list">${[[`${D.ava?.name || ''}（あなた）`, 0], ...l.map(o => [o.name, o.s, Date.now() - o.seenAt > 90000, o.h])].map(([n, s, z, h]) => `<div class="it"><span>${esc(n)}<small>${s ? `洞窟の地下${s}階` : z ? '街でひと休み中' : h ? h === COP + 1 ? "みんなの現場" : `丘の${h}丁目` : '街にいる'}</small></span></div>`).join('')}</div>${l.length ? '' : '<p class="how">今は他に誰もいません。別の端末でもこのページを開くと、もう1人の自分が街に現れます。</p>'}`);
 }
 $('sheet').addEventListener('click', e => { const b = e.target.closest('[data-stamp]'); if (b && !S) { sheet(''); stamp(+b.dataset.stamp); } });
 $('people').onclick = () => { if (!S) people(); };
