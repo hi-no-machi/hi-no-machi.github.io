@@ -141,6 +141,7 @@ const Core = (() => {
   const lvNeed = l => Math.round(3.2 * (l - 1) * (l + 1) + 20 * Math.max(0, l - 30) ** 2); // レベルlに必要な経験値
 
   let S = null, ev = [];
+  const oneway = s => !!(s.deep || s.one); // 下りるだけの洞窟。one の印がない、前の版で潜りはじめた続きだけは、のぼり階段が残る
   const log = (m, c) => ev.push({ t:'log', m, c });
   const F = () => S.floors[S.depth - 1];
   const uid = () => ++S.seq;
@@ -208,7 +209,7 @@ const Core = (() => {
     if (rest || !deep && HOARD.includes(depth)) f.tre = goal; if (depth < end) f.down = f.tre ? spot(start) : goal; if (rest) { f.calm = 1; f.rest = { ...spot(start), used: 0 }; }
     for (let i = 0; i < (depth < 4 ? 5 : 6); i++) f.items.push({ ...spot(), it: found(randomKind(), e) });
     if (depth > 1 && Math.random() < .55) f.items.push({ ...spot(), it: found(randomKind(true), e) });
-    if (!deep && [6, 10, 13, 17].includes(depth) || deep && depth % 10 === 5) f.items.push({ ...spot(), it: newItem('homef') }); // 帰り道が長いので、必ず1つ落ちている
+    if (!deep && [...(S?.one ? [2, 3] : []), 6, 10, 13, 17].includes(depth) || deep && depth % 10 === 5) f.items.push({ ...spot(), it: newItem('homef') }); // のぼり階段がないので、必ず1つ落ちている。10階と20階は、宝を取ったときにも出る
     if (deep ? depth % 3 : depth === 2 || depth > 3) f.items.push({ ...spot(), it: newItem('maru') }); // 確実に落ちている食べ物はここだけ
     for (const m of [['wood', 'wood', 'stone', pick(['wood', 'stone'])], ['stone', 'wood', 'crystal', pick(SEEDS)], ['crystal', 'crystal', 'stone', pick(SEEDS)]][Math.min(3, depth) - 1]) f.items.push({ ...spot(), it: newItem(m) });
     if (depth === 2 && opt.camp) f.camp = { ...spot(start), used: 0 }; // 工務店が建てた休憩所
@@ -221,7 +222,7 @@ const Core = (() => {
     for (let i = 0; i < 2 + rnd(3); i++) f.items.push({ ...spot(), it: { ...newItem('amb'), n: 10 + rnd(12 + e * 9 | 0) + (e * 4 | 0) } });
     if (depth > 3 && !rest && Math.random() < Math.min(.5, .28 + e * .02)) { const m = addMob(f, depth, spot(start), true, 'mimic'); m.hide = pick(['whet', 'fuse', 'brioche', 'sword', 'cshield', 'homef']); }
     if (!rest) for (let i = 0; i < Math.min(9, 3 + depth); i++) {
-      const p = spot(start), ks = [...(depth < end && !(deep && depth % 10 === 9) ? ['pit'] : []), 'sleep', 'warp', 'spike', ...(depth > 2 ? ['rust'] : [])];
+      const p = spot(start), ks = [...(depth < end && !(deep && depth % 10 === 9) && !(S?.one && depth === 3) ? ['pit'] : []), 'sleep', 'warp', 'spike', ...(depth > 2 ? ['rust'] : [])];
       f.traps.push({ ...p, k: pick(ks), on: 0 });
     }
     if (!rest) for (let i = 0; i < Math.min(8, 3 + depth); i++) addMob(f, depth, spot(start), Math.random() < .45);
@@ -283,7 +284,7 @@ const Core = (() => {
   const shield = () => S.p.inv.find(i => i.id === S.p.shd), guard = () => shield() ? Math.max(0, ITEMS[shield().k].def + (shield().p || 0)) : 0;
   const lose = it => { const p = S.p; p.inv = p.inv.filter(o => o !== it); if (p.wep === it.id) p.wep = null; if (p.shd === it.id) p.shd = null; };
   const pack = f => { if (Array.isArray(f.t)) { f.t = f.t.join(''); f.seen = f.seen.join(''); f.rm = f.rm.map(v => v + 1).join(''); } }, unpack = f => { if (typeof f.t === 'string') { f.t = [...f.t].map(Number); f.seen = [...f.seen].map(Number); f.rm = [...f.rm].map(v => v - 1); } }; // 離れた階は、小さくたたんでおく
-  const enter = d => { const o = S.floors[S.depth - 1]; S.depth = d; if (S.floors[d - 1]) unpack(S.floors[d - 1]); else { S.floors[d - 1] = 0; S.floors[d - 1] = gen(d, S.opt || {}); } if (o && o !== S.floors[d - 1]) { if (S.deep) S.floors[S.floors.indexOf(o)] = 0; else pack(o); } };
+  const enter = d => { const o = S.floors[S.depth - 1]; S.depth = d; if (S.floors[d - 1]) unpack(S.floors[d - 1]); else { S.floors[d - 1] = 0; S.floors[d - 1] = gen(d, S.opt || {}); } if (o && o !== S.floors[d - 1]) { if (oneway(S)) S.floors[S.floors.indexOf(o)] = 0; else pack(o); } };
   const attack = () => 3 + S.p.lv + (weapon() ? Math.max(0, ITEMS[weapon().k].pow + (weapon().p || 0)) : 0) + (S.p.buff > 0 ? 4 : 0);
   function hurt(n, cause, from) {
     const p = S.p; p.hp = Math.max(0, p.hp - n);
@@ -331,12 +332,12 @@ const Core = (() => {
     else if (k >= 0) {
       const o = f.items[k];
       if (MATS[o.it.k]) { f.items.splice(k, 1); S.bag = S.bag || {}; S.bag[o.it.k] = (S.bag[o.it.k] || 0) + (o.it.n || 1); ev.push({ t:'get' }); log(`${name(o.it)}を${o.it.n ? o.it.n + 'こ' : ''}手に入れた`, 'good'); }
-      else if (p.inv.length >= 10) log(`持ち物がいっぱい。${name(o.it)}は拾えない`, 'bad');
-      else { f.items.splice(k, 1); p.inv.push(o.it); ev.push({ t:'get' }); log(`${name(o.it)}を拾った`, 'good'); }
+      else if (p.inv.length >= 10) log(o.it.k === 'homef' ? '持ち物がいっぱい。何か1つ使うか置くと、帰り火を拾える' : `持ち物がいっぱい。${name(o.it)}は拾えない`, 'bad');
+      else { f.items.splice(k, 1); p.inv.push(o.it); ev.push({ t:'get' }); log(o.it.k === 'homef' ? '帰り火を拾った。持ち物から使うと、いつでも街へ帰れる' : `${name(o.it)}を拾った`, 'good'); }
     }
     if (f.tre && f.tre.x === p.x && f.tre.y === p.y) {
-      S.treasure = S.deep ? TREASURES[7 + S.depth / 10] : pick(S.depth === 3 ? TREASURES.slice(0, 5) : S.depth < 20 ? TREASURES.slice(5, 7) : TREASURES.slice(7, 8)); (S.tres = S.tres || []).push(S.treasure); f.tre = null; if (S.depth === last() || !S.deep && S.depth === 10) dropItem(f, p.x, p.y, newItem('homef')); ev.push({ t:'treasure' });
-      log(`宝「${S.treasure}」を手に入れた！`, 'good'); if (!S.deep) { log('地下がざわめきはじめた…急いで街へ！', 'bad'); S.floors.forEach(g => { if (g) g.mobs.forEach(m => m.nap = false); }); }
+      S.treasure = S.deep ? TREASURES[7 + S.depth / 10] : pick(S.depth === 3 ? TREASURES.slice(0, 5) : S.depth < 20 ? TREASURES.slice(5, 7) : TREASURES.slice(7, 8)); (S.tres = S.tres || []).push(S.treasure); f.tre = null; const hf = S.depth === last() || !S.deep && S.depth === 10; if (hf) dropItem(f, p.x, p.y, newItem('homef')); ev.push({ t:'treasure' });
+      log(`宝「${S.treasure}」を手に入れた！`, 'good'); if (!S.deep) { log('地下がざわめきはじめた…急いで街へ！', 'bad'); if (hf) log('足元に、帰り火がともった', 'good'); S.floors.forEach(g => { if (g) g.mobs.forEach(m => m.nap = false); }); }
     }
     if (f.slab && f.slab.x === p.x && f.slab.y === p.y) ev.push({ t:'slab', d: S.depth });
     if (f.rest && f.rest.x === p.x && f.rest.y === p.y) ev.push({ t:'rest' });
@@ -555,17 +556,17 @@ const Core = (() => {
   }
   function stairs(s) {
     const f = s.floors[s.depth - 1], p = s.p;
-    if (f.up.x === p.x && f.up.y === p.y) return s.depth === 1 ? 'home' : s.deep ? null : 'up'; // 底なしの洞窟は、下りるだけの一本道
+    if (f.up.x === p.x && f.up.y === p.y) return s.depth === 1 ? 'home' : oneway(s) ? null : 'up';
     if (f.down && f.down.x === p.x && f.down.y === p.y) return 'down';
     return null;
   }
   function start(pack, opt = {}) {
-    S = { v: 1, seq: 0, depth: 1, turn: 0, kills: 0, treasure: null, bag: {}, over: null, floors: [], opt: { camp: opt.camp }, tres: [], p: null }; if (opt.deep) S.deep = 1; ev = [];
+    S = { v: 1, seq: 0, depth: 1, turn: 0, kills: 0, treasure: null, bag: {}, over: null, floors: [], opt: { camp: opt.camp }, tres: [], p: null }; if (opt.deep) S.deep = 1; else S.one = 1; ev = [];
     enter(1); // 階は、初めて足を踏み入れたときに作る
     const inv = pack.map(k => typeof k === 'string' ? newItem(k, true) : newItem(k.k, true, k)), u = S.floors[0].up;
     S.p = { x: u.x, y: u.y, dir: 4, hp: 22 + (opt.hp || 0), mhp: 22 + (opt.hp || 0), lv: 1, exp: 0, food: 100, buff: 0, slp: 0, inv, wep: null, shd: null };
     const w = inv.find(i => ITEMS[i.k].c === 'weapon'); if (w) S.p.wep = w.id; const sd = inv.find(i => ITEMS[i.k].c === 'shield'); if (sd) S.p.shd = sd.id;
     look(); return S;
   }
-  return { W, H, DIRS, ITEMS, MATS, TREASURES, MOBS, TRAPS, at, act, start, stairs, visible, canStep, walk, flow, cheb, lvNeed, LAST, DEEP, SLABS, MORE, WHERE, LORDS, eff: s => { S = s; return eff(s.depth); }, zone: s => s.deep ? Math.min(9, (s.depth - 1) / 10 | 0) : -1, mn, add: (s, k, p) => { S = s; return addMob(F(), s.depth, p, false, k); }, gear, name, has, price, guard: s => { S = s; return guard(); }, attack: s => { S = s; return attack(); } };
+  return { W, H, DIRS, ITEMS, MATS, TREASURES, MOBS, TRAPS, at, act, start, stairs, oneway, visible, canStep, walk, flow, cheb, lvNeed, LAST, DEEP, SLABS, MORE, WHERE, LORDS, eff: s => { S = s; return eff(s.depth); }, zone: s => s.deep ? Math.min(9, (s.depth - 1) / 10 | 0) : -1, mn, add: (s, k, p) => { S = s; return addMob(F(), s.depth, p, false, k); }, gear, name, has, price, guard: s => { S = s; return guard(); }, attack: s => { S = s; return attack(); } };
 })();

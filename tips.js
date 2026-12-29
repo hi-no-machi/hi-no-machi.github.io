@@ -20,7 +20,7 @@ const TIPS = { // 開いた画面のいちばん上に出す
   hurt: ['冒険者のミナ', '体力が減ってきたね。敵がいないときに「休む」を押すと、回復するよ。'],
   item: ['冒険者のミナ', '道具を拾ったね。「持ち物」を開くと、使ったり、投げたりできるよ。'],
   mat: ['冒険者のミナ', '木や石は、街へ持って帰ると使えるの。'],
-  down: ['冒険者のミナ', '下りの階段だ。もっと奥へ行ってもいいし、はじめの階段から街へ帰ってもいいよ。']
+  one: ['冒険者のミナ', () => S.depth === 1 ? '下りの階段だ。下りたら、もう上へは戻れないの。帰るなら、はじめの階段から。先へ行くなら、地下2階で「帰り火」を拾ってね。' : 'ここから先は、下りるだけ。帰りたくなったら、落ちている「帰り火」を拾って、使ってね。']
 }, LEAD = [null, // はじめの一歩ができたあと、次の一歩へつなぐひとこと
   ['農家のソラ', '育つのを待つあいだに、手持ちの小麦で、パンを焼いてみたら？'],
   ['街の子ハル', 'いいにおい！ 掲示板、見た？ おなかをすかせてる人が、いるみたい。'],
@@ -28,7 +28,7 @@ const TIPS = { // 開いた画面のいちばん上に出す
   ['農家のソラ', '北の森の入口に、ミナがいるよ。いつも、誰かを待ってるの。']];
 if (!D.tip || typeof D.tip !== 'object') { // もう遊んでいる人には、知っている場所の案内を出さない
   D.tip = {}; const on = (...k) => k.forEach(x => { D.tip[x] = 1; });
-  if (D.hello && !(D.fs && D.fs.length < 5) || !D.hello && (D.done || D.home || D.rec.dive)) on('all'); else { if (D.done) on('plot', 'cook', 'board'); if (D.home) on('hill', 'lot'); if (D.rec.dive) on('cave', 'move', 'foe', 'hurt', 'item', 'mat', 'down'); }
+  if (D.hello && !(D.fs && D.fs.length < 5) || !D.hello && (D.done || D.home || D.rec.dive)) on('all'); else { if (D.done) on('plot', 'cook', 'board'); if (D.home) on('hill', 'lot'); if (D.rec.dive) on('cave', 'move', 'foe', 'hurt', 'item', 'mat'); }
 }
 const tipNew = k => !D.tip.all && !D.tip[k], tipSaw = k => { D.tip[k] = 1; save(); };
 function tipSheet(k) { TP.sh = TIPS[k] && tipNew(k) ? k : ''; }
@@ -41,14 +41,16 @@ function tipOff() { TP.k = ''; $('tip').hidden = true; }
 $('tip').onclick = e => { if (e.target.closest('button')) tipOff(); };
 function tipSpot(k) { if (!tipNew(k)) return false; tipSaw(k); tipCard(SPOTT[k], k); return true; }
 function tipTick() { // 洞窟では、そのことが起きたときに教える
-  const cave = !!S; if (!$('tip').hidden && (Date.now() > TP.until || NG.on || cave !== TP.cave || S?.over || TP.k === 'move' && S && S.turn > TP.turn + 4 || TP.k === 'hill' && (D.home || !HM.on) || (TP.k === 'site' || TP.k === 'lot') && !HM.on)) tipOff(); TP.cave = cave;
-  if (D.tip.all || OP.on || MK.on || BM.on || NG.on || !$('sheet').hidden) return;
+  const cave = !!S; if (!$('tip').hidden && (Date.now() > TP.until || NG.on || cave !== TP.cave || S?.over || TP.k === 'move' && S && S.turn > TP.turn + 4 || TP.k === 'one' && S?.depth !== TP.dep || TP.k === 'hill' && (D.home || !HM.on) || (TP.k === 'site' || TP.k === 'lot') && !HM.on)) tipOff(); TP.cave = cave;
+  if (OP.on || MK.on || BM.on || NG.on || !$('sheet').hidden) return;
+  if (S && S.one && !S.over && !S.test && !busy && !D.tip.one && (D.tip.all || S.turn > 0) && ($('tip').hidden || Date.now() - TP.t > 5000)) { const f = F(); if (S.depth > 1 || f.down && f.seen[at(f.down.x, f.down.y)]) { D.tip.one = 1; TP.dep = S.depth; save(); return void tipCard(SPOTT.one, 'one'); } } // 帰り方が変わったので、慣れた人にも1度だけ伝える
+  if (D.tip.all) return;
   if (!S) { if (HM.on && HM.page !== COP && !HM.dark && D.home && $('tip').hidden) tipSpot('lot'); return; } if (S.over || S.test || busy) return;
   const f = F(), p = S.p, idle = $('tip').hidden || Date.now() - TP.t > 5000;
   if (tipNew('foe') && f.mobs.some(m => !m.hide && !hid(m) && Math.max(Math.abs(m.x - p.x), Math.abs(m.y - p.y)) < 5 && Core.visible(f, p, m.x, m.y))) return void tipSpot('foe');
   if (!idle) return; if (tipNew('move')) { TP.turn = S.turn; return void tipSpot('move'); }
-  if (p.hp < p.mhp * .5 && tipSpot('hurt')) return; if (p.inv.some(i => !i.b) && tipSpot('item')) return; if (Object.keys(S.bag || {}).length && tipSpot('mat')) return; if (f.down && f.seen[at(f.down.x, f.down.y)]) tipSpot('down');
+  if (p.hp < p.mhp * .5 && tipSpot('hurt')) return; if (p.inv.some(i => !i.b) && tipSpot('item')) return; if (Object.keys(S.bag || {}).length && tipSpot('mat')) return;
 }
 setInterval(tipTick, 400);
-$('sheet').addEventListener('click', e => { if (!e.target.closest('[data-tipsw]')) return; const on = !D.tip.all; D.tip = on ? { all: 1 } : {}; if (on) tipOff(); save(); if (!S) townHud(); guideView('aim'); say(on ? '案内を消した' : '初めての場所の案内を、もう一度出すようにした'); });
+$('sheet').addEventListener('click', e => { if (!e.target.closest('[data-tipsw]')) return; const on = !D.tip.all; D.tip = on ? { all: 1, one: 1 } : {}; if (on) tipOff(); save(); if (!S) townHud(); guideView('aim'); say(on ? '案内を消した' : '初めての場所の案内を、もう一度出すようにした'); });
 const tipSwitch = () => `<div class="row"><button data-tipsw>${D.tip.all ? '場所の案内を、もう一度出す' : '案内を消して、自由に歩く'}</button></div>`;
