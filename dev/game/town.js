@@ -1,5 +1,6 @@
 // ===== 街：歩く、育てる、作る、建てる、頼みごと =====
-const RES = { wood: '木材', stone: '石材', crystal: '水晶', wheat: '小麦', shroom: '光るキノコ' };
+const RES = { wood: '木材', stone: '石材', crystal: '水晶', wheat: '小麦', shroom: '光るキノコ', soil: '土', water: '水' };
+const RESV = Object.keys(RES).filter(k => k !== 'soil' && k !== 'water'); // 左上に出す物、よろず屋で売れる物。土と水は、家にだけ使う
 const nameOf = k => RES[k] || MATS[k] || ITEMS[k].n;
 const have = k => k in RES ? D.res[k] : k.startsWith('s_') ? D.seeds[k.slice(2)] : D.store.filter(x => x === k).length;
 const gain = (k, n) => { if (k in RES) D.res[k] += n; else if (k.startsWith('s_')) D.seeds[k.slice(2)] += n; else for (let i = 0; i < n; i++) D.store.push(k); };
@@ -42,7 +43,7 @@ const ORDERS = [
 ];
 const orderPay = i => Math.max(80, Math.round(Object.entries(ORDERS[i][1]).reduce((s, [k, n]) => s + PRICE[k] * n, 0) * 1.6 * (1 + (lifeLv('help') - 1) * .05) / 10) * 10); // 頼みごとのお礼のこはく
 const FOLK = {
-  gen:  { n: '棟梁のゲン', x: -4.6, z: 3.3, look: { type: 'animal', kind: 'bear', wear: 'happi', c1: 4, c2: 8, c3: 1, head: 'band', neck: 'none', back: 'none', eye: 'dot' }, say: ['材料さえあれば、何でも建ててやる。', '木は浅い階、水晶は深い階によく落ちてるらしい。', '壊れた物を直すと、前よりいい物になる。それが仕事だ。'] },
+  gen:  { n: '棟梁のゲン', x: -4.6, z: 3.3, look: { type: 'animal', kind: 'bear', wear: 'happi', c1: 4, c2: 8, c3: 1, head: 'band', neck: 'none', back: 'none', eye: 'dot' }, say: ['材料さえあれば、何でも建ててやる。', '北の森でまき、北西のはずれで石。手を動かしゃ、家は建つ。', '木は浅い階、水晶は深い階によく落ちてるらしい。', '壊れた物を直すと、前よりいい物になる。それが仕事だ。'] },
   sora: { n: '農家のソラ', x: 4.9, z: 1.5, look: { type: 'human', skin: 1, hair: 'bob', hairc: 3, wear: 'overall', c1: 3, c2: 8, c3: 1, head: 'straw', neck: 'none', back: 'none', glass: 'freckle' }, say: ['畑は逃げないよ。何日か放っておいても大丈夫。', '小麦と薬草の種は、いつでも分けてあげる。', '洞窟の菌は、ここの土でもよく育つの。', 'ミナなら、北の森の入口にいるよ。いつも誰かを待ってるの。'] },
   mina: { n: '冒険者のミナ', x: 1.75, z: -6.9, look: { type: 'animal', kind: 'cat', wear: 'cape', c1: 5, c2: 9, c3: 5, head: 'witch', neck: 'none', back: 'quiver', eyec: 1 }, say: ['引き返すのも腕のうち。物資だけ持って帰る日もあるよ。', 'スライムはパンに弱いの。投げてみて。', '宝を取ると、地下が騒ぎだす。帰り火は、早めに拾っておいて。'] },
   toto: { n: '商人のトト', x: 1.55, z: 5.4, look: { type: 'animal', kind: 'cat', fur: 1, wear: 'apron', c1: 2, c2: 8, c3: 1, head: 'beret', neck: 'none', back: 'none', eyec: 2 }, say: ['家具は毎日入れ替わるニャ。', '売りすぎると、その日は安くなるニャ。'] },
@@ -159,7 +160,7 @@ function plots(force) { // 作物の姿。育ちぐあいが変わったとき�
 // ----- 街での動き -----
 function townHud() {
   const sky = SKY(HOUR()); $('where').textContent = `${HM.on ? HM.page === COP ? 'みんなの現場' : `みんなの丘 ${HM.page + 1}丁目` : `${sky.n}の街`}${crowd() > 1 ? `　${crowd()}人` : ''}`; $('cam').textContent = '昼と夜'; $('bag').textContent = '倉庫';
-  stepHud(); $('state').innerHTML = `<div class="chips"><span title="こはく" class="ambc">${ICON('amb')}${(D.amb || 0).toLocaleString()}</span>${Object.keys(RES).map(k => `<span title="${RES[k]}">${ICON(k)}${D.res[k]}</span>`).join('')}</div>`;
+  stepHud(); $('state').innerHTML = `<div class="chips"><span title="こはく" class="ambc">${ICON('amb')}${(D.amb || 0).toLocaleString()}</span>${RESV.map(k => `<span title="${RES[k]}">${ICON(k)}${D.res[k]}</span>`).join('')}</div>`;
 }
 function findNear() {
   const p = me.position; let b = null, bd = 9; if (FS.on) return { t: 'fish' };
@@ -221,7 +222,7 @@ const head = t => `<div class="h"><h2>${t}</h2><button class="x" data-close>閉�
 const V = {
   plant(i) { sheet(`${head('何を植える？')}<p class="how">放っておいても育ち、枯れません。空いている畑：${Array.from({ length: plotN() }, (_, k) => D.plots[k]).filter(p => !p).length}</p>${Object.entries(CROPS).filter(([k, K]) => K.free || D.seeds[k]).map(([k, K]) => `<div class="card"><div class="h"><b>${K.n}</b><span>${K.free ? 'ソラがくれる種' : `種 ${D.seeds[k]}`}</span></div><p>${growSec(k) >= 60 ? Math.ceil(growSec(k) / 60) + '分' : growSec(k) + '秒'}で${nameOf(K.get[0])}が${K.get[1]}つ採れる</p><div class="row"><button data-t="plant" data-k="${k}" data-i="${i}">ここに植える</button><button data-t="plantall" data-k="${k}">空いた畑全部に</button></div></div>`).join('')}<p class="how">珍しい種や菌は、洞窟の深い階や頼みごとのお礼で手に入ります。</p>`); },
   make(list, title, note) { sheet(`${head(title)}<p class="how">${note}</p>${list.map(([k, n], i) => `<div class="card"><div class="h"><b>${ITEMS[k].n}</b><span>倉庫に${have(k)}</span></div><p>${ITEMS[k].d}</p>${need(n)}<button data-t="make" data-l="${list === COOK ? 'c' : 'f'}" data-i="${i}"${enough(n) ? '' : ' disabled'}>作る</button></div>`).join('')}`); },
-  build() { const e = Object.entries(BUILDS).filter(([, b]) => !b.after || D.built[b.after]), row = ([k, b]) => `<div class="card${D.built[k] ? ' done' : ''}"><b>${b.n}</b><p>${b.d}</p>${D.built[k] ? '<p>完成</p>' : need(b.need) + `<button data-t="build" data-k="${k}"${enough(b.need) ? '' : ' disabled'}>建てる</button>`}</div>`; sheet(`${head('工務店')}<p class="how">木材や石材は、洞窟で拾うか、掲示板の頼みごとのお礼で手に入ります。</p>${e.filter(([k]) => !D.built[k]).map(row).join('') || '<p>今建てられる物は、全部建てた！</p>'}${e.filter(([k]) => D.built[k]).map(row).join('')}`); },
+  build() { const e = Object.entries(BUILDS).filter(([, b]) => !b.after || D.built[b.after]), row = ([k, b]) => `<div class="card${D.built[k] ? ' done' : ''}"><b>${b.n}</b><p>${b.d}</p>${D.built[k] ? '<p>完成</p>' : need(b.need) + `<button data-t="build" data-k="${k}"${enough(b.need) ? '' : ' disabled'}>建てる</button>`}</div>`; sheet(`${head('工務店')}<p class="how">木材や石材は、まき場や石切り場、掲示板の頼みごと、洞窟で手に入ります。</p>${e.filter(([k]) => !D.built[k]).map(row).join('') || '<p>今建てられる物は、全部建てた！</p>'}${e.filter(([k]) => D.built[k]).map(row).join('')}`); },
   board() { const o = openOrders(); sheet(`${head('掲示板')}${o.map(q => { const [w, n, g, ask] = ORDERS[q.i]; return `<div class="card"><b>${FOLK[w].n}</b><p>「${ask}」</p>${need(n)}<div class="need">お礼 <span>${ICON('amb')}${orderPay(q.i)}</span>${Object.entries(g).map(([k, v]) => `<span>${ICON(k)}${nameOf(k)} ${v}</span>`).join('')}</div><button data-t="order" data-i="${q.i}"${enough(n) ? '' : ' disabled'}>渡す</button></div>`; }).join('') || '<p>今は頼みごとがない。少しすると新しく貼られる。</p>'}${o.length < 3 && o.length ? '<p class="how">次の頼みごとは、少しすると貼られます。</p>' : ''}`); },
   cave() {
     const max = D.built.bag ? 5 : 4, list = [...['maru', 'yakuso'].map(k => [k, 1]), ...D.store.map(k => [k, 0]), ...D.gear.map(g => [g.k, 0, g])]; if (!V.pk) { const best = f => list.map(([k, , g], i) => [ITEMS[k][f] ? ITEMS[k][f] + (g?.p || 0) : 0, i]).sort((a, b) => b[0] - a[0])[0], w = best('pow'), q = best('def'); V.pk = [0, 1, ...(w[0] ? [w[1]] : []), ...(q[0] ? [q[1]] : [])]; } V.pk = V.pk.filter(i => i < list.length).slice(0, max); V.list = list; V.max = max;
