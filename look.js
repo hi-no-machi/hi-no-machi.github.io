@@ -35,25 +35,44 @@ cam.layers.enable(TAGS);
     m.a.value = shot; m.b.value = rt[0].texture; m.c.value = rt[2].texture; m.bl.value = !night ? .2 : town ? 1 : .55; m.gr.value = town ? 1 : .35; /* 洞窟は、階ごとの色を残す */ m.nt.value = night ? 1 : 0; go(mixM, null);
     if (!LOOK.checked) { LOOK.checked = true; if (was > 60 && lit() < was * .4) LOOK.ok = false; } // うまく写せない端末では、真っ暗になる前にやめる
   }
-  // ----- 洞窟の水：部屋のまん中の水たまりに、まわりを映す。水が画面に入っているときだけ描く -----
-  const mir = new T.PerspectiveCamera(), half = R.extensions.has('EXT_color_buffer_float') || R.extensions.has('EXT_color_buffer_half_float'), wetT = new T.WebGLRenderTarget(4, 4, { type: half ? T.HalfFloatType : T.UnsignedByteType }), wm = { value: new T.Matrix4() }, dry = poolI.material, up = new T.Vector3(0, 1, 0), v = new T.Vector3(), m4 = new T.Matrix4(), WY = -.2; // WY: 水面の高さ
-  const wet = new T.ShaderMaterial({ uniforms: { a: { value: wetT.texture }, m: wm, t: { value: 0 } },
-    vertexShader: 'uniform mat4 m;varying vec4 q;varying vec3 w,k;void main(){vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);w=p.xyz;q=m*p;k=instanceColor;gl_Position=projectionMatrix*viewMatrix*p;}',
-    fragmentShader: `uniform sampler2D a;uniform float t;varying vec4 q;varying vec3 w,k;void main(){vec2 d=vec2(sin(w.z*8.+t*1.2+sin(w.x*3.)),sin(w.x*6.-t))*.003;vec2 s=q.xy/q.w+d;vec3 r=(texture2D(a,s).rgb*2.+texture2D(a,s+vec2(0.,.005)).rgb+texture2D(a,s-vec2(0.,.005)).rgb)*.25;
-      gl_FragColor=vec4(k*vec3(.16,.2,.26)+r*1.25,1.);\n#include <colorspace_fragment>\n}` });
-  const wetSeen = c => { if (HOT() || [5, 14, 17].includes(ZN(S.depth))) return false; for (let i = 0; i < poolI.count; i++) { poolI.getMatrixAt(i, m4); v.setFromMatrixPosition(m4).project(c); if (Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.15) return true; } return false; }; // 溶岩や光る床は、今のまま
-  function mirror(c) {
-    c.updateMatrixWorld(); R.getDrawingBufferSize(size); const w = size.x >> 1, h = size.y >> 1; if (wetT.width !== w || wetT.height !== h) wetT.setSize(w, h);
-    const o = new T.Vector3(0, WY, 0), rot = new T.Matrix4().extractRotation(c.matrixWorld), at = new T.Vector3().setFromMatrixPosition(c.matrixWorld), to = new T.Vector3(0, 0, -1).applyMatrix4(rot).add(at);
+  // ----- 水の映りこみ：洞窟の「部屋のまん中の水たまり」と、街の池。水が画面に入っているときだけ、水の見えている四角の中だけを描く -----
+  const mir = new T.PerspectiveCamera(), half = R.extensions.has('EXT_color_buffer_float') || R.extensions.has('EXT_color_buffer_half_float'), wetT = new T.WebGLRenderTarget(4, 4, { type: half ? T.HalfFloatType : T.UnsignedByteType }), wm = { value: new T.Matrix4() }, wt = { value: 0 }, dry = poolI.material, up = new T.Vector3(0, 1, 0), v = new T.Vector3(), m4 = new T.Matrix4();
+  const wetM = (pos, col, mix, un) => new T.ShaderMaterial({ uniforms: { a: { value: wetT.texture }, m: wm, t: wt, ...un },
+    vertexShader: `uniform mat4 m;varying vec4 q;varying vec3 w,k;uniform vec3 c;void main(){vec4 p=${pos}*vec4(position,1.);w=p.xyz;q=m*p;k=${col};gl_Position=projectionMatrix*viewMatrix*p;}`,
+    fragmentShader: `uniform sampler2D a;uniform float t;uniform vec2 g;varying vec4 q;varying vec3 w,k;void main(){vec2 d=vec2(sin(w.z*8.+t*1.2+sin(w.x*3.)),sin(w.x*6.-t))*.004;vec2 s=q.xy/q.w+d,e=vec2(0.,.006);vec3 r=(texture2D(a,s).rgb*2.+texture2D(a,s+e).rgb+texture2D(a,s-e).rgb)*.25;
+      gl_FragColor=vec4(${mix},1.);\n#include <colorspace_fragment>\n}` });
+  const wetCave = wetM('modelMatrix*instanceMatrix', 'instanceColor', 'k*vec3(.16,.2,.26)+r*1.25', {}), pondC = { value: new T.Color() }, pondG = { value: new T.Vector2() }, wetPond = wetM('modelMatrix', 'c', 'k*g.x+r*g.y', { c: pondC, g: pondG });
+  // pts: 水面の角の点。画面に入っていなければ false
+  const box = new T.Box2(), p2 = new T.Vector2();
+  function mirror(s, c, y, cut, pts, hide) {
+    c.updateMatrixWorld(); box.makeEmpty(); for (const [x, z] of pts) { v.set(x, y, z).project(c); if (v.z < 1) box.expandByPoint(p2.set(v.x, v.y)); }
+    if (box.isEmpty() || box.min.x > 1 || box.max.x < -1 || box.min.y > 1 || box.max.y < -1) return false;
+    const o = new T.Vector3(0, y, 0), rot = new T.Matrix4().extractRotation(c.matrixWorld), at = new T.Vector3().setFromMatrixPosition(c.matrixWorld), to = new T.Vector3(0, 0, -1).applyMatrix4(rot).add(at);
     mir.position.copy(o).sub(at).reflect(up).negate().add(o); mir.up.set(0, 1, 0).applyMatrix4(rot).reflect(up); mir.lookAt(o.clone().sub(to).reflect(up).negate().add(o)); mir.updateMatrixWorld(); mir.projectionMatrix.copy(c.projectionMatrix);
-    wm.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(mir.projectionMatrix).multiply(mir.matrixWorldInverse);
-    // 床より下は写さない
-    const pl = new T.Plane().setFromNormalAndCoplanarPoint(up, new T.Vector3(0, .02, 0)).applyMatrix4(mir.matrixWorldInverse), cp = new T.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), P = mir.projectionMatrix.elements, q = new T.Vector4((Math.sign(cp.x) + P[8]) / P[0], (Math.sign(cp.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]);
+    // 水のある四角だけに、しぼりこむ
+    box.makeEmpty(); for (const [x, z] of pts) { v.set(x, y, z).applyMatrix4(mir.matrixWorldInverse).applyMatrix4(mir.projectionMatrix); if (v.z < 1) box.expandByPoint(p2.set(v.x, v.y)); }
+    const x0 = Math.max(-1.1, box.min.x - .04), x1 = Math.min(1.1, box.max.x + .04), y0 = Math.max(-1.1, box.min.y - .04), y1 = Math.min(1.1, box.max.y + .04), kx = 2 / (x1 - x0), ky = 2 / (y1 - y0);
+    mir.projectionMatrix.premultiply(m4.set(kx, 0, 0, -(x0 + x1) / 2 * kx, 0, ky, 0, -(y0 + y1) / 2 * ky, 0, 0, 1, 0, 0, 0, 0, 1)); mir.projectionMatrixInverse.copy(mir.projectionMatrix).invert();
+    R.getDrawingBufferSize(size); const w = Math.ceil(size.x / 2 / 64) * 64, h = Math.ceil(size.y / 2 / 64) * 64, W2 = Math.min(w, Math.ceil(size.x / 2 / kx)), H2 = Math.min(h, Math.ceil(size.y / 2 / ky)); if (wetT.width !== w || wetT.height !== h) wetT.setSize(w, h);
+    wetT.viewport.set(0, 0, W2, H2); wetT.scissor.set(0, 0, W2, H2); wetT.scissorTest = true; const u = W2 / w / 2, n = H2 / h / 2;
+    wm.value.set(u, 0, 0, u, 0, n, 0, n, 0, 0, .5, .5, 0, 0, 0, 1).multiply(mir.projectionMatrix).multiply(mir.matrixWorldInverse);
+    // 水面より下は写さない
+    const pl = new T.Plane().setFromNormalAndCoplanarPoint(up, new T.Vector3(0, cut, 0)).applyMatrix4(mir.matrixWorldInverse), q = new T.Vector4(Math.sign(pl.normal.x), Math.sign(pl.normal.y), 1, 1).applyMatrix4(mir.projectionMatrixInverse), cp = new T.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), P = mir.projectionMatrix.elements;
     cp.multiplyScalar(2 / cp.dot(q)); P[2] = cp.x; P[6] = cp.y; P[10] = cp.z + 1; P[14] = cp.w;
-    const hide = [poolI, floorI, tuftI], au = R.shadowMap.autoUpdate; for (const x of hide) x.visible = false; R.shadowMap.autoUpdate = false; R.setRenderTarget(wetT);
-    try { draw(sc, mir); } finally { R.setRenderTarget(null); R.shadowMap.autoUpdate = au; for (const x of hide) x.visible = true; }
+    const au = R.shadowMap.autoUpdate; hide = hide.filter(x => x.visible); for (const x of hide) x.visible = false; R.shadowMap.autoUpdate = false; R.setRenderTarget(wetT);
+    try { draw(s, mir); } finally { R.setRenderTarget(null); R.shadowMap.autoUpdate = au; for (const x of hide) x.visible = true; }
+    wt.value = calm ? 0 : performance.now() / 1000; return true;
   }
-  function water(c) { LOOK.wet = false; poolI.material = dry; if (!S || LOOK.dry || !wetSeen(c)) return; mirror(c); wet.uniforms.t.value = calm ? 0 : performance.now() / 1000; poolI.material = wet; LOOK.wet = true; }
+  const pool = [], ring = Array.from({ length: 10 }, (_, i) => [-16 + Math.sin(i * .628) * 2.6, 7 + Math.cos(i * .628) * 2]);
+  function water(s, c) {
+    LOOK.wet = false; poolI.material = dry; if (LOOK.dry) return;
+    if (s === sc) {
+      if (!S || HOT() || [5, 14, 17].includes(ZN(S.depth))) return; // 溶岩や光る床は、今のまま
+      pool.length = 0; c.updateMatrixWorld(); for (let i = 0; i < poolI.count; i++) { poolI.getMatrixAt(i, m4); v.setFromMatrixPosition(m4); const { x, z } = v; v.project(c); if (Math.abs(v.x) < 1.2 && Math.abs(v.y) < 1.2) pool.push([x - .5, z - .5], [x + .5, z - .5], [x - .5, z + .5], [x + .5, z + .5]); }
+      if (pool.length && mirror(s, c, -.2, .02, pool, [poolI, floorI, tuftI])) { poolI.material = wetCave; LOOK.wet = true; }
+    } else if (!HM.on && OUT.pond?.parent && mirror(s, c, .05, .055, ring, [OUT.pond, tufts])) { const o = OUT.pond; o.dry = o.material; pondC.value.copy(o.dry.color); SKY(HOUR()).night ? pondG.value.set(.45, .75) : pondG.value.set(.62, .42); o.material = wetPond; LOOK.wet = true; }
+  }
+  const unwet = () => { const o = OUT.pond; if (o?.dry) { o.material = o.dry; o.dry = null; } }; // 街を作り直すときに困らないよう、毎回もとの材質へ戻す
   // 重いと感じたら切る。読みこみなどの一瞬の引っかかりは数えない
   function watch() {
     const now = performance.now(), d = now - LOOK.t; LOOK.t = now; if (d < 1) return; if (d > 250) LOOK.big++; else { LOOK.big = 0; LOOK.ms += (d - LOOK.ms) * .03; }
@@ -63,9 +82,9 @@ cam.layers.enable(TAGS);
     if (c !== cam || s !== TS && s !== sc || BM.on || R.getRenderTarget() || !lookOn()) { if (s === sc) poolI.material = dry; return draw(s, c); } // 建てている間は、ブロックの色をそのまま見せる
     watch(); const { autoClear, shadowMap } = R, bg = s.background, au = shadowMap.autoUpdate;
     try {
-      if (s === sc) water(c); else LOOK.wet = false; c.layers.disable(TAGS); draw(s, c); shadowMap.autoUpdate = false; paint(s);
+      water(s, c); c.layers.disable(TAGS); draw(s, c); unwet(); shadowMap.autoUpdate = false; paint(s);
       R.autoClear = false; s.background = null; s.matrixWorldAutoUpdate = false; c.layers.set(TAGS); draw(s, c);
-    } catch (e) { LOOK.ok = false; poolI.material = dry; R.setRenderTarget(null); }
+    } catch (e) { LOOK.ok = false; unwet(); poolI.material = dry; R.setRenderTarget(null); }
     s.background = bg; s.matrixWorldAutoUpdate = true; R.autoClear = autoClear; shadowMap.autoUpdate = au; c.layers.set(0); c.layers.enable(TAGS);
     if (!LOOK.ok) draw(s, c);
   };
