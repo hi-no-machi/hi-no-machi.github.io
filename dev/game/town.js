@@ -162,7 +162,7 @@ function townHud() {
   stepHud(); $('state').innerHTML = `<div class="chips"><span title="こはく" class="ambc">${ICON('amb')}${(D.amb || 0).toLocaleString()}</span>${Object.keys(RES).map(k => `<span title="${RES[k]}">${ICON(k)}${D.res[k]}</span>`).join('')}</div>`;
 }
 function findNear() {
-  const p = me.position; let b = null, bd = 9;
+  const p = me.position; let b = null, bd = 9; if (FS.on) return { t: 'fish' };
   for (const s of spotsT) { const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < s.r && d < bd) { bd = d; b = { t: s.id, h: s.h }; } }
   for (const g of folk) { const d = Math.hypot(g.position.x - p.x, g.position.z - p.z); if (d < 1.15 && d < bd) { bd = d; b = { t: 'talk', g }; } }
   { const w = walkNear(p, bd); if (w) { bd = w.d; b = { t: 'walk', w: w.w }; } }
@@ -171,7 +171,7 @@ function findNear() {
   if (!b) for (const o of NET.others.values()) if (o.g?.visible) { const d = Math.hypot(o.g.position.x - p.x, o.g.position.z - p.z); if (d < 1.4 && d < bd) { bd = d; b = { t: 'hi', o }; } }
   return b;
 }
-const LABEL = { walk: '話す', site: 'みんなの現場へ', co: '現場を見る', store: 'よろず屋に入る', stall: 'お店を見る', up: '地上へ出る', hill: 'みんなの丘へ', back: '街へ戻る', guide: '案内板を見る', lot: '建てる', visit: '家の様子', orn: 'よく見る', case: 'ケースを開ける', hi: 'あいさつ', cave: '洞窟へ潜る', cook: '料理する', build: '工務店に入る', board: '頼みごとを見る', home: '倉庫を開く', mix: '灯の祠を開く', shelf: '棚を見る', forge: '武器を作る' };
+const LABEL = { fish: '釣りをする', fishya: '釣り堀を見る', walk: '話す', site: 'みんなの現場へ', co: '現場を見る', store: 'よろず屋に入る', stall: 'お店を見る', up: '地上へ出る', hill: 'みんなの丘へ', back: '街へ戻る', guide: '案内板を見る', lot: '建てる', visit: '家の様子', orn: 'よく見る', case: 'ケースを開ける', hi: 'あいさつ', cave: '洞窟へ潜る', cook: '料理する', build: '工務店に入る', board: '頼みごとを見る', home: '倉庫を開く', mix: '灯の祠を開く', shelf: '棚を見る', forge: '武器を作る' };
 const STK = { on: false, x: 0, y: 0, run: false }, RUNP = 1.75; let shiftOn = false; for (const n of ['keydown', 'keyup']) addEventListener(n, e => { shiftOn = e.shiftKey; }); addEventListener('blur', () => { shiftOn = false; });
 function townFrame(dt, t) {
   if (MK.on) return makerFrame(dt, t);
@@ -293,7 +293,7 @@ function hello() {
   z.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) z.addEventListener(n, end); STK.end = () => end(); addEventListener('blur', () => end()); z.addEventListener('contextmenu', e => e.preventDefault());
 }
 $('view').addEventListener('pointerdown', e => {
-  if (S || MK.on || BM.on || !$('sheet').hidden) return; ray.setFromCamera(new T.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam); plane.constant = HM.on ? -me.position.y : 0; if (!ray.ray.intersectPlane(plane, hitP)) return;
+  if (S || MK.on || BM.on || !$('sheet').hidden) return; ray.setFromCamera(new T.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam); plane.constant = HM.on ? -me.position.y : 0; if (!ray.ray.intersectPlane(plane, hitP) || fishTap(hitP)) return;
   const all = [...spotsT.map(s => ({ x: s.x, z: s.z })), ...folk.map(g => ({ x: g.position.x, z: g.position.z, f: 1 })), ...WK.map(w => ({ x: w.g.position.x, z: w.g.position.z, f: 1 })), ...HM.on ? [] : Array.from({ length: plotN() }, (_, i) => PLOT(i))];
   const t = all.map(o => [Math.hypot(o.x - hitP.x, o.z - hitP.z), o]).sort((a, b) => a[0] - b[0])[0]; goal = t[0] < 1 ? { x: t[1].x, z: t[1].z + (t[1].f ? .8 : 0), use: 1 } : { x: hitP.x, z: hitP.z };
 });
