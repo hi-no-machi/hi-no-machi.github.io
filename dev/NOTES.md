@@ -69,6 +69,7 @@ Chrome、`pip install playwright`、`npm install` が必要。
 - `cd dev/game && node ../tests/game/fuzz.js`：ダンジョンをでたらめに遊ばせて、異常をさがす。`rooms.js` は届かない部屋さがし、`sim2.js` は難しさの目安
 - `cd dev && NODE_PATH=$(npm root -g) node tests/game/fish.js`：池の釣り。釣る、売る、帳面、古いデータやこわれたデータでの始まり
 - `tut.py`：はじめての案内（新しい人をスマホとパソコンで、もう遊んでいる人も）。引数 `p` `w` `old` で1つだけにできる
+- `gate.py`：南の門をくぐると丘へ自動で移ること、戻った直後に飛ばされないこと
 - 画面ごと：`cd dev/game && ln -s ../node_modules . && python3 -m http.server 8123` を動かしたまま、別の画面で `cd dev/game && PYTHONPATH=../tests/game python3 ../tests/game/nb.py` など
 
 ## データとお金
