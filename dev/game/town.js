@@ -187,10 +187,10 @@ function townFrame(dt, t) {
     p.x += vx / l * sp; p.z += vz / l * sp;
     for (let n = 0; n < 2; n++) for (const [x, z, r] of solid) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), m = r + .28; if (d < m && d > .001) { p.x = x + dx / d * m; p.z = z + dz / d * m; } }
     if (HM.on) hillMove(p, ox, oz);
-    if (!HM.on) townEdge(p);
+    if (!HM.on) { townEdge(p); gateGo(p, vz); }
     if (goal) goal.stuck = Math.hypot(p.x - ox, p.z - oz) < sp * .35 ? (goal.stuck || 0) + dt : 0; me.ang = Math.atan2(vx, vz);
   }
-  if (!run) me.run = false; if (me.run && !calm && (me.dust = (me.dust || 0) + dt) > .2) { me.dust = 0; if (!HM.on || p.y < .1) puff(p.x, p.z, 0xe8d8b0, 2, .06); }
+  if (!run) me.run = HM.wait = false; if (me.run && !calm && (me.dust = (me.dust || 0) + dt) > .2) { me.dust = 0; if (!HM.on || p.y < .1) puff(p.x, p.z, 0xe8d8b0, 2, .06); }
   const step = (g, on) => { turnTo(g, dt * .7); const R2 = on && g.run, w = on ? Math.sin(t * (R2 ? 20 : 13)) * (R2 ? 1.15 : .8) : 0; g.body.rotation.x = R2 ? .2 : 0; g.legs[0].rotation.x = w; g.legs[1].rotation.x = -w; g.body.position.y = on ? Math.abs(Math.sin(t * (R2 ? 20 : 13))) * (R2 ? .1 : .06) : 0; g.body.scale.y = on ? 1 : 1 + Math.sin(t * 2.6 + g.position.x) * .015; };
   hillStep(dt); step(me, run); me.tag.position.set(p.x, p.y + 1.92, p.z);
   for (const g of folk) {

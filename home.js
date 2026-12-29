@@ -155,7 +155,11 @@ function toHill(id) { // 丘へ行く。id があればその人の家の前へ
   const r = id ? rankOf(id) : -1; HM.on = true; HM.page = r >= 0 ? Math.floor(r / PER) : HM.page === COP ? 0 : HM.page; for (const v of HM.view.values()) { HM.group.remove(v.g); wipe(v.g); } HM.view.clear(); solid = []; if (r >= 0) { const [x, z] = lotAt(r); me.position.set(x + 4, 0, z + 9.2); me.ang = Math.PI; } else { me.position.set(HC[0], 0, HC[1] - 19.5); me.ang = 0; }
   goal = null; camT.copy(me.position); buildTown(); townHud(); tell(true); SFX.floor(); if (!D.home && !tipSpot('hill')) say('空いている土地がある。案内板で自分の土地をもらえる', 'good');
 }
-function toTown() { HM.on = false; TS.remove(HM.group); me.position.set(0, 0, 15.4); me.ang = Math.PI; goal = null; camT.copy(me.position); buildTown(); townHud(); tell(true); SFX.floor(); }
+function gateGo(p, vz) { // 街の南の門をくぐったら、そのまま丘へ。戻った直後は、一度立ち止まるまで飛ばさない
+  if (vz <= 0 || p.z < 17.3 || Math.abs(p.x) > 2.6 || HM.wait || HM.going || NG.on) return;
+  HM.going = true; setTimeout(() => { HM.going = false; if (!HM.on && !S && !NG.on && !DU.on && $('sheet').hidden) toHill(); }, 0);
+}
+function toTown() { HM.on = false; HM.wait = true; TS.remove(HM.group); me.position.set(0, 0, 15.4); me.ang = Math.PI; goal = null; camT.copy(me.position); buildTown(); townHud(); tell(true); SFX.floor(); }
 
 // ----- 家の中を歩く -----
 const solidAt = (v, x, y, z) => { if (!inLot(x, y, z)) return y < 0; const q = v.a[cellI(x, y, z)]; return q && BDEF[q].c !== 'y'; };
