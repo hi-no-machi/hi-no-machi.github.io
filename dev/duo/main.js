@@ -2,6 +2,14 @@
 const S = { depth: 6, deep: false }, FL = Duo.f, NAMES = ['きつね', 'うさぎ'];
 const AVA = [{ type: 'animal', kind: 'fox', wear: 'tunic', c1: 1, neck: 'scarf', c3: 2 }, { type: 'animal', kind: 'rabbit', wear: 'cape', c1: 4, c2: 8, neck: 'bell' }];
 const R = new T.WebGLRenderer({ canvas: $('view'), antialias: true }); R.setPixelRatio(Math.min(devicePixelRatio, 1.75)); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+function pack(root) { // 細かい部品を、動く所ごとに1つの形にまとめる。見た目は同じで、描く手間が減る
+  const keep = new Set(), look = v => { if (v?.isMesh) keep.add(v); else if (Array.isArray(v)) v.forEach(look); }; root.traverse(o => { for (const k in o) if (!['parent', 'children', 'geometry', 'material'].includes(k)) look(o[k]); });
+  const gs = []; root.traverse(o => { if (o.isGroup) gs.push(o); });
+  for (const g of gs) { const sets = {}; for (const o of [...g.children]) { const m = o.material; if (!o.isMesh || o.children.length || keep.has(o) || m.transparent || m.map || !(m.isMeshLambertMaterial || m.isMeshBasicMaterial) || m.emissive?.getHex()) continue; (sets[m.isMeshBasicMaterial ? 'b' : m.side === T.DoubleSide ? 'd' : 'l'] ||= []).push(o); }
+    for (const [k, l] of Object.entries(sets)) { if (l.length < 2) continue; const P = [], N = [], K = [], v = new T.Vector3(), nm = new T.Matrix3(); for (const o of l) { o.updateMatrix(); nm.getNormalMatrix(o.matrix); const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, a = q.attributes.position, n = q.attributes.normal, c = o.material.color, flip = o.matrix.determinant() < 0; for (let i = 0; i < a.count; i++) { const j = flip ? i - i % 3 + [0, 2, 1][i % 3] : i; v.fromBufferAttribute(a, j).applyMatrix4(o.matrix); P.push(v.x, v.y, v.z); v.fromBufferAttribute(n, j).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); K.push(c.r, c.g, c.b); } g.remove(o); o.material.dispose(); if (q !== o.geometry) q.dispose(); }
+      const b = new T.BufferGeometry(); [['position', P], ['normal', N], ['color', K]].forEach(([n, d]) => b.setAttribute(n, new T.Float32BufferAttribute(d, 3))); const o = new T.Mesh(b, k === 'b' ? new T.MeshBasicMaterial({ vertexColors: true }) : new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: k === 'd' ? T.DoubleSide : T.FrontSide })); o.castShadow = o.receiveShadow = k !== 'b'; g.add(o); } }
+  return root;
+}
 L = DEPTHS[2]; const sc = new T.Scene(), cam = new T.PerspectiveCamera(44, 1, .1, 90); sc.background = new T.Color(L.bg); sc.fog = new T.Fog(L.bg, 14, 30);
 sc.add(new T.HemisphereLight(L.hemi[0], L.hemi[1], L.hemi[2] * .95)); const sun = new T.DirectionalLight(L.sun[0], L.sun[1] * 1.7); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -.002; sun.shadow.normalBias = .03; Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 30 }); sc.add(sun, sun.target);
 const actors = grp(), fx = grp(), things = grp(), lamps = [0, 1].map(() => { const l = new T.PointLight(0xffc07a, 9, 7.5, 1.6); sc.add(l); return l; }); sc.add(actors, fx, things);
@@ -13,14 +21,13 @@ const slab = (a, b) => new T.CylinderGeometry(a * Math.SQRT1_2, b * Math.SQRT1_2
     if (FL.t[i]) { O.position.set(x, -.1, y); O.scale.set(.975, .2, .975); O.updateMatrix(); floorI.setMatrixAt(a, O.matrix); floorI.setColorAt(a++, C.set(FL.t[i] === 2 ? path : (x + y) % 2 ? floor : alt).multiplyScalar(.93 + h * .1)); continue; }
     if (!DIRS.some(([dx, dy]) => Core.walk(FL, x + dx, y + dy))) continue; const ht = [.62, .8, 1][Math.floor(h * 2.99)] * (Core.walk(FL, x, y - 1) ? .5 : 1);
     O.position.set(x, ht / 2 - .1, y); O.scale.set(1.04, ht + .2, 1.04); O.updateMatrix(); wallI.setMatrixAt(b, O.matrix); wallI.setColorAt(b, C.set(side).multiplyScalar(.86 + h * .28)); O.position.y = ht + .04; O.scale.set(1.04, .2, 1.04); O.updateMatrix(); topI.setMatrixAt(b, O.matrix); topI.setColorAt(b++, C.set(top).multiplyScalar(.88 + h * .2));
-    const v = Math.sin(x * 12.99 + y * 78.23 + 22.2) * 43758.5, r = v - Math.floor(v); if (r < .5 && Core.walk(FL, x, y + 1) && !Core.walk(FL, x, y - 1)) { const g = decor(x, y, r / .5, 3); g.position.set(x, .72, y); sc.add(g); }
+    const v = Math.sin(x * 12.99 + y * 78.23 + 22.2) * 43758.5, r = v - Math.floor(v); if (r < .5 && Core.walk(FL, x, y + 1) && !Core.walk(FL, x, y - 1)) { const g = pack(decor(x, y, r / .5, 3)); g.position.set(x, .72, y); sc.add(g); }
   } floorI.count = a; wallI.count = topI.count = b;
 }
 sites.slice(0, 3).forEach(q => { const l = new T.PointLight(q.c, 10, 5.5, 1.5); l.position.set(q.x, q.py + .5, q.y + .7); sc.add(l); });
 
-// ----- 人と敵 -----
 const mk = (g, x, y) => { g.position.set(x, 0, y); g.to = g.position.clone(); actors.add(g); return g; };
-const heroes = AVA.map((a, i) => { const g = mk(heroMesh({ ...a, lit: 's.0' }), 0, 0), w = itemMesh('sword', 1); w.position.set(.27, -.1, 0); g.hand.add(w); g.wk = 'sword'; const ring = new T.Mesh(new T.RingGeometry(.4, .49, 36).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffc46a, transparent: true, opacity: .8, depthWrite: false })); ring.position.y = .03; g.add(ring); g.ring = ring; const lt = grp(); add(lt, 'cone', glow(0xffb84a), 0, .4, 0, .16, .5, .16); add(lt, 'cone', glow(0xfff2c0), 0, .33, .04, .08, .28, .08); halo(lt, 0xffc060, 0, .4, 0, 2.2); lt.visible = false; g.add(lt); g.lt = lt; return g; });
+const heroes = AVA.map((a, i) => { const g = mk(pack(heroMesh({ ...a, lit: 's.0' })), 0, 0), w = pack(itemMesh('sword', 1)); w.position.set(.27, -.1, 0); g.hand.add(w); g.wk = 'sword'; const ring = new T.Mesh(new T.RingGeometry(.4, .49, 36).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffc46a, transparent: true, opacity: .8, depthWrite: false })); ring.position.y = .03; g.add(ring); g.ring = ring; const lt = grp(); add(lt, 'cone', glow(0xffb84a), 0, .4, 0, .16, .5, .16); add(lt, 'cone', glow(0xfff2c0), 0, .33, .04, .08, .28, .08); halo(lt, 0xffc060, 0, .4, 0, 2.2); lt.visible = false; g.add(lt); g.lt = lt; return g; });
 const link = new T.Mesh(new T.RingGeometry(.97, 1, 64).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0, depthWrite: false })); link.position.y = .04; sc.add(link); // 2つの灯が重なった印
 const mark = new T.Mesh(new T.ConeGeometry(.17, .34, 4).rotateX(Math.PI), glow(0xffe08a)); mark.visible = false; sc.add(mark); // 自分の選んだ先
 const mobs = new Map(), herbs = new Map(), parts = [], fxs = [], arcs = [], v3 = new T.Vector3(); let shake = 0, st = null, seenV = 0, epoch = -1, lock = 0, held = null, buf = null, started = false;
@@ -49,7 +56,7 @@ Link.onState = G => {
   for (const e of evs) { // 演出は短く、重ねて流す
     const g = e[1] ? who(e[1]) : null, k = e[0]; if (!g && k !== 'turn') continue;
     if (k === 'atk' && e[1][0] === 'p') { if (g.pre) g.pre = 0; else swingAt(g, e[2], e[3]); t = Math.max(t, 90); }
-    if (k === 'atk' && e[1][0] === 'm') { t = 200 + 110 * mobN++; later(t, () => { g.ang = Math.atan2(e[2] - g.to.x, e[3] - g.to.z); g.lunge = 1; g.lx = Math.sign(e[2] - g.to.x); g.lz = Math.sign(e[3] - g.to.z); actGo(g, 'hit'); }); }
+    if (k === 'atk' && e[1][0] === 'm') { t = 60 + 80 * mobN++; later(t, () => { g.ang = Math.atan2(e[2] - g.to.x, e[3] - g.to.z); g.lunge = 1; g.lx = Math.sign(e[2] - g.to.x); g.lz = Math.sign(e[3] - g.to.z); actGo(g, 'hit'); }); }
     if (k === 'hit') { const mine = own(g), mob = e[1][0] === 'm'; later(t + (mob ? 40 : 90), () => { pop(g.to.x, g.to.z, e[2], mob ? '#ffe08a' : '#ff8f78'); g.flash = 1; if (mob) { burst(g.to.x, g.to.z, 0xffe2a8, 6); beep(220, .1, 'square', .05, 90); } else { if (mine) { beep(150, .18, 'sawtooth', .07, 60); if (!calm) { $('flash').animate([{ opacity: .3 }, { opacity: 0 }], 260); shake = .14; } } } }); }
     if (k === 'miss') later(t + 90, () => pop(g.to.x, g.to.z, 'ミス', '#d9c3c6'));
     if (k === 'die') { later(t + 60, () => { burst(g.to.x, g.to.z, 0xffffff, 12); beep(400, .2, 'triangle', .07, 80); }); }
@@ -61,8 +68,8 @@ Link.onState = G => {
     if (k === 'lit') { burst(g.to.x, g.to.z, 0xffc65c, 24); [523, 659, 784].forEach((h, i) => beep(h, .16, 'triangle', .08, h, i * .1)); say(own(g) ? '灯を分けてもらって、起き上がった！' : '灯を分けた。相棒が起き上がった！', 'good'); }
     if (k === 'gone') say('相棒の通信が切れた。灯になって休んでいる'); if (k === 'back') say(G.wait ? '' : '相棒が来た！', 'good');
   }
-  if (evs.length) lock = Math.max(lock, performance.now() + (mobN ? 200 + 110 * Math.min(3, mobN) : evs.some(e => e[0] === 'atk') ? 230 : 0));
-  for (const m of G.m) { live.add(m.id); let g = mobs.get(m.id); if (!g) { g = mk(mobMesh({ k: m.k }), m.x, m.y); g.k = m.k; const b = new T.Sprite(new T.SpriteMaterial({ color: 0xff7a5a, depthTest: false, fog: false })); b.center.set(0, .5); b.renderOrder = 9; g.add(b); g.bar = b; mobs.set(m.id, g); } const dx = m.x - g.to.x, dz = m.y - g.to.z; if (dx || dz) { g.ang = Math.atan2(dx, dz); later(evs.some(e => e[0] === 'atk') ? 110 : 0, () => g.to.set(m.x, 0, m.y)); } g.nap = !!m.nap; g.bar.visible = m.hp < m.mhp; g.bar.position.set(-.35, 1.25, 0); g.bar.scale.set(Math.max(.02, .7 * m.hp / m.mhp), .07, 1); }
+  if (evs.length) lock = Math.max(lock, performance.now() + (mobN ? 130 : 0)); // 演出の終わりは待たせない
+  for (const m of G.m) { live.add(m.id); let g = mobs.get(m.id); if (!g) { g = mk(pack(mobMesh({ k: m.k })), m.x, m.y); g.k = m.k; const b = new T.Sprite(new T.SpriteMaterial({ color: 0xff7a5a, depthTest: false, fog: false })); b.center.set(0, .5); b.renderOrder = 9; g.add(b); g.bar = b; mobs.set(m.id, g); } const dx = m.x - g.to.x, dz = m.y - g.to.z; if (dx || dz) { g.ang = Math.atan2(dx, dz); later(evs.some(e => e[0] === 'atk') ? 110 : 0, () => g.to.set(m.x, 0, m.y)); } g.nap = !!m.nap; g.bar.visible = m.hp < m.mhp; g.bar.position.set(-.35, 1.25, 0); g.bar.scale.set(Math.max(.02, .7 * m.hp / m.mhp), .07, 1); }
   for (const [id, g] of mobs) if (!live.has(id)) { mobs.delete(id); later(fresh ? 0 : 130, () => fxs.push({ g, t: 0 })); }
   const hs = new Set(G.it.map(String)); G.it.forEach(q => { if (!herbs.has(String(q))) { const g = itemMesh('yakuso'); g.scale.setScalar(1.25); g.position.set(q[0], 0, q[1]); things.add(g); herbs.set(String(q), g); } }); for (const [k, g] of herbs) if (!hs.has(k)) { things.remove(g); herbs.delete(k); }
   hud(G); if (G.over && G.over !== Link.shown) { Link.shown = G.over; held = null; later(900, () => { if (st?.over) ending(st); }); } if (!G.over) Link.shown = '';
@@ -70,19 +77,20 @@ Link.onState = G => {
 let barAt = 0, barKey = '';
 function hud(G) {
   const me = Link.seat; [me, 1 - me].forEach((i, n) => { const p = G.p[i], e = $('who').children[n]; e.querySelector('b').textContent = n ? Link.bot ? '相棒' : `相棒（${NAMES[i]}）` : `あなた（${NAMES[i]}）`; e.querySelector('i').style.width = `${p.hp / p.mhp * 100}%`; e.querySelector('.n').textContent = p.hp;
-    const mine = !n && Link.q.length, ch = G.pd[i] || G.ln && mine, s = G.gone[i] ? G.wait ? 'まだいない' : '休んでいる' : p.dn ? '倒れている' : !G.ln ? '自由に歩ける' : ch ? '決めた' : '考え中'; const q = e.querySelector('.s'); q.textContent = s; q.className = 's' + (G.ln && ch ? ' ok' : ''); });
+    const mine = !n && Link.q.length, ch = G.pd[i] || G.ln && mine, nx = !n && ch && buf, s = G.gone[i] ? G.wait ? 'まだいない' : '休んでいる' : p.dn ? '倒れている' : !G.ln ? '自由に歩ける' : ch ? nx ? '次も決めた' : '動いた' : '考え中'; const q = e.querySelector('.s'); q.textContent = s; q.className = 's' + (G.ln && ch ? ' ok' : ''); });
   $('time').hidden = false; $('time').className = G.ln ? 'on' : ''; $('time').firstElementChild.textContent = G.ln ? 'いっしょの時間' : 'それぞれの時間'; const one = G.ln && [0, 1].filter(i => G.pd[i]).length + (G.ln && !G.pd[me] && Link.q.length ? 1 : 0) === 1, key = one ? `${G.tn}` : ''; if (key !== barKey) { barKey = key; barAt = one ? performance.now() : 0; }
 }
 
 // ----- 操作 -----
-const waitingMe = () => !st || st.over || st.p[Link.seat].dn || performance.now() < lock || st.ln && Link.pending().length;
+const waitingMe = () => !st || st.over || st.p[Link.seat].dn || performance.now() < lock || st.ln && Link.done();
 function doAct(a) {
   if (waitingMe()) return false; const G = st, me = Link.seat, ln = G.ln, q = Duo.guess(G, me, Link.pending()), g = heroes[me], v = G.v;
-  if (a.a === 'move') { const m = Duo.mobAt(G, q.x + DIRS[a.d][0], q.y + DIRS[a.d][1]); if (m && Core.canStep(FL, q.x, q.y, m.x, m.y)) { swingAt(g, m.x, m.y); g.pre = 1; later(1200, () => { g.pre = 0; }); lock = performance.now() + 200; } }
+  if (a.a === 'move') { const m = Duo.mobAt(G, q.x + DIRS[a.d][0], q.y + DIRS[a.d][1]); if (m && Core.canStep(FL, q.x, q.y, m.x, m.y)) { swingAt(g, m.x, m.y); g.pre = 1; later(1200, () => { g.pre = 0; }); lock = performance.now() + 150; } }
   if (ln) { W8.at = performance.now(); W8.tn = G.tn; } if (!Link.act(a)) { W8.at = 0; g.pre = 0; return false; } if (st.v === v) { place(st); hud(st); } if (!lock || lock < performance.now()) lock = performance.now() + 95; return true;
 }
 const press = d => { held = d; buf = [{ a: 'move', d }, performance.now()]; }, waitTurn = () => { buf = [{ a: 'wait' }, performance.now()]; };
-function step() { if ($('sheet').hidden === false || !st) return; if (buf) { if (doAct(buf[0])) { buf = null; return; } if (performance.now() - buf[1] > 500) buf = null; } if (held !== null && !buf) doAct({ a: 'move', d: held }); }
+// 相手を待つ間に押した動きは、次の番に使う
+function step() { if ($('sheet').hidden === false || !st) return; if (buf) { if (doAct(buf[0])) { buf = null; return; } if (!(st.ln && Link.done()) && performance.now() - buf[1] > 500) buf = null; } if (held !== null && !buf) doAct({ a: 'move', d: held }); }
 $('pad').innerHTML = [7, 0, 1, 6, -1, 2, 5, 4, 3].map(d => d < 0 ? '<button class="c" data-w aria-label="その場で1回待つ">待つ</button>' : `<button data-d="${d}" aria-label="${['上', '右上', '右', '右下', '下', '左下', '左', '左上'][d]}"><svg viewBox="0 0 24 24" style="transform:rotate(${d * 45}deg)"><path d="M12 2.5l8 9h-5v9.5h-6v-9.5h-5Z"/></svg></button>`).join('');
 $('pad').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); b.dataset.w !== undefined ? waitTurn() : press(+b.dataset.d); }); $('pad').addEventListener('contextmenu', e => e.preventDefault());
 $('pad').addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail === 0) { b.dataset.w !== undefined ? waitTurn() : press(+b.dataset.d); held = null; } });
@@ -96,27 +104,27 @@ addEventListener('keyup', e => { if (keys.delete(kn(e))) { const d = keys.size ?
 // ----- 案内 -----
 const sheet = h => { $('sheet').hidden = !h; $('sheet').firstElementChild.innerHTML = h; };
 const seg = (n, v, l) => `<div class="seg" role="group">${l.map(([k, t]) => `<button data-${n}="${k}" aria-pressed="${String(k) === String(v)}">${t}</button>`).join('')}</div>`;
-const limNow = () => st?.lim ?? Link.want ?? 2000, LIMS = [[1000, '1秒'], [2000, '2秒'], [3000, '3秒'], [0, 'なし']], SPD = [['fast', '早い'], ['mid', 'ふつう'], ['slow', 'おそい']]; let speed = 'mid';
+const limNow = () => st?.lim ?? Link.want ?? 2000, SPANS = [[0, '同じ敵と戦う時'], [1, '部屋に敵がいる時']], spanNow = () => st?.span ?? Link.span, LIMS = [[1000, '1秒'], [2000, '2秒'], [3000, '3秒'], [0, 'なし']], SPD = [['fast', '早い'], ['mid', 'ふつう'], ['slow', 'おそい']]; let speed = 'mid';
 function title(note = '') {
-  sheet(`<h1>2人で潜る洞窟</h1><p>1部屋だけの試作です。離れている時は、それぞれ自由に歩けます。近くに敵がいる時だけ、2人の時間が重なります。</p><div class="big"><button data-go="solo">1人で試す</button><button data-go="pair" class="sub">2台をつないで試す</button></div>${note ? `<p class="note">${note}</p>` : ''}<h2>相棒が決める早さ（1人で試す時）</h2>${seg('spd', speed, SPD)}<h2>決めるのを待つ時間</h2>${seg('lim', limNow(), LIMS)}<p class="fine">街のデータや、遊んでいる人の記録には、つながっていません。</p>`);
+  sheet(`<h1>2人で潜る洞窟</h1><p>1部屋だけの試作です。離れている時は、それぞれ自由に歩けます。2人が同じ敵のそばにいる時だけ、時間が重なります。</p><div class="big"><button data-go="solo">1人で試す</button><button data-go="pair" class="sub">2台をつないで試す</button></div>${note ? `<p class="note">${note}</p>` : ''}<h2>相棒が決める早さ（1人で試す時）</h2>${seg('spd', speed, SPD)}<h2>相手を待つ時間（最大）</h2>${seg('lim', limNow(), LIMS)}<h2>時間が重なる時</h2>${seg('span', spanNow(), SPANS)}<p class="fine">街のデータや、遊んでいる人の記録には、つながっていません。</p>`);
 }
 Link.onWait = k => { if (started) return; const m = { look: '相手を待っています。もう1台でもこのページを開いて、「2台をつないで試す」を押してください。', found: '相手が見つかりました。つないでいます。', full: 'いま、ほかの2人が遊んでいます。終わるまで待つか、1人で試してください。', dead: 'この開き方では、2台をつなげませんでした。1人で試すことはできます。' }[k]; sheet(`<h1>${k === 'look' ? '相手を待っています' : 'つないでいます'}</h1><p>${m}</p><div class="big"><button data-go="home" class="sub">もどる</button></div>`); };
 function begin() { started = true; sheet(''); $('hud').hidden = false; logs = []; say('敵をぜんぶ倒すと、おしまい'); say('敵の方へ動くと、たたかう'); }
 function ending(G) {
   const l = W8.l, avg = l.length ? l.reduce((a, b) => a + b) / l.length : 0, win = G.over === 'win';
-  sheet(`<h1>${win ? '部屋に、灯がともった' : '2人とも倒れてしまった'}</h1><div class="facts"><span><b>${sec(avg)}秒</b>待った時間（平均）</span><span><b>${sec(l.length ? Math.max(...l) : 0)}秒</b>いちばん長い待ち</span><span><b>${G.tn}回</b>2人で動いた番</span><span><b>${G.cnt[Link.seat]}回</b>あなたの時間切れ</span></div><p>待った時間は、あなたが決めてから、2人が動くまでの長さです。</p><div class="big"><button data-go="again">もう一度</button><button data-go="home" class="sub">はじめの画面へ</button></div><h2>決めるのを待つ時間</h2>${seg('lim', limNow(), LIMS)}${Link.bot ? `<h2>相棒が決める早さ</h2>${seg('spd', speed, SPD)}` : ''}`);
+  sheet(`<h1>${win ? '部屋に、灯がともった' : '2人とも倒れてしまった'}</h1><div class="facts"><span><b>${sec(avg)}秒</b>待った時間（平均）</span><span><b>${sec(l.length ? Math.max(...l) : 0)}秒</b>いちばん長い待ち</span><span><b>${Link.bot || !Link.rtt.length ? 'なし' : sec(Link.rtt.reduce((a, b) => a + b) / Link.rtt.length) + '秒'}</b>通信の往復</span><span><b>${Math.round(fpsN / Math.max(.1, fpsT))}枚</b>1秒に描けた画面</span><span><b>${G.tn}回</b>2人で動いた番</span><span><b>${G.cnt[Link.seat]}回</b>あなたの時間切れ</span></div><p>待った時間は、あなたが動いてから、次に動けるまでの長さです。</p><div class="big"><button data-go="again">もう一度</button><button data-go="home" class="sub">はじめの画面へ</button></div><h2>相手を待つ時間（最大）</h2>${seg('lim', limNow(), LIMS)}<h2>時間が重なる時</h2>${seg('span', spanNow(), SPANS)}${Link.bot ? `<h2>相棒が決める早さ</h2>${seg('spd', speed, SPD)}` : ''}`);
 }
-$('conf').onclick = () => { if ($('sheet').hidden) sheet(`<h1>設定</h1><h2>決めるのを待つ時間</h2>${seg('lim', limNow(), LIMS)}${Link.bot ? `<h2>相棒が決める早さ</h2>${seg('spd', speed, SPD)}` : '<p>変えると、2人とも同じ長さになります。</p>'}<div class="big"><button data-go="close">つづける</button><button data-go="home" class="sub">はじめの画面へ</button></div>`); };
+$('conf').onclick = () => { if ($('sheet').hidden) sheet(`<h1>設定</h1><h2>相手を待つ時間（最大）</h2>${seg('lim', limNow(), LIMS)}<h2>時間が重なる時</h2>${seg('span', spanNow(), SPANS)}${Link.bot ? `<h2>相棒が決める早さ</h2>${seg('spd', speed, SPD)}` : '<p>変えると、2人とも同じ長さになります。</p>'}<div class="big"><button data-go="close">つづける</button><button data-go="home" class="sub">はじめの画面へ</button></div>`); };
 $('sheet').addEventListener('click', async e => {
-  const b = e.target.closest('button'); if (!b) return; const { go, spd, lim } = b.dataset; if (spd || lim) { b.parentNode.querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); if (spd) { speed = spd; if (Link.bot) Link.bot = spd; } else Link.setLim(+lim); return; }
+  const b = e.target.closest('button'); if (!b) return; const { go, spd, lim, span } = b.dataset; if (spd || lim || span) { b.parentNode.querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); if (spd) { speed = spd; if (Link.bot) Link.bot = spd; } else if (span) Link.setLim(limNow(), +span); else Link.setLim(+lim); return; }
   if (go === 'close') sheet(''); if (go === 'again') Link.retry(); if (go === 'home') home(); if (go === 'solo') { reset(); Link.solo(speed); }
   if (go === 'pair') { reset(); sheet('<h1>つないでいます</h1><p>少しお待ちください。</p><div class="big"><button data-go="home" class="sub">もどる</button></div>'); if (Link.dead || !await Link.ready) title('この開き方では、2台をつなげません。ClaudeのアプリかWebで、このページを開いてください。'); else Link.pair(); }
 });
-function reset() { st = null; seenV = 0; epoch = -1; started = false; lock = 0; W8.l = []; W8.at = 0; Link.shown = ''; for (const g of mobs.values()) actors.remove(g); mobs.clear(); }
+function reset() { st = null; seenV = 0; fpsN = fpsT = 0; Link.rtt = []; epoch = -1; started = false; lock = 0; W8.l = []; W8.at = 0; Link.shown = ''; for (const g of mobs.values()) actors.remove(g); mobs.clear(); }
 function home() { Link.stop(); reset(); $('hud').hidden = true; title(); }
 
 // ----- 毎コマの描画 -----
-const camPos = new T.Vector3(16, 0, 11); let last = 0, cH = 8.6, cZ = 6.6;
+const camPos = new T.Vector3(16, 0, 11); let slow = 16, slowAt = 0, fpsN = 0, fpsT = 0, last = 0, cH = 8.6, cZ = 6.6;
 function resize() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); } addEventListener('resize', resize); resize();
 function turnTo(g, dt) { if (g.ang == null) return; let d = g.ang - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); g.rotation.y += d * Math.min(1, dt * 18); }
 function move(g, dt, t) {
@@ -126,11 +134,11 @@ function move(g, dt, t) {
   g.flash = Math.max(0, (g.flash || 0) - dt * 6); if (g.flash) b.scale.multiplyScalar(1 + g.flash * .2); b.rotation.x = g.fallen ? -1.4 : 0; if (g.fallen) b.position.y = .15; if (g.k) actFrame(g, b, dt, t, l);
 }
 function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000), t = now / 1000; last = now; if (document.hidden) return; step(); const G = st, me = heroes[Link.seat], ot = heroes[1 - Link.seat];
+  requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000), t = now / 1000; if (now - last < 1000 && last) { if (st && !st.over) { fpsN++; fpsT += (now - last) / 1000; } slow += (now - last - slow) * .05; } last = now; if (document.hidden) return; if (slow > 30 && now - slowAt > 4000 && now > 4000 && R.getPixelRatio() > 1) { slowAt = now; R.setPixelRatio(Math.max(1, R.getPixelRatio() - .4)); resize(); } step(); const G = st, me = heroes[Link.seat], ot = heroes[1 - Link.seat];
   if (!G) { heroes[0].to.set(15, 0, 11); heroes[1].to.set(17, 0, 11); heroes.forEach((g, i) => { g.ang = i ? -.5 : .5; g.fallen = false; g.body.visible = true; g.lt.visible = false; g.position.copy(g.to); }); } else heroes.forEach((g, i) => { g.lt.visible = !!G.gone[i] && !G.wait; g.body.visible = !G.gone[i]; g.ring.visible = !G.gone[i]; });
   heroes.forEach((g, i) => { move(g, dt, t); lamps[i].position.set(g.position.x, 1.5, g.position.z + .5); lamps[i].visible = !(G?.wait && i !== Link.seat); g.ring.material.color.set(G?.ln && G.pd[i] ? 0x9dffb0 : G?.ln ? 0xfff0b8 : 0xffa94a); }); for (const g of mobs.values()) move(g, dt, t);
   const on = G?.ln, D2 = me.position.distanceTo(ot.position); link.material.opacity += ((on ? .55 + Math.sin(t * 4) * .15 : 0) - link.material.opacity) * Math.min(1, dt * 6); link.position.set((me.position.x + ot.position.x) / 2, .04, (me.position.z + ot.position.z) / 2); link.scale.setScalar(D2 / 2 + 1);
-  const pd = on && Link.pending()[0]; mark.visible = !!pd && !me.swing; if (mark.visible) mark.position.set(me.to.x, 1.75 + Math.sin(t * 6) * .06, me.to.z);
+  const pd = on && Link.done(); mark.visible = !!pd && !me.swing; if (mark.visible) mark.position.set(me.to.x, 1.75 + Math.sin(t * 6) * .06, me.to.z);
   const lim = G?.lim, left = barAt && lim ? Math.max(0, 1 - (now - barAt) / lim) : on ? 1 : 0; $('time').lastElementChild.firstElementChild.style.width = `${left * 100}%`;
   for (let i = fxs.length - 1; i >= 0; i--) { const q = fxs[i]; q.t += dt * 4; q.g.scale.setScalar(Math.max(.01, 1 - q.t)); if (q.t >= 1) { actors.remove(q.g); fxs.splice(i, 1); } } for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.t += dt * 1.8; q.v[1] -= dt * 7; q.m.position.x += q.v[0] * dt; q.m.position.y = Math.max(.03, q.m.position.y + q.v[1] * dt); q.m.position.z += q.v[2] * dt; q.m.scale.multiplyScalar(1 - dt * 2.4); if (q.t >= 1) { fx.remove(q.m); q.m.material.dispose(); parts.splice(i, 1); } } for (let i = arcs.length - 1; i >= 0; i--) { const q = arcs[i]; q.t += dt * 5; q.m.material.opacity = .75 * (1 - q.t); if (q.t >= 1) { fx.remove(q.o); arcs.splice(i, 1); } }
   for (const g of herbs.values()) { g.position.y = .06 + Math.sin(t * 2.4 + g.position.x) * .04; g.rotation.y = t * .8; }
