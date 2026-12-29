@@ -33,9 +33,9 @@ $('tmap').onclick = () => { if (!S) mapView(); };
 
 // ----- 設定画面。もとのボタンは #tools にかくしてあり、ここから押す -----
 function confView() {
-  const row = (k, n, sub, now) => `<button class="it" data-conf="${k}"><span>${n}<small>${sub}</small></span>${now ? `<b class="now">${now}</b>` : ''}</button>`, snd = row('snd', '音', '音楽と効果音を切りかえます', $('snd').textContent);
-  sheet(`${head('設定')}<div class="list one">${S ? row('cam', '視点', '見下ろす高さを変えます', ['ふつう', '低い', '高い'][D.cam] || 'ふつう') + snd
-    : row('chara', '着替え', '姿と服、名前を変えます') + row('book', '灯の本', '見つけた灯をながめます') + row('cam', '昼と夜', '街の明るさを選びます', ['時刻どおり', '昼', '夜'][D.sky] || '時刻どおり') + snd + row('guide', '遊び方', '動かし方や、街のことを読みます')}</div>`);
+  const row = (k, n, sub, now) => `<button class="it" data-conf="${k}"><span>${n}<small>${sub}</small></span>${now ? `<b class="now">${now}</b>` : ''}</button>`, snd = row('snd', '音', '音楽と効果音を切りかえます', $('snd').textContent), glow3 = row('look', '灯のにじみ', 'にじむ光と夜の色。重い端末では自動で切れます', lookT());
+  sheet(`${head('設定')}<div class="list one">${S ? row('cam', '視点', '見下ろす高さを変えます', ['ふつう', '低い', '高い'][D.cam] || 'ふつう') + glow3 + snd
+    : row('chara', '着替え', '姿と服、名前を変えます') + row('book', '灯の本', '見つけた灯をながめます') + row('cam', '昼と夜', '街の明るさを選びます', ['時刻どおり', '昼', '夜'][D.sky] || '時刻どおり') + glow3 + snd + row('guide', '遊び方', '動かし方や、街のことを読みます')}</div>`);
 }
 $('conf').onclick = () => { if (!S?.over) confView(); };
-$('sheet').addEventListener('click', e => { const k = e.target.closest('[data-conf]')?.dataset.conf; if (!k) return; const stay = k === 'cam' || k === 'snd'; if (!stay) sheet(''); $(k).click(); if (stay) confView(); });
+$('sheet').addEventListener('click', e => { const k = e.target.closest('[data-conf]')?.dataset.conf; if (!k) return; const stay = k === 'cam' || k === 'snd' || k === 'look'; if (!stay) sheet(''); $(k).click(); if (stay) confView(); });
