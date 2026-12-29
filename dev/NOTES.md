@@ -43,6 +43,7 @@
 | home.js / build.js / order.js / co.js | みんなの丘、ブロック建築、工務店、共同の建築 |
 | eco.js / shop.js | こはく、よろず屋、お店 |
 | fish.js | 池の釣りと、釣り堀（タヌ吉）。魚の表、値段、帳面。釣った物は `D.fish` だけに入れ、倉庫（`D.store`）には入れない |
+| gift.js | 贈り物（決めた人へ、倉庫の物を1つ）。`shelf` に、`k` の無い形で置く。物が消えない・増えないための決まりは、ファイルの頭に書いてある。贈れるのは1日3つ |
 | lights.js / duel.js / trial.js | 灯あつめ、灯くらべ、試練 |
 | map.js | 右上の地図と、設定画面 |
 | tips.js | 初めての場所の案内（見た印は `D.tip`。もう慣れた人には `all` を付けて出さない）。「はじめの一歩」5つは opening.js |
@@ -64,7 +65,7 @@
 
 ## テスト
 Chrome、`pip install playwright`、`npm install` が必要。
-- `bash dev/test.sh t1.py`：2人をつないだ通し。t2 使用量の記録、t3 人数ごとの通信量、t4 LINEからの移動、t5 落とし物、t6 森と案内
+- `bash dev/test.sh t1.py`：2人をつないだ通し。t2 使用量の記録、t3 人数ごとの通信量、t4 LINEからの移動、t5 落とし物、t6 森と案内、t7 贈り物（通信が切れたときに物の数が合うか。`OLD=前の版のアドレス` を付けると、前の版の人が混ざったときも見る）
 - `cd dev/game && node ../tests/game/fuzz.js`：ダンジョンをでたらめに遊ばせて、異常をさがす。`rooms.js` は届かない部屋さがし、`sim2.js` は難しさの目安
 - `cd dev && NODE_PATH=$(npm root -g) node tests/game/fish.js`：池の釣り。釣る、売る、帳面、古いデータやこわれたデータでの始まり
 - `tut.py`：はじめての案内（新しい人をスマホとパソコンで、もう遊んでいる人も）。引数 `p` `w` `old` で1つだけにできる

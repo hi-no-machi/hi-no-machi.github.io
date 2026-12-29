@@ -248,7 +248,7 @@ function useNear() {
   if (NG.on) return;
   if (S || !near || !$('sheet').hidden) return; const n = near;
   if (n.t === 'plot') { const p = D.plots[n.i]; if (!p) { tipSheet('plot'); V.plant(n.i); } else if (grown(p) >= 1) harvest(); else say(`${CROPS[p.k].n}は、${left(p)}で育つ`); }
-  else if (n.t === 'hi') { me.ang = Math.atan2(n.o.g.position.x - me.position.x, n.o.g.position.z - me.position.z); stamp(0); sheet(`${head(esc(n.o.name))}<div class="row">${n.o.pid ? `<button class="p" data-du="ask" data-k="${esc(n.o.pid)}">灯くらべを申し込む</button>` : ''}<button data-du="ppl">スタンプ</button></div>`); }
+  else if (n.t === 'hi') { me.ang = Math.atan2(n.o.g.position.x - me.position.x, n.o.g.position.z - me.position.z); stamp(0); sheet(`${head(esc(n.o.name))}<div class="row">${n.o.pid ? `<button class="p" data-du="ask" data-k="${esc(n.o.pid)}">灯くらべを申し込む</button><button data-gp="to" data-i="${esc(n.o.pid)}" data-n="${esc(n.o.name)}">贈り物を渡す</button>` : ''}<button data-du="ppl">スタンプ</button></div>`); }
   else if (n.t === 'talk') { if (n.g.who === 'mina' && GD.on) return say('ミナ「足もとに、気をつけてね」'); if (n.g.who === 'mina' && newbie()) return minaView(); if (loreTalk(n.g.who)) return; if (n.g.who === 'toto') return VS.store(); const f = FOLK[n.g.who], o = openOrders().find(q => ORDERS[q.i][0] === n.g.who && enough(ORDERS[q.i][1])); beep(330, .07); if (o) V.board(); else if (n.g.who === 'mina') minaView(); else { n.g.say = ((n.g.say ?? -1) + 1) % f.say.length; say(`${f.n}「${f.say[n.g.say]}」`); } }
   else if (n.t === 'walk') walkTalk(n.w);
   else if (tipSheet(n.t), n.t === 'cook') V.make(COOK, '台所', '小麦と洞窟の素材で料理を作ります。作った物は倉庫に入ります。');
