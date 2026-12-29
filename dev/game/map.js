@@ -3,7 +3,7 @@ const MAPT = { x: 0, z: -6.6, w: 45.4, h: 53.4 }, MAPH = { x: HC[0], z: HC[1], w
 const MP = { roads: [], t: 0 }; // 道の点（town.js が街を作るときに入れる）と、描き直すまでの時間
 // 場所の印：[色, 名前, 名前を書く向き]
 const MAPP = { cook: ['#e8724f', '台所', 'l'], build: ['#4f9fb0', '工務店', 'l'], board: ['#fff6e2', '掲示板', 'u'], mix: ['#ffb23c', '灯の祠', 'd'], shelf: ['#5fc0b6', 'みんなの棚', 'r'], store: ['#c08ab8', 'よろず屋', 'r'], home: ['#e0a045', '倉庫', 'u'], forge: ['#ff8a4a', '鍛冶場', 'l'], fishya: ['#5fb0e0', '釣り堀', 'l'], gwood: ['#b07a45', 'まき場', 'r'], gstone: ['#b9b2a4', '石切り場', 'u'], gsoil: ['#9a6b45', '土取り場', 'd'], gwater: ['#7fd6f2', '水くみ場', 'u'], hill: ['#ffd98a', 'みんなの丘へ', 'l'], site: ['#ffcf5c', 'みんなの現場へ', 'r'] };
-const MAPN = [['洞窟への森', 0, -16.4], ['畑', 8.7, 1.5], ['池', -16, 7], ['風車', 16.2, .2], ['花畑', 17.2, 5.4]];
+const MAPN = [['洞窟への森', 0, -28.2], ['畑', 8.7, 1.5], ['池', -16, 7], ['風車', 16.2, .2], ['花畑', 17.2, 5.4]];
 function mapDraw(c, big) { // 小さい地図は印だけ。大きい地図には名前も書く
   const g = c.getContext('2d'), a = HM.on ? MAPH : MAPT, k = Math.min(c.width / a.w, c.height / a.h), X = x => c.width / 2 + (x - a.x) * k, Z = z => c.height / 2 + (z - a.z) * k;
   const oval = (col, x, z, rx, rz) => { g.fillStyle = col; g.beginPath(); g.ellipse(X(x), Z(z), rx * k, rz * k, 0, 0, 7); g.fill(); }, dot = (col, x, z, r) => { g.fillStyle = col; g.beginPath(); g.arc(X(x), Z(z), r, 0, 7); g.fill(); };
