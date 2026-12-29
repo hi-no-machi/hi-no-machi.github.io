@@ -35,7 +35,7 @@
 | ファイル | 役目 |
 |---|---|
 | core.js | ダンジョンのルール。画面なしで動く（`Core`）。敵の強さと出現表もここ |
-| view.js | ダンジョンの画面と、共通の描画 |
+| view.js | ダンジョンの画面と、共通の描画。左上の知らせ（`say`）もここ。拾った物は `say('', 'good', [名前, 数])` で1行にまとまる。危ない知らせは `bad` を付けると、まとめず、最後まで残る |
 | foes.js | 敵62種の姿と動き、覚え書き、底なしの洞窟 |
 | relics.js | 敵の落とし物62種 |
 | chars.js / maker.js | キャラクターの形と、着替え |
@@ -69,6 +69,7 @@ Chrome、`pip install playwright`、`npm install` が必要。
 - `cd dev/game && node ../tests/game/fuzz.js`：ダンジョンをでたらめに遊ばせて、異常をさがす。`rooms.js` は届かない部屋さがし、`sim2.js` は難しさの目安
 - `cd dev && NODE_PATH=$(npm root -g) node tests/game/fish.js`：池の釣り。釣る、売る、帳面、古いデータやこわれたデータでの始まり
 - `tut.py`：はじめての案内（新しい人をスマホとパソコンで、もう遊んでいる人も）。引数 `p` `w` `old` で1つだけにできる
+- `log.py`：左上の知らせ。続けて拾ったときに1行にまとまること、危ない知らせが残ること（下の「画面ごと」と同じ動かし方）
 - `gate.py`：南の門をくぐると丘へ自動で移ること、戻った直後に飛ばされないこと
 - 画面ごと：`cd dev/game && ln -s ../node_modules . && python3 -m http.server 8123` を動かしたまま、別の画面で `cd dev/game && PYTHONPATH=../tests/game python3 ../tests/game/nb.py` など
 

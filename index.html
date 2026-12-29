@@ -50,7 +50,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 #tmap{display:none;position:absolute;right:12px;top:10px;width:119px;height:127px;padding:0;overflow:hidden;background:#1b0f19b3;pointer-events:auto}#tmap canvas{display:block;width:100%;height:100%}
 #bigmap{display:block;width:100%;border-radius:16px;background:#1b0f19b3}
 #log{position:absolute;left:12px;right:12px;top:126px;width:min(420px,calc(100% - 150px));font-weight:700;font-size:15px;line-height:1.45;text-shadow:0 1px 2px #1b0f19,0 0 6px #1b0f19}
-#log{display:grid;justify-items:start;gap:3px}#log p,#state:not(:empty),#keys{background:#1b0f19a6;border-radius:9px;padding:1px 9px;justify-self:start}#log .good{color:#ffe08a}#log .bad{color:#ffab98}#log .old{opacity:.5}
+#log{display:grid;justify-items:start;gap:3px}#log p,#state:not(:empty),#keys{background:#1b0f19a6;border-radius:9px;padding:1px 9px;justify-self:start}#log .good{color:#ffe08a}#log .bad{color:#ffab98}#log p{transition:opacity .4s}#log .old{opacity:.5}#log .out{opacity:0}
 #pad{position:absolute;left:12px;bottom:max(14px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,56px);gap:5px;pointer-events:auto;touch-action:none}
 #pad button{height:56px;background:color-mix(in srgb,var(--plum) 88%,transparent);border-radius:16px;display:grid;place-items:center;touch-action:none}
 #pad button:active,#pad button.on{background:var(--red)}
@@ -199,15 +199,15 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 <div id="op" hidden></div>
 <div id="sheet" hidden><div></div></div>
 
-<script src="usage.js?v=34"></script>
-<script src="lib/three.min.js?v=34"></script>
-<script src="lib/firebase-app-compat.js?v=34"></script>
-<script src="lib/firebase-auth-compat.js?v=34"></script>
-<script src="lib/firebase-database-compat.js?v=34"></script>
-<script src="config.js?v=34"></script>
-<script src="fb.js?v=34"></script>
-<script>window.GAME_V = "34";window.GAME_FILES = ["core.js?v=34", "view.js?v=34", "chars.js?v=34", "maker.js?v=34", "shared.js?v=34", "lights.js?v=34", "home.js?v=34", "feel.js?v=34", "build.js?v=34", "order.js?v=34", "shop.js?v=34", "net.js?v=34", "duel.js?v=34", "trial.js?v=34", "eco.js?v=34", "night.js?v=34", "out.js?v=34", "hurt.js?v=34", "co.js?v=34", "move.js?v=34", "lore.js?v=34", "life.js?v=34", "foes.js?v=34", "relics.js?v=34", "neighbors.js?v=34", "opening.js?v=34", "gift.js?v=34", "tips.js?v=34", "forest.js?v=34", "map.js?v=34", "fish.js?v=34", "town.js?v=34", "look.js?v=34", "music.js?v=34"];</script>
-<script src="inapp.js?v=34"></script>
-<script src="boot.js?v=34"></script>
+<script src="usage.js?v=35"></script>
+<script src="lib/three.min.js?v=35"></script>
+<script src="lib/firebase-app-compat.js?v=35"></script>
+<script src="lib/firebase-auth-compat.js?v=35"></script>
+<script src="lib/firebase-database-compat.js?v=35"></script>
+<script src="config.js?v=35"></script>
+<script src="fb.js?v=35"></script>
+<script>window.GAME_V = "35";window.GAME_FILES = ["core.js?v=35", "view.js?v=35", "chars.js?v=35", "maker.js?v=35", "shared.js?v=35", "lights.js?v=35", "home.js?v=35", "feel.js?v=35", "build.js?v=35", "order.js?v=35", "shop.js?v=35", "net.js?v=35", "duel.js?v=35", "trial.js?v=35", "eco.js?v=35", "night.js?v=35", "out.js?v=35", "hurt.js?v=35", "co.js?v=35", "move.js?v=35", "lore.js?v=35", "life.js?v=35", "foes.js?v=35", "relics.js?v=35", "neighbors.js?v=35", "opening.js?v=35", "gift.js?v=35", "tips.js?v=35", "forest.js?v=35", "map.js?v=35", "fish.js?v=35", "town.js?v=35", "look.js?v=35", "music.js?v=35"];</script>
+<script src="inapp.js?v=35"></script>
+<script src="boot.js?v=35"></script>
 </body>
 </html>
