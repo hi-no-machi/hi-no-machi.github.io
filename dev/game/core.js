@@ -142,7 +142,7 @@ const Core = (() => {
 
   let S = null, ev = [];
   const oneway = s => !!(s.deep || s.one); // 下りるだけの洞窟。one の印がない、前の版で潜りはじめた続きだけは、のぼり階段が残る
-  const log = (m, c) => ev.push({ t:'log', m, c });
+  const log = (m, c, g) => ev.push({ t:'log', m, c, g }); // g は拾った物の [名前, 数]。画面では1行にまとまる
   const F = () => S.floors[S.depth - 1];
   const uid = () => ++S.seq;
   const newItem = (k, b, g) => ({ id: uid(), k, b: !!b, ...(g ? { p: g.p || 0, s: g.s?.slice() } : {}) });
@@ -331,9 +331,9 @@ const Core = (() => {
     if (k >= 0 && f.items[k].price) log(`${name(f.items[k].it)}　${f.items[k].price}こはく。手持ちは${S.bag?.amb || 0}`);
     else if (k >= 0) {
       const o = f.items[k];
-      if (MATS[o.it.k]) { f.items.splice(k, 1); S.bag = S.bag || {}; S.bag[o.it.k] = (S.bag[o.it.k] || 0) + (o.it.n || 1); ev.push({ t:'get' }); log(`${name(o.it)}を${o.it.n ? o.it.n + 'こ' : ''}手に入れた`, 'good'); }
+      if (MATS[o.it.k]) { f.items.splice(k, 1); S.bag = S.bag || {}; S.bag[o.it.k] = (S.bag[o.it.k] || 0) + (o.it.n || 1); ev.push({ t:'get' }); log(`${name(o.it)}を${o.it.n ? o.it.n + 'こ' : ''}手に入れた`, 'good', [name(o.it), o.it.n || 1]); }
       else if (p.inv.length >= 10) log(o.it.k === 'homef' ? '持ち物がいっぱい。何か1つ使うか置くと、帰り火を拾える' : `持ち物がいっぱい。${name(o.it)}は拾えない`, 'bad');
-      else { f.items.splice(k, 1); p.inv.push(o.it); ev.push({ t:'get' }); log(o.it.k === 'homef' ? '帰り火を拾った。持ち物から使うと、いつでも街へ帰れる' : `${name(o.it)}を拾った`, 'good'); }
+      else { f.items.splice(k, 1); p.inv.push(o.it); ev.push({ t:'get' }); log(o.it.k === 'homef' ? '帰り火を拾った。持ち物から使うと、いつでも街へ帰れる' : `${name(o.it)}を拾った`, 'good', o.it.k === 'homef' ? null : [name(o.it), 1]); }
     }
     if (f.tre && f.tre.x === p.x && f.tre.y === p.y) {
       S.treasure = S.deep ? TREASURES[7 + S.depth / 10] : pick(S.depth === 3 ? TREASURES.slice(0, 5) : S.depth < 20 ? TREASURES.slice(5, 7) : TREASURES.slice(7, 8)); (S.tres = S.tres || []).push(S.treasure); f.tre = null; const hf = S.depth === last() || !S.deep && S.depth === 10; if (hf) dropItem(f, p.x, p.y, newItem('homef')); ev.push({ t:'treasure' });

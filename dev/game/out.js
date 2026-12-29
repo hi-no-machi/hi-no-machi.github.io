@@ -40,7 +40,7 @@ function dropsPut() { OUT.key = dropKey(); const got = dropGot(); OUT.drops = dr
 function outStep(dt, t) {
   fishStep(dt, t); if (HM.on || !OUT.blades) return; if (!calm) OUT.blades.rotation.z -= dt * .5; OUT.till.visible = D.till > 0; OUT.till.position.y = 2.1 + (calm ? 0 : Math.sin(t * 2.4) * .08); OUT.till.rotation.y = t;
   if (OUT.key !== dropKey()) { for (const d of OUT.drops) if (d) TS.remove(d.g); dropsPut(); } if (NG.on) return; const p = me.position;
-  for (const d of OUT.drops) if (d && Math.hypot(d.x - p.x, d.z - p.z) < .75) { const g = [...dropGot(), d.i]; D.pick = { d: dropKey(), g }; gain(d.k, 1); save(); TS.remove(d.g); OUT.drops[d.i] = null; puff(d.x, d.z, 0xffe9a0, 8, .4); SFX.get(); townHud(); say(`${nameOf(d.k)}を拾った${g.length >= DROPN ? '。落とし物を全部見つけた！ また半日すると落ちている' : `（あと${DROPN - g.length}つ、街のどこかに）`}`, 'good'); }
+  for (const d of OUT.drops) if (d && Math.hypot(d.x - p.x, d.z - p.z) < .75) { const g = [...dropGot(), d.i]; D.pick = { d: dropKey(), g }; gain(d.k, 1); save(); TS.remove(d.g); OUT.drops[d.i] = null; puff(d.x, d.z, 0xffe9a0, 8, .4); SFX.get(); townHud(); const n = DROPN - g.length; say('', 'good', [nameOf(d.k), 1], n > 0 ? `（あと${n}つ、街のどこかに）` : ''); if (n <= 0) say('落とし物を全部見つけた！ また半日すると落ちている', 'good'); }
 }
 
 // ----- 2本の指で、近づける・遠ざける。スティックで歩いている最中の、もう1本の指は数えない -----
