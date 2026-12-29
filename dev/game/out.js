@@ -3,10 +3,11 @@ const OUT = { blades: null, till: null, drops: [], key: '', t: 0 };
 function outskirts(A, wall, house, night) {
   const win = night ? 0xffd98a : 0xffeeb8;
   // 池と桟橋
-  A('cyl', 0xd9c79a, -16, .01, 7, 2.9, .04, 2.3); A('cyl', glow(night ? 0x2f6f9c : 0x6cc6e4), -16, .03, 7, 2.6, .04, 2); for (const [x, z, r] of [[-17.2, 7, 1.35], [-14.8, 7, 1.2], [-16, 7, 1.75], [-16, 8, .9]]) wall(x, z, r);
+  A('cyl', 0xd9c79a, -16, .01, 7, 2.9, .04, 2.3); OUT.pond = A('cyl', glow(night ? 0x2f6f9c : 0x6cc6e4), -16, .03, 7, 2.6, .04, 2); for (const [x, z, r] of [[-17.2, 7, 1.35], [-14.8, 7, 1.2], [-16, 7, 1.75], [-16, 8, .9]]) wall(x, z, r);
   for (let i = 0; i < 5; i++) A('box', i % 2 ? 0xa9743f : 0xb98450, -13.4 - i * .3, .2, 6.6, .28, .07, .8); for (const x of [-13.4, -14.5]) for (const k of [-1, 1]) A('cyl', 0x7a4f32, x, .18, 6.6 + k * .38, .05, .42, .05);
   for (const [x, z, r] of [[-17.1, 6.3, .26], [-16.6, 7.9, .3], [-15.7, 6, .22]]) { A('cyl', 0x5f9a5a, x, .06, z, r, .02, r); A('ball', 0xffc4d6, x + .05, .12, z, .08, .07, .08); }
   for (let i = 0; i < 9; i++) { const a = 2.2 + i * .27, x = -16 + Math.cos(a) * 2.7, z = 7 + Math.sin(a) * 2.05; A('cyl', 0x6f9a4a, x, .35, z, .025, .7, .025, 0, 0, (i % 3 - 1) * .12); A('cap', 0x8a5a34, x, .74, z, .045, .07, .045); }
+  { const x = -14.62, z = 6.18; A('cyl', 0x7a4f32, x, .6, z, .045, 1.2, .045); A('box', 0x7a4f32, x - .14, 1.18, z, .36, .05, .05); A('cone', 0x4a3a3a, x - .28, 1.1, z, .15, .1, .15); A('box', glow(night ? 0xffd98a : 0xffeeb8), x - .28, .95, z, .16, .2, .16); if (night) halo(TS, 0xffb860, x - .28, .95, z, 2.2); } // 桟橋の灯
   sign('池', -16, 1.6, 7);
   // 風車
   { const g = grp(); g.position.set(16.2, 0, .2); TS.add(g); wall(16.2, .2, 1.15); add(g, 'cyl', 0x9a8d7a, 0, .15, 0, 1.05, .3, 1.05); for (const [y, r, c] of [[.9, .88, 0xfff0d8], [1.9, .76, 0xf4e3c8], [2.8, .64, 0xfff0d8]]) add(g, 'cyl', c, 0, y, 0, r, 1.1, r); add(g, 'cone', 0xd9603f, 0, 3.75, 0, .86, .95, .86); add(g, 'box', 0x6b4027, 0, .75, .86, .5, .95, .1); add(g, 'box', glow(win), 0, 2.05, .74, .34, .36, .06); if (night) halo(g, 0xffb860, 0, 2.05, .9, 1.6);
