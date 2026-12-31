@@ -59,6 +59,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 #acts{position:absolute;right:12px;bottom:max(14px,env(safe-area-inset-bottom));display:grid;gap:8px;width:128px;pointer-events:auto}
 #acts button{min-height:54px;background:var(--cream);color:#432a3f;padding:4px 8px}
 #acts #go{background:var(--red);color:#fff;min-height:60px}
+#mate i{background:#5f9a5a}#mtime{height:18px;margin-top:3px;font-size:13px;line-height:18px;font-weight:700;color:#ffe9a8;text-shadow:0 1px 3px #1b0f19;position:relative;visibility:hidden}#mtime.on{visibility:visible}#mtime i{position:absolute;left:0;bottom:-2px;height:3px;border-radius:2px;background:#ffd98a}.pair #log{top:174px}
 #keys{position:absolute;left:14px;bottom:12px;font-size:14px;color:var(--soft);text-shadow:0 1px 3px #1b0f19;display:none}
 #aim{position:absolute;left:50%;bottom:220px;transform:translateX(-50%);background:var(--cream);color:#432a3f;border-radius:16px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;font-weight:700;pointer-events:auto;white-space:nowrap}
 #aim button{background:#432a3f;color:var(--ink);padding:0 14px}
@@ -75,6 +76,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
     <div class="r"><span id="where"></span><span id="lv"></span></div>
     <div class="bar" id="hp"><i></i><b></b></div>
     <div class="bar" id="food"><i></i><b></b></div>
+    <div id="mate" hidden><div class="bar"><i></i><b></b></div><div id="mtime"><span></span><i></i></div></div>
     <div id="state"></div>
     <button id="step" hidden></button>
     <button id="parcel" hidden></button>
@@ -199,15 +201,15 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 <div id="op" hidden></div>
 <div id="sheet" hidden><div></div></div>
 
-<script src="usage.js?v=36"></script>
-<script src="lib/three.min.js?v=36"></script>
-<script src="lib/firebase-app-compat.js?v=36"></script>
-<script src="lib/firebase-auth-compat.js?v=36"></script>
-<script src="lib/firebase-database-compat.js?v=36"></script>
-<script src="config.js?v=36"></script>
-<script src="fb.js?v=36"></script>
-<script>window.GAME_V = "36";window.GAME_FILES = ["core.js?v=36", "view.js?v=36", "chars.js?v=36", "maker.js?v=36", "shared.js?v=36", "lights.js?v=36", "home.js?v=36", "feel.js?v=36", "build.js?v=36", "order.js?v=36", "shop.js?v=36", "net.js?v=36", "duel.js?v=36", "trial.js?v=36", "eco.js?v=36", "night.js?v=36", "out.js?v=36", "hurt.js?v=36", "co.js?v=36", "move.js?v=36", "lore.js?v=36", "life.js?v=36", "foes.js?v=36", "relics.js?v=36", "neighbors.js?v=36", "opening.js?v=36", "gift.js?v=36", "tips.js?v=36", "forest.js?v=36", "map.js?v=36", "fish.js?v=36", "gather.js?v=36", "town.js?v=36", "look.js?v=36", "music.js?v=36"];</script>
-<script src="inapp.js?v=36"></script>
-<script src="boot.js?v=36"></script>
+<script src="usage.js?v=38"></script>
+<script src="lib/three.min.js?v=38"></script>
+<script src="lib/firebase-app-compat.js?v=38"></script>
+<script src="lib/firebase-auth-compat.js?v=38"></script>
+<script src="lib/firebase-database-compat.js?v=38"></script>
+<script src="config.js?v=38"></script>
+<script src="fb.js?v=38"></script>
+<script>window.GAME_V = "38";window.GAME_FILES = ["core.js?v=38", "view.js?v=38", "chars.js?v=38", "maker.js?v=38", "shared.js?v=38", "lights.js?v=38", "home.js?v=38", "feel.js?v=38", "build.js?v=38", "order.js?v=38", "shop.js?v=38", "net.js?v=38", "duel.js?v=38", "trial.js?v=38", "eco.js?v=38", "night.js?v=38", "out.js?v=38", "hurt.js?v=38", "co.js?v=38", "move.js?v=38", "lore.js?v=38", "life.js?v=38", "foes.js?v=38", "relics.js?v=38", "neighbors.js?v=38", "opening.js?v=38", "gift.js?v=38", "tips.js?v=38", "forest.js?v=38", "map.js?v=38", "fish.js?v=38", "gather.js?v=38", "pair.js?v=38", "town.js?v=38", "look.js?v=38", "music.js?v=38"];</script>
+<script src="inapp.js?v=38"></script>
+<script src="boot.js?v=38"></script>
 </body>
 </html>
