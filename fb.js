@@ -24,13 +24,14 @@ function fbDb() {
 }
 
 function fbRoom() { // 自分の様子は、変わった項目だけを送る。通信量をおさえるため、1秒に6回まで
-  const id = `${FB.uid}_${Math.random().toString(36).slice(2, 7)}`, all = FB.db.ref(`${FB.W}/room`), me = all.child(id), P = new Map(), hs = []; let want = {}, sent = {}, at = 0, timer = 0, kick = 0, up = false;
+  const id = `${FB.uid}_${Math.random().toString(36).slice(2, 7)}`, all = FB.db.ref(`${FB.W}/room`), me = all.child(id), P = new Map(), hs = []; const mv = FB.db.ref(`${FB.W}/mv`), mk = FB.uid.slice(0, 10) + '/' + Math.random().toString(36).slice(2, 4).padEnd(2, '0'), mine = mv.child(mk), mh = []; let want = {}, sent = {}, at = 0, timer = 0, kick = 0, up = false;
   const peers = () => [...P.values()], fire = () => { if (!kick) kick = setTimeout(() => { kick = 0; hs.forEach(h => h({ peers: peers() })); }, 16); };
   const push = () => { timer = 0; if (!up) return; const d = {}; let n = 0; for (const k in want) { const v = JSON.stringify(want[k] ?? null); if (sent[k] !== v) { d[k] = sent[k] = v; n++; } } if (!n) return; at = Date.now(); me.update(d).catch(() => {}); };
-  FB.db.ref('.info/connected').on('value', async s => { up = false; if (!s.val()) return; try { await me.onDisconnect().remove(); } catch (e) { return; } sent = {}; up = true; push(); });
+  FB.db.ref('.info/connected').on('value', async s => { up = false; if (!s.val()) return; try { await me.onDisconnect().remove(); } catch (e) { return; } sent = {}; up = true; push(); try { await mine.onDisconnect().remove(); await mine.set(''); mh.forEach(f => f(mk)); } catch (e) {} }); // mv は細かい動きの置き場。ルールに mv がない街では断られるので、使わない
   const take = s => { if (s.key === id) return; const v = s.val(), p = {}; if (!v || typeof v !== 'object') return; for (const k in v) { try { p[k] = JSON.parse(v[k]); } catch (e) {} } P.set(s.key, { peer: s.key, sameTab: false, isMe: s.key.startsWith(`${FB.uid}_`), kind: 'viewer', presence: p, updatedAt: Date.now() }); fire(); };
-  addEventListener('pagehide', () => { me.remove().catch(() => {}); sent = {}; }); addEventListener('pageshow', e => { if (e.persisted) push(); });
-  return { peers, presence: async m => { want = { ...want, ...m }; if (!timer) timer = setTimeout(push, Math.max(0, 165 - (Date.now() - at))); }, onPeers(h, bad) { hs.push(h); all.on('child_added', take, bad); all.on('child_changed', take); all.on('child_removed', s => { P.delete(s.key); fire(); }); fire(); }, onConnection: h => FB.db.ref('.info/connected').on('value', s => h(!!s.val())) };
+  addEventListener('pagehide', () => { me.remove().catch(() => {}); mine.remove().catch(() => {}); sent = {}; }); addEventListener('pageshow', e => { if (e.persisted) push(); });
+  const follow = (k, f) => { const r = mv.child(k), cb = r.on('value', s => f(s.val()), () => {}); return () => r.off('value', cb); };
+  return { peers, follow, move: s => { mine.set(s).catch(() => {}); }, onMover: f => { mh.push(f); }, presence: async m => { want = { ...want, ...m }; if (!timer) timer = setTimeout(push, Math.max(0, 165 - (Date.now() - at))); }, onPeers(h, bad) { hs.push(h); all.on('child_added', take, bad); all.on('child_changed', take); all.on('child_removed', s => { P.delete(s.key); fire(); }); fire(); }, onConnection: h => FB.db.ref('.info/connected').on('value', s => h(!!s.val())) };
 }
 function fbDuo() { // 2人で潜る洞窟。worlds/{合言葉}/duo/{その回だけの番号} に、2人の様子を置く。変わった項目だけを送り、終わったら消える
   const root = c => FB.db.ref(`${FB.W}/duo/${c}`);
