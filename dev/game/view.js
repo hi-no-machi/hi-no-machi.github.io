@@ -257,12 +257,12 @@ function dress() { // 今いる階の色と明かりを反映する
 }
 const skin = q => { ['--plum', '--deep', '--red'].forEach((v, i) => document.documentElement.style.setProperty(v, q.ui[i])); document.documentElement.style.setProperty('--vig', q.vig); };
 function loadFloor() {
-  dress(); sites = [];
+  PT.fl = S.depth; ptClear(); dress(); sites = [];
   const f = F(), P = pal(S.depth); sc.background = new T.Color(P.bg); sc.fog.color.set(P.bg);
   things.clear(); actors.clear(); mobs.clear(); itemM.clear(); fixed = []; lastSeen = new Set();
   const put = (g, p) => { g.position.set(p.x, 0, p.y); g.userData.p = p; things.add(g); fixed.push(g); return g; };
   if (!Core.oneway(S) || S.depth === 1) put(stairMesh(true), f.up).scale.y = .35; if (f.rest) { const g = grp(); add(g, 'hex', 0xb0a890, 0, .07, 0, .44, .14, .44); for (let i = 0; i < 5; i++) add(g, 'cyl', i % 2 ? 0x4a2a20 : 0x5f3826, Math.cos(i * 1.257) * .12, .2, Math.sin(i * 1.257) * .12, .04, .32, .04, Math.sin(i * 1.257) * 1.1, 0, -Math.cos(i * 1.257) * 1.1); fire(g, 0, .14, 0, .7, 1.05); halo(g, 0xff9a4a, 0, .6, 0, 3); sites.push({ x: f.rest.x, y: f.rest.y, c: 0xffa050, py: 1 }); put(g, f.rest); } if (f.down) put(stairMesh(false), f.down); if (f.tre) put(treasureMesh(), f.tre).userData.tre = 1; if (f.camp) { const g = grp(); for (let i = 0; i < 4; i++) add(g, 'cap', 0x8a5a34, Math.cos(i * .8) * .12, .07, Math.sin(i * .8) * .12, .05, .3, .05, 0, i * .8, Math.PI / 2); add(g, 'cone', glow(0xff8a3a), 0, .28, 0, .15, .42, .15); add(g, 'cone', glow(0xffe08a), 0, .22, .05, .08, .26, .08); halo(g, 0xff9a4a, 0, .3, 0, 2.6); for (let i = 0; i < 7; i++) add(g, 'rock', 0xaaa493, Math.cos(i * .9) * .32, .05, Math.sin(i * .9) * .32, .08); sites.push({ x: f.camp.x, y: f.camp.y, c: 0xffa050, py: .8 }); put(g, f.camp); }
-  for (let y = 1; y < H; y++) for (let x = 0; x < W; x++) { const v = Math.sin(x * 12.99 + y * 78.23 + S.depth * 3.7) * 43758.5, h = v - Math.floor(v); if (h < .5 && !f.t[at(x, y)] && Core.walk(f, x, y + 1) && ![-1, 0, 1].some(k => Core.walk(f, x + k, y - 1))) put(decor(x, y, h / .5, ZN(S.depth) + 1), { x, y }).position.y = .72; }
+  for (let y = 1; y < H; y++) for (let x = 0; x < W; x++) { const v = Math.sin(x * 12.99 + y * 78.23 + S.depth * 3.7) * 43758.5, h = v - Math.floor(v); if (h < .5 && !f.t[at(x, y)] && Core.walk(f, x, y + 1) && ![-1, 0, 1].some(k => Core.walk(f, x + k, y - 1))) put(ptMeld(decor(x, y, h / .5, ZN(S.depth) + 1)), { x, y }).position.y = .72; }
   if (f.slab) put(slabMesh(), f.slab);
   if (f.shop) put(keeperMesh(), f.shop); if (f.altar) { const g = put(altarMesh(), f.altar); g.userData.altar = 1; if (!f.altar.used) sites.push({ x: f.altar.x, y: f.altar.y, c: 0x7ff0e0, py: .9 }); }
   f.traps.forEach(t => put(trapMesh(t.k), t).userData.trap = t);
@@ -271,20 +271,21 @@ function loadFloor() {
 }
 const hid = m => MOBS[m.k].inv && !m.slp && Core.cheb(m, S.p) > 1; // となりに来るまで見えない敵
 function sync(snap) {
+  if (PT.on && PT.fl !== S.depth) return true; // 2人のとき、階を移る演出の前
   const f = F(), p = S.p; tiles();
   for (const g of fixed) { const q = g.userData.p, t = g.userData.trap; g.visible = !!f.seen[at(q.x, q.y)] && !(t && !t.on) && !(g.userData.tre && !f.tre); if (g.userData.altar && f.altar.used) g.children.forEach(o => { if (o.material.transparent || o.material.isMeshBasicMaterial) o.visible = false; }); }
   const on = new Set();
   for (const o of f.items) { on.add(o.it.id); let g = itemM.get(o.it.id); if (!g) { g = itemMesh(o.it.k); g.scale.setScalar(1.25); if (o.price) g.add(priceTag(o.price)); itemM.set(o.it.id, g); things.add(g); } g.position.set(o.x, 0, o.y); g.visible = !!f.seen[at(o.x, o.y)]; }
   for (const [id, g] of itemM) if (!on.has(id)) { things.remove(g); itemM.delete(id); }
-  hero.to.set(p.x, 0, p.y); if (snap) hero.position.copy(hero.to);
-  aimAt(hero, p.dir);
+  const hp = ptPos(); hero.to.set(hp.x, 0, hp.y); if (snap) hero.position.copy(hero.to);
+  aimAt(hero, hp.dir); ptSync(snap);
   const w = p.inv.find(i => i.id === p.wep), wk = w ? w.k : null;
   if (hero.wk !== wk) { hero.wk = wk; hero.hand.clear(); if (wk) { const m = itemMesh(wk, 1); m.position.set(.27, -.1, 0); hero.hand.add(m); } }
   const sh = p.inv.find(i => i.id === p.shd)?.k || null; if (hero.sk !== sh) { hero.sk = sh; if (hero.shm) hero.shm.removeFromParent(); hero.shm = null; if (sh) { hero.shm = shieldOn(hero, sh); } }
   const live = new Set(), seenNow = new Set();
   for (const m of f.mobs) {
     live.add(m.id); let g = mobs.get(m.id); if (g && !!g.hide !== !!m.hide) { actors.remove(g); mobs.delete(m.id); g = null; }
-    if (!g) { if (m.hide) { g = grp(); g.body = grp(); g.add(g.body); const q = itemMesh(m.hide); q.scale.setScalar(1.25); g.body.add(q); g.hide = 1; } else g = mobMesh(m); g.position.set(m.x, 0, m.y); g.to = g.position.clone(); g.k = m.k; mobs.set(m.id, g); actors.add(g); }
+    if (!g) { if (m.hide) { g = grp(); g.body = grp(); g.add(g.body); const q = itemMesh(m.hide); q.scale.setScalar(1.25); g.body.add(q); g.hide = 1; } else g = ptMeld(mobMesh(m)); g.position.set(m.x, 0, m.y); g.to = g.position.clone(); g.k = m.k; mobs.set(m.id, g); actors.add(g); }
     const mx = m.x - g.to.x, mz = m.y - g.to.z; if (mx || mz) g.ang = Math.atan2(mx, mz); else if (m.al > 0 && !m.loot) g.ang = Math.atan2(p.x - m.x, p.y - m.y);
     const v = Core.visible(f, p, m.x, m.y) && !hid(m); if (snap || (!g.visible && v)) g.position.set(m.x, 0, m.y);
     g.to.set(m.x, 0, m.y); g.visible = m.hide ? !!f.seen[at(m.x, m.y)] : v; g.nap = !m.hide && (m.nap || m.slp > 0); if (v && !m.nap && !m.hide) seenNow.add(m.id);
@@ -331,10 +332,11 @@ const RAYC = { fire: [0xf4603c, 0xffc04d], ice: [0x9fe0ff, 0xffffff], bolt: [0xf
 async function play(ev) {
   // 倒した敵の姿を演出が終わるまで残すため、場所の更新は最後に行う
   let stop = false, floor = false; const p = S.p;
-  if (!ev.some(e => e.t === 'floor' || (e.t === 'warp' && e.id === 0))) { hero.to.set(p.x, 0, p.y); aimAt(hero, p.dir); }
+  if (!ev.some(e => e.t === 'floor' || (e.t === 'warp' && e.id === 0))) { const q = ptPos(); hero.to.set(q.x, 0, q.y); aimAt(hero, q.dir); }
   for (const e of ev) {
     const g = e.id !== undefined ? who(e.id) : null, vis = g && g.visible;
     if (e.t === 'log') { say(e.m, e.c, e.g); if (e.c) stop = true; }
+    if (e.t === 'atk' && e.id === 0 && hero.pre > performance.now()) { hero.pre = 0; continue; } // もう、ふって見せてある（2人のとき）
     if (e.t === 'atk' && g && vis) { g.ang = Math.atan2(e.x - g.to.x, e.y - g.to.z); g.lunge = 1; g.lx = Math.sign(e.x - g.to.x); g.lz = Math.sign(e.y - g.to.z); if (e.id) actGo(g, 'hit');
       if (e.id === 0) { g.rotation.y = g.ang; g.swing = 1; g.stab = g.wk === 'peel' || !g.wk; setTimeout(() => slash(g), 90); beep(g.wk ? 700 : 420, .13, 'sine', .05, 180, .07); await wait(185); } else await wait(calm ? 90 : 170); if (e.id) actHit(g, e); }
     if (e.t === 'miss') { if (g) pop(g.to.x, g.to.z, 'ミス', '#d9c3c6'); SFX.miss(); await wait(90); stop = true; }
@@ -358,7 +360,7 @@ async function play(ev) {
     if (e.t === 'pull') { SFX.throw(); if (g && e.id && vis) { actGo(g, 'grab'); for (let i = 1; i < 6; i++) burst(g.to.x + (hero.to.x - g.to.x) * i / 6, g.to.z + (hero.to.z - g.to.z) * i / 6, 0x8a6a48, 2); await wait(120); } hero.to.set(e.x, 0, e.y); await wait(170); }
     if (e.t === 'dash' && g) { actGo(g, 'dash'); g.ang = Math.atan2(e.x - g.to.x, e.y - g.to.z); g.to.set(e.x, 0, e.y); beep(160, .2, 'sawtooth', .08, 90); if (vis) burst(e.x, e.y, 0xd8c8b0, 10); await wait(190); }
     if (e.t === 'mheal' && g && vis) { actGo(g, 'glow'); burst(g.to.x, g.to.z, 0x8ff0a8, 12); beep(660, .12, 'sine', .05, 880); await wait(130); }
-    if (e.t === 'fuse' && g) { g.warn = e.w ? performance.now() : 0; if (g.puff) g.puff.scale.setScalar(1.45); if (vis) pop(g.to.x, g.to.z, '！', '#ffb23c'); [330, 440, 587].forEach((h, i) => beep(h, .1, 'square', .05, h, i * .08)); stop = true; await wait(240); }
+    if (e.t === 'fuse' && g) { g.warn = e.w0 ? performance.now() : 0; if (g.puff) g.puff.scale.setScalar(1.45); if (vis) pop(g.to.x, g.to.z, '！', '#ffb23c'); [330, 440, 587].forEach((h, i) => beep(h, .1, 'square', .05, h, i * .08)); stop = true; await wait(240); }
     if (e.t === 'boom') { SFX.fire(); beep(80, .4, 'sawtooth', .14, 40); for (let i = 0; i < 4; i++) burst(e.x + (i % 2) * .5 - .25, e.y + (i >> 1) * .5 - .25, i % 2 ? 0xffc04d : 0xf4603c, 12); shake = calm ? 0 : .26; await wait(260); }
     if (e.t === 'rest') { stop = true; setTimeout(restView, 260); }
     if (e.t === 'slab') { stop = true; setTimeout(() => slabRead(e.d), 260); }
@@ -376,6 +378,7 @@ async function play(ev) {
   return sync(false) || stop;
 }
 async function act(a) {
+  if (PT.on) return ptAct(a); // 2人で潜っているとき（pair.js）
   if (busy || !S || S.over) return true;
   busy = 1; turnN++; let stop = true;
   try {
@@ -406,7 +409,7 @@ function hud() {
   const sn = o => o && f.seen[at(o.x, o.y)];
   f.items.forEach(o => sn(o) && dot(o, '#8fd8ff', 3)); f.traps.forEach(o => o.on && dot(o, '#2a1826', 3));
   for (const [o, col] of [[(!Core.oneway(S) || S.depth === 1) && f.up, '#fff6e6'], [f.down, '#1b0f19'], [f.tre, '#ffcf4d'], [f.camp, '#ff9a4a'], [f.shop, '#e0647a'], [f.slab, '#c9b88a'], [f.rest, '#ffb23c'], [f.altar && !f.altar.used && f.altar, '#7ff0e0']]) if (sn(o)) { c.fillStyle = col; c.fillRect(o.x * z - 2, o.y * z - 2, 11, 11); c.strokeStyle = '#fff6e6'; c.lineWidth = 2; c.strokeRect(o.x * z - 2, o.y * z - 2, 11, 11); }
-  f.mobs.forEach(m => m.hide ? sn(m) && dot(m, '#8fd8ff', 3) : Core.visible(f, p, m.x, m.y) && !hid(m) && dot(m, m.boss ? '#ffb23c' : '#ef5a3c')); dot(p, '#ffe08a', 5);
+  f.mobs.forEach(m => m.hide ? sn(m) && dot(m, '#8fd8ff', 3) : Core.visible(f, p, m.x, m.y) && !hid(m) && dot(m, m.boss ? '#ffb23c' : '#ef5a3c')); dot(p, '#ffe08a', 5); ptHud(dot);
 }
 const RICON = { wood: '<path d="M5 22L22 9" stroke="#8a5a34" stroke-width="9" stroke-linecap="round"/><circle cx="23" cy="8.5" r="4" fill="#e2b984"/><path d="M10 28L26 17" stroke="#a06c40" stroke-width="7" stroke-linecap="round"/>', stone: '<path d="M4 24L8 12l9-5 10 7 1 11-8 3H8Z" fill="#b9b2a4"/><path d="M8 12l9 4 10-2-10-7ZM17 16l-1 12" fill="#d8d2c5" stroke="#8f887b" stroke-width="1"/>', crystal: '<path d="M16 2l6 9-6 19-6-19Z" fill="#86dcff"/><path d="M16 2v28l6-19Z" fill="#c9f1ff"/><path d="M7 14l4 5-3 9-4-8ZM25 14l-4 5 3 9 4-8Z" fill="#5fb6e6"/>', wheat: '<path d="M16 30V10" stroke="#c98f2e" stroke-width="2.4"/><g fill="#eebc4e"><ellipse cx="16" cy="6" rx="3" ry="5"/><ellipse cx="11" cy="11" rx="2.8" ry="5" transform="rotate(-28 11 11)"/><ellipse cx="21" cy="11" rx="2.8" ry="5" transform="rotate(28 21 11)"/><ellipse cx="11" cy="18" rx="2.8" ry="5" transform="rotate(-28 11 18)"/><ellipse cx="21" cy="18" rx="2.8" ry="5" transform="rotate(28 21 18)"/></g>', shroom: '<path d="M13 16h6l1 12h-8Z" fill="#e8f5ee"/><path d="M4 17a12 12 0 0 1 24 0Z" fill="#59d6c4"/><circle cx="12" cy="12" r="2" fill="#fff"/><circle cx="20" cy="11" r="2.3" fill="#fff"/>' };
 const SEEDC = { mugi: '#eebc4e', yakuso: '#7fce5b', kinoko: '#59d6c4', nemuri: '#9b86e8', hi: '#f4603c' };
@@ -441,7 +444,7 @@ function bag() {
   sheet(`<div class="h"><h2>持ち物</h2><button class="x" data-close>閉じる</button></div>${Object.keys(D.foe || {}).length ? '<div class="row"><button data-foes>敵の覚え書き</button><button data-rels>落とし物</button></div>' : ''}${bg.length ? `<div class="chips">${bg.map(([k, n]) => `<span>${ICON(k)}${MATS[k]} ${n}</span>`).join('')}</div><p class="how">物資は街まで持ち帰ると使えます。</p>` : ''}${p.inv.length ? `<div class="list">${p.inv.map(i => `<button class="it${p.wep === i.id || p.shd === i.id ? ' on' : ''}" data-item="${i.id}">${ICON(i.k)}<span>${gname(i)}<small>${p.wep === i.id || p.shd === i.id ? '装備中。' : ''}${gstat(i) || (i.b ? '街から持ってきた' : '拾った物')}</small></span></button>`).join('')}</div>` : '<p>何も持っていない。床の道具は、上を歩くと拾える。</p>'}`);
 }
 function itemMenu(id) {
-  const p = S.p, i = p.inv.find(o => o.id === id), K = ITEMS[i.k];
+  const p = S.p, i = p.inv.find(o => o.id === id); if (!i) return bag(); const K = ITEMS[i.k];
   const on = p.wep === id || p.shd === id, tool = K.c === 'tool', mates = i.k === 'fuse' ? p.inv.filter(o => Core.gear(o) && o.id !== p.wep && o.id !== p.shd && (ITEMS[o.k].c === 'shield' ? p.shd : p.wep)) : null;
   sheet(`<div class="h"><h2>${gname(i)}</h2><button class="x" data-bag>戻る</button></div><p>${K.d}</p>${gstat(i) ? `<p class="how">${gstat(i)}</p>` : ''}${mates ? mates.length ? `<h3>どれを溶かしこむ？</h3><p class="how">選んだ物はなくなり、装備中の${mates.some(o => ITEMS[o.k].c === 'shield') ? '武器や盾' : '武器'}に力が移ります。</p><div class="list">${mates.map(o => `<button class="it" data-do="use" data-id="${id}" data-to="${o.id}">${ICON(o.k)}<span>${gname(o)}<small>${gstat(o)}</small></span></button>`).join('')}</div>` : '<p class="how">今は使えません。装備している物のほかに、同じ種類の武器か盾がもう1つ必要です。</p>' : ''}<div class="row">${tool && !mates ? `<button class="p" data-do="use" data-id="${id}">使う</button>` : ''}${Core.gear(i) ? `<button class="p" data-do="equip" data-id="${id}">${on ? '外す' : '装備する'}</button>` : ''}${K.food || K.c === 'herb' ? `<button ${K.c === 'weapon' ? '' : 'class="p"'} data-do="use" data-id="${id}">食べる</button>` : ''}<button data-do="throw" data-id="${id}">投げる</button><button data-do="drop" data-id="${id}">置く</button>${F().shop?.in ? `<button data-do="sell" data-id="${id}">売る（${Math.round(Core.price(i) * .4 / 5) * 5}）</button>` : ''}</div>`);
 }
@@ -499,9 +502,9 @@ async function rest() { // 敵が来るまで休む
   if (auto) { auto = null; return; } const me = auto = {}; for (let n = 0; n < 30 && auto === me && S && !S.over; n++) { if (S.p.hp >= S.p.mhp && n) break; if (await act({ a: 'wait' })) break; if ([...lastSeen].length) break; } if (auto === me) auto = null;
 }
 async function travel(x, y) { // 押した場所まで歩く
-  const me = auto = {}; const f = F();
-  while (auto === me && S && F() === f && !S.over) {
-    const p = S.p, d = Core.flow({ ...f, t: f.t.map((v, i) => f.seen[i] && !f.traps.some(t => t.on && at(t.x, t.y) === i && !(t.x === x && t.y === y)) ? v : 0) }, { x, y }); let b = null, v = d[at(p.x, p.y)];
+  const me = auto = {}; const d0 = S.depth;
+  while (auto === me && S && S.depth === d0 && !S.over) {
+    const f = F(), p = ptPos(), d = Core.flow({ ...f, t: f.t.map((v, i) => f.seen[i] && !f.traps.some(t => t.on && at(t.x, t.y) === i && !(t.x === x && t.y === y)) ? v : 0) }, { x, y }); let b = null, v = d[at(p.x, p.y)];
     DIRS.forEach(([dx, dy], i) => { const n = Core.walk(f, p.x + dx, p.y + dy) ? d[at(p.x + dx, p.y + dy)] : 999; if (n < v && Core.canStep(f, p.x, p.y, p.x + dx, p.y + dy)) { v = n; b = i; } });
     if (b === null || await act({ a: 'move', d: b })) break;
   }
@@ -511,7 +514,7 @@ const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 1, 0), 0), h
 $('view').addEventListener('pointerdown', e => {
   if (!S || S.over || !$('sheet').hidden) return; if (auto) { auto = null; return; } if (busy) return;
   ray.setFromCamera(new T.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam); if (!ray.ray.intersectPlane(plane, hitP)) return;
-  const x = Math.round(hitP.x), y = Math.round(hitP.z), p = S.p, dx = x - p.x, dy = y - p.y; if (!dx && !dy) { if (aim === null) act({ a: 'wait' }); return; }
+  const x = Math.round(hitP.x), y = Math.round(hitP.z), p = ptPos(), dx = x - p.x, dy = y - p.y; if (!dx && !dy) { if (aim === null) act({ a: 'wait' }); return; }
   const d = (Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)) + 8) % 8;
   if (aim !== null || Math.max(Math.abs(dx), Math.abs(dy)) === 1) go(d); else if (x >= 0 && y >= 0 && x < W && y < H && F().seen[at(x, y)] && Core.walk(F(), x, y)) travel(x, y);
 });
@@ -559,7 +562,7 @@ function frame(now) {
     g.flash = Math.max(0, (g.flash || 0) - dt * 6); if (g.flash) b.scale.multiplyScalar(1 + g.flash * .2);
     b.rotation.x = g.fallen ? -1.4 : 0; if (g.fallen) b.position.y = .15; if (g.big) b.scale.multiplyScalar(g.big); if (g.k && !g.hide) actFrame(g, b, dt, t, l);
   };
-  move(hero); for (const g of mobs.values()) if (g.visible) move(g);
+  move(hero); for (const g of mobs.values()) if (g.visible) move(g); ptFrame(dt, t, move);
   for (let i = fxs.length - 1; i >= 0; i--) { const q = fxs[i]; q.t += dt * 4; q.g.scale.setScalar(Math.max(.01, 1 - q.t)); if (q.t >= 1) { actors.remove(q.g); fxs.splice(i, 1); } }
   for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.t += dt * 1.8; q.v[1] -= dt * 7; q.m.position.x += q.v[0] * dt; q.m.position.y = Math.max(.03, q.m.position.y + q.v[1] * dt); q.m.position.z += q.v[2] * dt; q.m.scale.multiplyScalar(1 - dt * 2.4); if (q.t >= 1) { fx.remove(q.m); q.m.material.dispose(); parts.splice(i, 1); } }
   for (let i = arcs.length - 1; i >= 0; i--) { const q = arcs[i]; q.t += dt * 5; q.m.material.opacity = .75 * (1 - q.t); if (q.t >= 1) { fx.remove(q.o); arcs.splice(i, 1); } }
