@@ -208,7 +208,7 @@ function townFrame(dt, t) {
   if ((tick += dt) > .25) { tick = 0; plots(); watchTown(); const n = openOrders().length; if (n !== townFrame.n) { if (townFrame.n !== undefined && n > townFrame.n && !NG.on) { say('掲示板に新しい頼みごとが貼られた', 'good'); buildTown(); } townFrame.n = n; } }
   near = findNear(); const g = $('go'); g.hidden = !near || open; if (near) { const q = D.plots[near.i]; g.textContent = near.t === 'plot' ? !q ? '種をまく' : grown(q) >= 1 ? '収穫する' : left(q) : near.t === 'talk' ? '話す' : LABEL[near.t]; }
   nightStep(dt, t); if (NG.on) g.hidden = true;
-  camT.lerp(p, 1 - Math.pow(.004, dt)); const tall = innerWidth < innerHeight, k = (tall ? 1.7 : 1.2) * PZ.z; const kk = HM.inside ? k * .72 : k; camK += (kk - camK) * Math.min(1, dt * (PZ.on ? 16 : 5)); cam.position.set(camT.x, camT.y + (HM.on ? 6.6 : 5.35) * camK, camT.z + (HM.on ? 6.6 : 7.7) * camK); cam.lookAt(camT.x, camT.y + .8, camT.z);
+  camT.lerp(p, 1 - Math.pow(.004, dt)); const tall = innerWidth < innerHeight, k = (tall ? 1.7 : 1.2) * PZ.z; const kk = hillCam(HM.inside ? k * .72 : k); camK += (kk - camK) * Math.min(1, dt * (PZ.on ? 16 : 5)); cam.position.set(camT.x, camT.y + (HM.on ? 6.6 : 5.35) * camK, camT.z + (HM.on ? 6.6 : 7.7) * camK); cam.lookAt(camT.x, camT.y + .8, camT.z);
   if (tall) cam.setViewOffset(innerWidth, innerHeight, 0, innerHeight * .05, innerWidth, innerHeight); else cam.clearViewOffset();
   const hr = HOUR(), low = hr >= 16 && hr < 19 || hr < 7; tsun.position.set(camT.x - (low ? 11 : 9), low ? 7 : 11, camT.z + 5.5); tsun.target.position.copy(camT); TS.fog.near = 16 * k; TS.fog.far = 38 * k; forestStep(dt, t); R.render(TS, cam);
 }
