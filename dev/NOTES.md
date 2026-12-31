@@ -77,7 +77,7 @@
 ## テスト
 Chrome、`pip install playwright`、`npm install` が必要。
 - `bash dev/test.sh t1.py`：2人をつないだ通し。t2 使用量の記録、t3 人数ごとの通信量、t4 LINEからの移動、t5 落とし物、t6 森と案内、t7 贈り物（通信が切れたときに物の数が合うか。`OLD=前の版のアドレス` を付けると、前の版の人が混ざったときも見る）
-- `bash dev/test.sh t8.py go`：2つの街の行き来（途中の品、贈り物、控え、合言葉）。`t8.py fog` は、知らせと霧。どちらも1〜2分
+- `bash dev/test.sh towns.py go`：2つの街の行き来（途中の品、贈り物、控え、合言葉）。`towns.py fog` は、知らせと霧。どちらも1〜2分
 - `cd dev/game && node ../tests/game/fuzz.js`：ダンジョンをでたらめに遊ばせて、異常をさがす。`rooms.js` は届かない部屋さがし、`sim2.js` は難しさの目安
 - `cd dev && NODE_PATH=$(npm root -g) node tests/game/fish.js`：池の釣り。釣る、売る、帳面、古いデータやこわれたデータでの始まり
 - `cd dev && NODE_PATH=$(npm root -g) node tests/game/gather.js`：家の材料と力仕事。前の版の家がそのまま残るか、こわしても材料が増えないか。`/tmp/gather 前の版のgameフォルダ` を付けると、版をまたいだときも見る
