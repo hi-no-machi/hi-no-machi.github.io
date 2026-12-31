@@ -6,3 +6,5 @@ window.FB_CONFIG = {
   projectId: 'hi-no-machi',
   appId: '1:53991955501:web:a89d6e5fd849f1ec10eca4'
 };
+// だれでも来られる街のつなぎ先。無料の枠を分けるため、上とは別の Firebase にする。null の間は、舟も、もう1つの街も出ない
+window.FB_OPEN = null;

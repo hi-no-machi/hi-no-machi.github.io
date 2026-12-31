@@ -172,7 +172,7 @@ function findNear() {
   if (!b) for (const o of NET.others.values()) if (o.g?.visible) { const d = Math.hypot(o.g.position.x - p.x, o.g.position.z - p.z); if (d < 1.4 && d < bd) { bd = d; b = { t: 'hi', o }; } }
   return b;
 }
-const LABEL = { fish: '釣りをする', fishya: '釣り堀を見る', walk: '話す', site: 'みんなの現場へ', co: '現場を見る', store: 'よろず屋に入る', stall: 'お店を見る', up: '地上へ出る', hill: 'みんなの丘へ', back: '街へ戻る', guide: '案内板を見る', lot: '建てる', visit: '家の様子', orn: 'よく見る', case: 'ケースを開ける', hi: 'あいさつ', cave: '洞窟へ潜る', cook: '料理する', build: '工務店に入る', board: '頼みごとを見る', home: '倉庫を開く', mix: '灯の祠を開く', shelf: '棚を見る', forge: '武器を作る' };
+const LABEL = { boat: '渡し舟に乗る', fish: '釣りをする', fishya: '釣り堀を見る', walk: '話す', site: 'みんなの現場へ', co: '現場を見る', store: 'よろず屋に入る', stall: 'お店を見る', up: '地上へ出る', hill: 'みんなの丘へ', back: '街へ戻る', guide: '案内板を見る', lot: '建てる', visit: '家の様子', orn: 'よく見る', case: 'ケースを開ける', hi: 'あいさつ', cave: '洞窟へ潜る', cook: '料理する', build: '工務店に入る', board: '頼みごとを見る', home: '倉庫を開く', mix: '灯の祠を開く', shelf: '棚を見る', forge: '武器を作る' };
 const STK = { on: false, x: 0, y: 0, run: false }, RUNP = 1.75; let shiftOn = false; for (const n of ['keydown', 'keyup']) addEventListener(n, e => { shiftOn = e.shiftKey; }); addEventListener('blur', () => { shiftOn = false; });
 function townFrame(dt, t) {
   if (MK.on) return makerFrame(dt, t);
@@ -249,11 +249,11 @@ function useNear() {
   if (NG.on) return;
   if (S || !near || !$('sheet').hidden) return; const n = near;
   if (n.t === 'plot') { const p = D.plots[n.i]; if (!p) { tipSheet('plot'); V.plant(n.i); } else if (grown(p) >= 1) harvest(); else say(`${CROPS[p.k].n}は、${left(p)}で育つ`); }
-  else if (n.t === 'hi') { me.ang = Math.atan2(n.o.g.position.x - me.position.x, n.o.g.position.z - me.position.z); stamp(0); sheet(`${head(esc(n.o.name))}<div class="row">${n.o.pid ? `<button class="p" data-du="ask" data-k="${esc(n.o.pid)}">灯くらべを申し込む</button><button data-gp="to" data-i="${esc(n.o.pid)}" data-n="${esc(n.o.name)}">贈り物を渡す</button>` : ''}<button data-du="ppl">スタンプ</button></div>`); }
+  else if (n.t === 'hi') { me.ang = Math.atan2(n.o.g.position.x - me.position.x, n.o.g.position.z - me.position.z); stamp(0); sheet(`${head(esc(n.o.name))}<div class="row">${n.o.pid ? `<button class="p" data-du="ask" data-k="${esc(n.o.pid)}">灯くらべを申し込む</button><button data-gp="to" data-i="${esc(n.o.pid)}" data-n="${esc(n.o.name)}">贈り物を渡す</button>` : ''}<button data-du="ppl">スタンプ</button></div>${twButton(n.o.pid, n.o.name)}`); }
   else if (n.t === 'talk') { if (n.g.who === 'mina' && GD.on) return say('ミナ「足もとに、気をつけてね」'); if (n.g.who === 'mina' && newbie()) return minaView(); if (loreTalk(n.g.who)) return; if (n.g.who === 'toto') return VS.store(); const f = FOLK[n.g.who], o = openOrders().find(q => ORDERS[q.i][0] === n.g.who && enough(ORDERS[q.i][1])); beep(330, .07); if (o) V.board(); else if (n.g.who === 'mina') minaView(); else { n.g.say = ((n.g.say ?? -1) + 1) % f.say.length; say(`${f.n}「${f.say[n.g.say]}」`); } }
   else if (n.t === 'walk') walkTalk(n.w);
   else if (tipSheet(n.t), n.t === 'cook') V.make(COOK, '台所', '小麦と洞窟の素材で料理を作ります。作った物は倉庫に入ります。');
-  else if (n.t === 'forge') forgeView();
+  else if (n.t === 'forge') forgeView(); else if (n.t === 'boat') boatView();
   else if (n.t === 'up') { const [x, z] = lotAt(HM.deep); me.position.set(x + 4, 0, z + 9.2); HM.deep = null; goal = null; camT.copy(me.position); SFX.floor(); } else if (n.t === 'hill') toHill(); else if (n.t === 'back') toTown(); else if (n.t === 'lot') openBuild(); else if (n.t === 'site') toSite(); else if (n.t === 'co') coView(n.h.co); else if (n.t === 'stall') shopView(n.h); else if (n.t === 'case') caseView(n.q, n.h); else if (n.t === 'orn') { say(ornText(n.q, n.h)); beep(520, .07); }
   else if (n.t === 'home') storage(); else if (n.t === 'mix') { MX.a = MX.b = null; mixView(); } else if (n.t === 'build' && (joint() || SH.state !== 'solo')) VS.joint(); else (VS[n.t] || V[n.t])();
 }
@@ -311,6 +311,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !N
 OP.boot = !window.__notitle; initLights();
 if (D.run && D.run.v === 1) { $('load').hidden = true; fillOrders(); $('keys').textContent = KEYT[1]; begin(D.run); say('続きから始めます'); if (S.over) finish(); } else town();
 document.fonts?.ready.then(() => { if (!S && !MK.on && !BM.on) buildTown(); });
-if (OP.boot) opTitle(true); OP.boot = false; connect(); openTown();
+if (OP.boot) opTitle(true); OP.boot = false; connect(); openTown(); twArrive();
 window.__game = { BM, HM, openBuild, toHill, SH, NET, stamp, itemMesh, heroMesh, maker, MK, FOLK, TS, cam, R, get S() { return S; }, act, D, load: loadFloor, get me() { return me; }, get hero() { return hero; }, useNear, near: () => near, build: buildTown, info: () => R.info.render.calls };
 requestAnimationFrame(frame);

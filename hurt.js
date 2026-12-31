@@ -10,7 +10,7 @@ function hurtTell(l, id) { l.forEach((h, b) => { if (!h) return; if (SH.state ==
 function onHurt(s) {
   const m = {}; for (const d of s.docs) { const b = /^b([0-7])$/.exec(d.id)?.[1], x = d.data(); if (b === undefined || !x || !idOk(x.i)) continue; m[b] = { l: num(Math.floor(x.l), 0, 3, 0), i: x.i, f: x.f && typeof x.f === 'object' ? { n: cleanName(x.f.n), p: String(x.f.p), i: String(x.f.i) } : null }; }
   const old = HR.m; HR.m = m; const done = new Set();
-  for (const q of D.pend) { const v = m[q.k]; if (q.o === 'x' && v && v.i === q.s) done.add(q.i); if (q.o === 'm' && (!v || v.i !== q.s || v.f)) { done.add(q.i); if (v?.f?.i === q.i) mended(+q.k); else { D.amb = (D.amb || 0) + (q.y || 0); say(`${BLD[q.k].n}は、ひと足先に${v?.f ? v.f.n + 'が直して' : '直って'}いた。代金は返ってきた`); } } }
+  if (!s.metadata.fromCache) for (const q of D.pend) { const v = m[q.k]; if (q.o === 'x' && v && v.i === q.s) done.add(q.i); if (q.o === 'm' && (!v || v.i !== q.s || v.f)) { done.add(q.i); if (v?.f?.i === q.i) mended(+q.k); else { D.amb = (D.amb || 0) + (q.y || 0); say(`${BLD[q.k].n}は、ひと足先に${v?.f ? v.f.n + 'が直して' : '直って'}いた。代金は返ってきた`); } } }
   D.pend = D.pend.filter(q => !done.has(q.i)); save(); for (const b in m) if (m[b].f && old[b] && !old[b].f && m[b].f.p !== D.pid && !S) say(`${m[b].f.n}が、${BLD[b].n}を直してくれた！`, 'good');
   const sig = hurtList().map(([b, v]) => b + v.l).join(); if (sig !== HR.sig) { HR.sig = sig; if (!S && !MK.on && !BM.on && !NG.on && !HM.on && me) { buildTown(); townHud(); } } redraw();
 }

@@ -6,11 +6,11 @@ const usBytes = m => typeof m === 'string' ? m.length + (m.match(/[^\x00-\x7f]/g
 { const WS = window.WebSocket; window.WebSocket = class extends WS { constructor(...a) { super(...a); this.addEventListener('message', e => { US.down += usBytes(e.data) + 4; }); } send(m) { US.up += usBytes(m) + 8; super.send(m); } }; }
 const usOS = () => { const u = navigator.userAgent; return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || /Macintosh/.test(u) && navigator.maxTouchPoints > 1 ? 'iPad' : /Android/.test(u) ? /Mobile/.test(u) ? 'Androidスマホ' : 'Androidタブレット' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : 'その他'; };
 const usNew = day => ({ day, n: '', a: 0, b: 0, c: 0, d: 0, u: 0, f: 0, q: 0, s: 0, m: 0, z: 0, e: 0, r: '', o: usOS(), v: String(window.GAME_V || ''), x: 0 }); // a つないで遊んだ秒 b 裏でつながっていた秒 c うち洞窟 d 受信 u 送信 f 1秒の枚数の合計 q カクついた秒 s 開いた回数 m 同時にいた人数 z 控えの大きさ e エラー
-function usLoad() { let o = null; try { o = JSON.parse(localStorage.getItem('hi-use')); } catch (e) {} const k = usDay(); US.d = o?.day === k ? { ...usNew(k), ...o } : usNew(k); US.d.s++; US.d.v = String(window.GAME_V || ''); }
+function usLoad() { let o = null; try { o = JSON.parse(localStorage.getItem(BT.useK)); } catch (e) {} const k = usDay(); US.d = o?.day === k ? { ...usNew(k), ...o } : usNew(k); US.d.s++; US.d.v = String(window.GAME_V || ''); }
 function usTick() {
   const now = Date.now(), k = usDay(); if (US.d.day !== k) { usSend(true); US.d = usNew(k); US.d.s = 1; US.sent = ''; } const D0 = US.d, s = Math.min(3, (now - (US.t || now)) / 1000); US.t = now; D0.d += US.down; D0.u += US.up; US.down = US.up = 0; if (!FB.ok) { US.fr = 0; return; }
   if (document.hidden) { D0.b += s; US.fr = 0; return; } D0.a += s; const on = typeof S !== 'undefined', fps = s ? Math.min(60, US.fr / s) : 0; US.fr = 0; if (on && S) D0.c += s; D0.f += fps * s; if (fps < 20) D0.q += s;
-  if (typeof NET !== 'undefined') D0.m = Math.max(D0.m, NET.others.size + 1); if (typeof D !== 'undefined' && D.ava) D0.n = String(D.ava.name || '').slice(0, 12); D0.x = now; try { localStorage.setItem('hi-use', JSON.stringify(D0)); } catch (e) {} if (now - US.at > 60000) usSend();
+  if (typeof NET !== 'undefined') D0.m = Math.max(D0.m, NET.others.size + 1); if (typeof D !== 'undefined' && D.ava) D0.n = String(D.ava.name || '').slice(0, 12); D0.x = now; try { localStorage.setItem(BT.useK, JSON.stringify(D0)); } catch (e) {} if (now - US.at > 60000) usSend();
 }
 async function usSend(force) {
   if (!US.d || !FB.uid || !FB.ok || US.d.a < 5 && !force) return; US.at = Date.now(); const o = { ...US.d }; for (const k of ['a', 'b', 'c', 'd', 'u', 'f', 'q']) o[k] = Math.round(o[k]); o.z = (lsGet(BT.save) || '').length; const day = o.day; delete o.day; const j = JSON.stringify(o); if (j === US.sent) return; US.sent = j; try { await FB.db.ref(`${FB.W}/use/${FB.uid}/${day}`).set(o); } catch (e) { US.sent = ''; }
@@ -19,8 +19,8 @@ function usStart() {
   usLoad(); const fr = () => { US.fr++; requestAnimationFrame(fr); }; requestAnimationFrame(fr); setInterval(usTick, 1000); addEventListener('pagehide', () => { usTick(); usSend(true); });
   addEventListener('error', e => { if (!US.d) return; US.d.e++; US.d.r = `${e.message || ''} ${String(e.filename || '').split('/').pop().split('?')[0]}:${e.lineno || ''}`.slice(0, 160); });
   document.addEventListener('visibilitychange', () => { // 裏に回って90秒たったら接続を切り、戻ったらつなぎなおす
-    clearTimeout(US.hid); if (document.hidden) { usTick(); usSend(true); US.hid = setTimeout(() => { if (document.hidden && FB.db) { US.off = 1; firebase.database().goOffline(); } }, window.US_HIDE || 90000); } else if (US.off) { US.off = 0; US.t = Date.now(); firebase.database().goOnline(); } });
-  FB.ready.then(async ok => { const k = lsGet('hi-own'); if (!ok || !k) return; try { await FB.db.ref(`${FB.W}/owners/${FB.uid}`).set(k); US.own = true; } catch (e) { US.own = false; } });
+    clearTimeout(US.hid); if (document.hidden) { usTick(); usSend(true); US.hid = setTimeout(() => { if (document.hidden && FB.db) { US.off = 1; btLine(false); } }, window.US_HIDE || 90000); } else if (US.off) { US.off = 0; US.t = Date.now(); btLine(true); } });
+  FB.ready.then(async ok => { const k = lsGet(BT.ownK); if (!ok || !k) return; try { await FB.db.ref(`${FB.W}/owners/${FB.uid}`).set(k); US.own = true; } catch (e) { US.own = false; } });
 }
 // ----- 作った人の画面 -----
 const usB = n => n < 1e6 ? `${(n / 1e3).toFixed(0)}KB` : n < 1e9 ? `${(n / 1e6).toFixed(1)}MB` : `${(n / 1e9).toFixed(2)}GB`, usT = s => s < 60 ? `${Math.round(s)}秒` : s < 3600 ? `${Math.round(s / 60)}分` : `${Math.floor(s / 3600)}時間${Math.round(s % 3600 / 60)}分`;
