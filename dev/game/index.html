@@ -48,6 +48,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 #acts{position:absolute;right:12px;bottom:max(14px,env(safe-area-inset-bottom));display:grid;gap:8px;width:128px;pointer-events:auto}
 #acts button{min-height:54px;background:var(--cream);color:#432a3f;padding:4px 8px}
 #acts #go{background:var(--red);color:#fff;min-height:60px}
+#mate i{background:#5f9a5a}#mtime{height:18px;margin-top:3px;font-size:13px;line-height:18px;font-weight:700;color:#ffe9a8;text-shadow:0 1px 3px #1b0f19;position:relative;visibility:hidden}#mtime.on{visibility:visible}#mtime i{position:absolute;left:0;bottom:-2px;height:3px;border-radius:2px;background:#ffd98a}.pair #log{top:174px}
 #keys{position:absolute;left:14px;bottom:12px;font-size:14px;color:var(--soft);text-shadow:0 1px 3px #1b0f19;display:none}
 #aim{position:absolute;left:50%;bottom:220px;transform:translateX(-50%);background:var(--cream);color:#432a3f;border-radius:16px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;font-weight:700;pointer-events:auto;white-space:nowrap}
 #aim button{background:#432a3f;color:var(--ink);padding:0 14px}
@@ -64,6 +65,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
     <div class="r"><span id="where"></span><span id="lv"></span></div>
     <div class="bar" id="hp"><i></i><b></b></div>
     <div class="bar" id="food"><i></i><b></b></div>
+    <div id="mate" hidden><div class="bar"><i></i><b></b></div><div id="mtime"><span></span><i></i></div></div>
     <div id="state"></div>
     <button id="step" hidden></button>
     <button id="parcel" hidden></button>
@@ -222,6 +224,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 <script src="map.js"></script>
 <script src="fish.js"></script>
 <script src="gather.js"></script>
+<script src="pair.js"></script>
 <script src="town.js"></script>
 <script src="look.js"></script>
 <script src="music.js"></script>

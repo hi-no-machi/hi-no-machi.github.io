@@ -33,4 +33,20 @@ function fbRoom() { // 自分の様子は、変わった項目だけを送る。
   const follow = (k, f) => { const r = mv.child(k), cb = r.on('value', s => f(s.val()), () => {}); return () => r.off('value', cb); };
   return { peers, follow, move: s => { mine.set(s).catch(() => {}); }, onMover: f => { mh.push(f); }, presence: async m => { want = { ...want, ...m }; if (!timer) timer = setTimeout(push, Math.max(0, 165 - (Date.now() - at))); }, onPeers(h, bad) { hs.push(h); all.on('child_added', take, bad); all.on('child_changed', take); all.on('child_removed', s => { P.delete(s.key); fire(); }); fire(); }, onConnection: h => FB.db.ref('.info/connected').on('value', s => h(!!s.val())) };
 }
-window.claude = { use: async n => { if (!await FB.ready) return null; return n === 'db' ? FB.d ||= fbDb() : n === 'room' ? FB.r ||= fbRoom() : n === 'user' ? { can: async () => true } : null; } };
+function fbDuo() { // 2人で潜る洞窟。worlds/{合言葉}/duo/{その回だけの番号} に、2人の様子を置く。変わった項目だけを送り、終わったら消える
+  const root = c => FB.db.ref(`${FB.W}/duo/${c}`);
+  return {
+    probe: async () => { try { await root('probe0probe0').get(); return true; } catch (e) { return false; } }, // ルールがまだ貼られていなければ false
+    join(code, hear, bad) {
+      const id = `${FB.uid}_${Math.random().toString(36).slice(2, 7)}`, all = root(code), me = all.child(id), P = new Map(), raw = new Map(), con = FB.db.ref('.info/connected'); let want = {}, sent = {}, up = false, timer = 0, at = 0, off = false, kick = 0;
+      const push = () => { timer = 0; if (!up || off) return; const d = {}; let n = 0; for (const k in want) { const v = want[k] == null ? null : JSON.stringify(want[k]); if ((sent[k] ?? null) !== v) { d[k] = sent[k] = v; n++; } } if (!n) return; at = Date.now(); me.update(d).catch(e => { if (/permission/i.test(`${e?.code} ${e?.message}`)) bad?.(e); }); };
+      const fire = () => { if (!kick) kick = setTimeout(() => { kick = 0; if (!off) hear(); }, 0); };
+      const take = s => { if (s.key === id) return; const v = s.val(); if (!v || typeof v !== 'object') return; const o = raw.get(s.key) || {}, p = P.get(s.key) || {}; for (const k in o) if (!(k in v)) { delete o[k]; delete p[k]; } for (const k in v) if (o[k] !== v[k]) { o[k] = v[k]; try { p[k] = JSON.parse(v[k]); } catch (e) { delete p[k]; } } p.at = Date.now(); raw.set(s.key, o); P.set(s.key, p); fire(); };
+      const gone = s => { P.delete(s.key); raw.delete(s.key); fire(); }, link = async s => { up = false; if (!s.val() || off) return; try { await me.onDisconnect().remove(); } catch (e) { return bad?.(e); } sent = {}; up = true; push(); };
+      all.on('child_added', take, e => { if (!off) bad?.(e); }); all.on('child_changed', take); all.on('child_removed', gone); con.on('value', link);
+      const hide = () => { me.remove().catch(() => {}); sent = {}; }, show = e => { if (e.persisted) push(); }; addEventListener('pagehide', hide); addEventListener('pageshow', show);
+      return { id, peers: () => P, mine: () => want, send(m) { Object.assign(want, m); if (!timer) timer = setTimeout(push, Math.max(0, 60 - (Date.now() - at))); }, leave() { if (off) return; off = true; clearTimeout(timer); all.off(); con.off('value', link); removeEventListener('pagehide', hide); removeEventListener('pageshow', show); me.onDisconnect().cancel().catch(() => {}); me.remove().catch(() => {}); } };
+    }
+  };
+}
+window.claude = { use: async n => { if (!await FB.ready) return null; return n === 'db' ? FB.d ||= fbDb() : n === 'room' ? FB.r ||= fbRoom() : n === 'duo' ? FB.o ||= fbDuo() : n === 'user' ? { can: async () => true } : null; } };
