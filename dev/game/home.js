@@ -174,12 +174,24 @@ function hillMove(p, ox, oz) {
   const nx = p.x, nz = p.z; p.x = ox; p.z = oz; let g = groundAt(nx, nz, p.y); if (g !== null) { p.x = nx; p.z = nz; } else if (groundAt(nx, oz, p.y) !== null) p.x = nx; else if (groundAt(ox, nz, p.y) !== null) p.z = nz;
   if (HM.deep != null) return; const a = (p.x - HC[0]) / 27, b = (p.z - HC[1]) / 23.4, e = Math.hypot(a, b); if (e > 1) { p.x = HC[0] + a / e * 27; p.z = HC[1] + b / e * 23.4; }
 }
-const clipP = new T.Plane(new T.Vector3(0, -1, 0), 0), TILT = Math.hypot(1, .77), tiltP = new T.Plane(new T.Vector3(0, -1 / TILT, .77 / TILT), 0); R.localClippingEnabled = true;
-const southP = new T.Plane(new T.Vector3(0, 0, -1), 0);
-function inHouse([v, lx, lz], was) { // 家の中か。16方向を見て、ほとんどが壁なら中。屋根があれば少しゆるめ、出入りでちらつかないよう差をつける
+const clipP = new T.Plane(new T.Vector3(0, -1, 0), 0); R.localClippingEnabled = true;
+function inHouse([v, lx, lz], was) { // 家の中か。16方向を見て、ほとんどが壁なら中。屋根があれば少しゆるめ、出入りでちらつかないよう差をつける（外の軒下は8〜9方向が壁になるので、そこまではゆるめない）
   const p = me.position, k0 = Math.round(p.y / HB), X = (p.x - lx) / HB, Z = (p.z - lz) / HB, on = (x, y, z) => solidAt(v, Math.floor(x), y, Math.floor(z)); if (p.y < -.3) return true; let n = 0, roof = false; for (let k = k0 + 3; k < HH && !roof; k++) roof = on(X, k, Z);
-  for (let i = 0; i < 16; i++) { const c = Math.cos(i * .3927), s = Math.sin(i * .3927); for (let r = .5; r < 23; r += .5) { const x = X + c * r, z = Z + s * r; if (x < 0 || z < 0 || x >= HN || z >= HN) break; if (on(x, k0 + 1, z) || on(x, k0 + 2, z)) { n++; break; } } } return n >= (roof ? 10 : 12) - (was ? 3 : 0);
+  for (let i = 0; i < 16; i++) { const c = Math.cos(i * .3927), s = Math.sin(i * .3927); for (let r = .5; r < 23; r += .5) { const x = X + c * r, z = Z + s * r; if (x < 0 || z < 0 || x >= HN || z >= HN) break; if (on(x, k0 + 1, z) || on(x, k0 + 2, z)) { n++; break; } } } return n >= (roof ? 11 : 12) - (was ? 1 : 0);
 }
+// 外にいて家のかげに入ったときは、家を透かさず、自分の影の形だけを家の上に出す
+const ghostM = new T.MeshBasicMaterial({ color: 0x4b3a5e, fog: false, depthFunc: T.GreaterDepth, depthWrite: false });
+function ghost(on) {
+  if (!me || !!me.ghost === on) return; if (!me.ghosts) { if (!on) return; me.ghosts = []; const l = []; me.traverse(o => { if (o.isMesh && !o.material.transparent) l.push(o); }); for (const o of l) { const g = new T.Mesh(o.geometry, ghostM); o.renderOrder = 2; g.renderOrder = 1; o.add(g); me.ghosts.push(g); } } // 家、影の形、自分の順に描く
+  if (on) ghostM.color.setHex(SKY(HOUR()).night ? 0xcfb088 : 0x4b3a5e); /* 夜は、灯に照らされたような明るい影 */ me.ghost = on; for (const g of me.ghosts) g.visible = on;
+}
+function behind() { // カメラと自分のあいだに、ブロックがあるか
+  const p = me.position, d = cam.position.clone().sub(p), n = d.length(); d.divideScalar(n); for (const [w, h] of [[-.24, .9], [.24, .9], [0, .25]]) for (let r = .2; r < n; r += .2) { const y = p.y + h + d.y * r; if (y > HH * HB) break; const x = p.x + w + d.x * r, z = p.z + d.z * r, L = lotUnder(x, z); if (L && solidAt(L[0], Math.floor((x - L[1]) / HB), Math.floor(y / HB), Math.floor((z - L[2]) / HB))) return true; } return false;
+}
+function hillCam(k) { // 画面を近づけても、カメラが高い家の中へ入らないところまで引く
+  if (HM.on && !HM.dark) for (; k < 1.2; k += .05) { const L = lotUnder(camT.x, camT.z + 6.6 * k); if (!L || L[0] === HM.inside || camT.y + 6.6 * k > topOf(L[0]) + .4) break; } return k;
+}
+const topOf = v => { if (v.hi === undefined) { v.hi = 0; for (let i = GND - 1; i >= 0; i--) if (v.a[i]) { v.hi = ((i >> 8) + 1) * HB; break; } } return v.hi; };
 const UNDER = .6, isUnder = () => HM.on && (BM.on && BM.view === 'top' ? BM.cut <= 0 : HM.deep != null && me.position.y < -UNDER);
 function deepStep() { // 地下にいるあいだは、その家の地下だけを見せる
   const p = me.position; if (!HM.on) HM.deep = null; else if (p.y > -.15) HM.deep = null; else if (HM.deep == null && p.y < -.2) { const L = lotUnder(p.x, p.z); if (L) HM.deep = L[3]; }
@@ -191,9 +203,8 @@ function hillStep(dt) { // 高さと、屋根の下に入ったときの透か�
   const L = lotUnder(p.x, p.z), v = L && (HM.dark || inHouse(L, HM.inIdx === L[3])) ? L[0] : null; HM.inIdx = v ? L[3] : null;
   // 中にいる家は、目の高さより上の段を外して断面を見せる。地下はこれまでどおり水平に透かす
   const top = v && !HM.dark ? Math.max(1, Math.round(p.y / HB) + 2) : undefined; for (const [i, q] of [...HM.view]) if (q.h) { const want = q === v ? top : undefined; if (q.top !== want) drawHome({ ...q.h, a: q.a }, i, want); }
-  HM.inside = v ? HM.view.get(L[3]) : null; clipP.constant = p.y + 1.15; tiltP.constant = (p.y - .25 - .77 * p.z) / TILT; southP.constant = p.z + .35;
-  // 手前で視線をさえぎる家は、主人公より手前の、線より上だけを透かす（奥や横の壁は消さない）
-  for (const [i, q] of HM.view) { if (!q.h) continue; const [lx, lz] = lotAt(i), c = q === HM.inside ? HM.dark ? 'flat' : '' : lz + 8 > p.z && lz - p.z < 9 && Math.abs(lx + 4 - p.x) < 4.6 ? 'tilt' : ''; if ((q.clip || '') !== c) { q.clip = c; for (const m of q.mats) { m.clippingPlanes = c === 'flat' ? [clipP] : c ? [tiltP, southP] : null; m.clipIntersection = c === 'tilt'; m.needsUpdate = true; } } } for (const s of HM.signs || []) s.visible = !v && !BM.on;
+  HM.inside = v ? HM.view.get(L[3]) : null; clipP.constant = p.y + 1.15; 
+  for (const q of HM.view.values()) { if (!q.h) continue; const c = q === HM.inside && HM.dark; if (!!q.clip !== c) { q.clip = c; for (const m of q.mats) { m.clippingPlanes = c ? [clipP] : null; m.needsUpdate = true; } } } ghost(!v && !BM.on && behind()); for (const s of HM.signs || []) s.visible = !v && !BM.on;
 }
 function nearProp() { const p = me.position, L = lotUnder(p.x, p.z); if (!L) return null; for (const q of L[0].h.p) if (q[0] === 'stall' && Math.abs(q[2] * HB - p.y) < 1.2 && Math.hypot(L[1] + (q[1] + .5) * HB - p.x, L[2] + (q[3] + .5) * HB - p.z) < 1.35) return { t: 'stall', q, h: L[0].h }; let b = null, bd = 1.05; for (const q of L[0].h.p) if ((q.length > 5 || q[0] === 'case') && Math.abs(q[2] * HB - p.y) < 1.2) { const d = Math.hypot(L[1] + (q[1] + .5) * HB - p.x, L[2] + (q[3] + .5) * HB - p.z); if (d < bd) { bd = d; b = { t: q[0] === 'case' ? 'case' : 'orn', q, h: L[0].h }; } } return b; }
 const ornText = ([k, , , , , e, t], h) => { const w = t ? `${day(t)}、${h.by}が` : `${h.by}が`; return k === 'light' ? `「${light(e).n}」　${light(e).st}（${w}灯した）` : k === 'gem' ? `「${e}」（${w}${treAt(TRE.indexOf(e))}から持ち帰った宝）` : k === 'fig' ? `${MOBS[e].n}の置物（${w}飾った）` : `${ITEMS[e].n}（${w}置いた）`; };
