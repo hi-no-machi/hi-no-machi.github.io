@@ -39,7 +39,7 @@ function bubbleStep(o, x, y, z, dt) { if (!o.bub) return; o.bub.position.set(x, 
 // ----- 自分の様子を送る -----
 function tell(force) {
   if (!NET.room || !D.ava) return; const p = me ? me.position : { x: 0, z: 0 }, now = Date.now(); if (!force && now - NET.sent < 100) return;
-  const { name, ...v } = D.ava, a = { ...v, lit: D.lit }, msg = { n: name, a, s: S ? S.depth : 0, p: [+p.x.toFixed(2), +p.z.toFixed(2), +(me?.ang || 0).toFixed(2), +(p.y || 0).toFixed(2), HM.on && HM.deep != null ? HM.deep + 1 : 0], h: HM.on ? HM.page + 1 : 0, e: NET.stamp, w: NET.news, q: errands(), i: D.pid, g: DU.net, l: nightMsg() }, key = JSON.stringify(msg); if (key === NET.last) return;
+  const { name, ...v } = D.ava, a = { ...v, lit: D.lit }, msg = { n: name, a, s: S ? S.depth : 0, p: [+p.x.toFixed(2), +p.z.toFixed(2), +(me?.ang || 0).toFixed(2), +(p.y || 0).toFixed(2), HM.on && HM.deep != null ? HM.deep + 1 : 0], h: HM.on ? HM.page + 1 : 0, e: NET.stamp, w: NET.news, q: errands(), i: D.pid, g: DU.net, l: nightMsg(), c: ptWaiting() }, key = JSON.stringify(msg); if (key === NET.last) return;
   NET.last = key; NET.sent = now; NET.room.presence(msg).catch(() => {});
 }
 function stamp(i) { NET.stamp = { i, t: Date.now() }; if (me) talk(me, i); beep(560, .08); beep(760, .1, 'triangle', .08, 760, .08); tell(true); }
@@ -54,6 +54,7 @@ function hear(list) {
     if (!o) { o = { name, s, x: 0, z: 0, e: r.e?.t, w: r.w?.t }; NET.others.set(q.peer, o); if (!fresh && !S) say(`${name}が街に来た`, 'good'); }
     if (o.look !== look) { dropBody(o); o.look = look; o.name = name; o.ava = ava; }
     const h = pickN(r.h, 500, 0); if (o.h !== h) { o.h = h; o.jump = true; } o.tx = num(at[0], -40, 40); o.tz = num(at[1], -40, 110); o.ty = num(at[3], -6, 9); o.d = pickN(at[4], 13, 0); o.ta = num(at[2], -7, 7); o.seenAt = q.updatedAt; o.pid = idOk(r.i) ? r.i : null; o.du = cleanDuel(r.g); nightHear(o, r.l);
+    { const c = Array.isArray(r.c) && ptCodeOk(r.c[0]) && typeof r.c[1] === 'string' ? r.c : null; if (c?.[0] !== o.co?.[0]) { o.co = c; if (c && PT.ok !== false && !S) say(`${name}が、一緒に洞窟へ潜る相棒を待っている`, 'good'); if (!S && $('dive')) V.cave(); } }
     if (o.s !== s) { if (!S) { if (!o.s && s) say(`${name}が洞窟へ潜った`); } if (!s) o.jump = true; o.s = s; }
     if (r.e && Number.isFinite(r.e.t) && r.e.t !== o.e) { o.e = r.e.t; const i = pickN(r.e.i, STAMPS.length, -1); if (i >= 0) { o.say = i; if (!S && !o.s) beep(620, .08, 'sine', .05); } }
     if (r.w && Number.isFinite(r.w.t) && r.w.t !== o.w) { o.w = r.w.t; const x = Core.TREASURES.includes(r.w.x) ? r.w.x : '宝'; const m = { win: `${name}が「${x}」を持ち帰った！`, back: `${name}が洞窟から戻った`, lose: `${name}が洞窟で倒れて、運ばれてきた`, rel: `${name}が、めずらしい落とし物「${Object.values(RL).find(q => q.n === r.w.x)?.n || '？'}」を見つけた！` }[String(r.w.k)]; if (m) say(m, r.w.k === 'win' || r.w.k === 'rel' ? 'good' : ''); }
