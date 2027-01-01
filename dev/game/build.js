@@ -47,7 +47,8 @@ function palette() {
   const q = [...$('bpal').querySelectorAll('button')]; (function next() { if (job !== BM.job || !BM.on) return; for (let i = 0; i < 2 && q.length; i++) { const b = q.shift(); thumb(b.dataset.bv, b.firstChild); } if (q.length) requestAnimationFrame(next); })();
 }
 function counts() { if (BM.mode === 'ink') return; const l = items(); for (const b of $('bpal').querySelectorAll('[data-bv]')) { const i = l.find(x => x.v === b.dataset.bv); if (!i) { palette(); return; } const s = i.f ? Math.floor(stock(i.f, i.own) / (i.m || 1)) : i.left; b.lastChild.textContent = s === undefined ? '∞' : s; b.classList.toggle('none', s === 0); b.classList.toggle('on', i.v === BM.sel); } if (BM.tab === 'deco' && l.length !== $('bpal').querySelectorAll('[data-bv]').length) palette(); }
-function tools() { for (const b of $('bmode').children) b.hidden = b.dataset.bm === 'ink' && BM.co != null, b.classList.toggle('on', b.dataset.bm === 'box' ? !!BM.box : b.dataset.bm === BM.mode); $('bcut').textContent = BM.cut >= HH ? '全部' : BM.cut > 0 ? `${BM.cut}段まで` : BM.cut ? `地下${-BM.cut}段` : '地面'; $('bcel').hidden = BM.co != null || !!D.home.cel || rankN() < 4; $('bundo').disabled = !BM.undo.length; $('brot').textContent = `向き ${['↑', '→', '↓', '←'][BM.rot]}`; }
+function tools() { for (const b of $('bmode').children) b.hidden = b.dataset.bm === 'ink' && BM.co != null, b.classList.toggle('on', b.dataset.bm === 'box' ? !!BM.box : b.dataset.bm === BM.mode); $('bcut').textContent = BM.cut >= HH ? '全部' : BM.cut > 0 ? `${BM.cut}段まで` : BM.cut ? `地下${-BM.cut}段` : '地面'; $('bcel').hidden = BM.co != null || !!D.home.cel || rankN() < 4; $('bundo').disabled = !BM.undo.length; rotSay(); }
+const rotSay = () => { const n = (BM.rot + Math.round(BM.yaw / (Math.PI / 2)) % 4 + 4) % 4; if (BM.rn !== n || !$('brot').textContent) { BM.rn = n; $('brot').textContent = `向き ${['↑', '→', '↓', '←'][n]}`; } }; // 矢印は、今の画面の向きに合わせる
 const hint = (t, bad) => { const h = $('bhint'); h.textContent = t; h.hidden = !t; h.className = bad ? 'bad' : ''; clearTimeout(BM.ht); if (bad) BM.ht = setTimeout(() => { h.hidden = true; }, 2600); };
 
 function openBuild(co) { // co：みんなの現場の番号。なければ自分の家
@@ -58,19 +59,39 @@ const coarse = () => matchMedia('(pointer:coarse)').matches;
 function redrawLot() { BM.stale = false; const top = Math.min(BM.cut, BM.grow || HH, walkB() ? BM.vt ?? HH : HH), hn = homeName($('bname').value), p = BM.p.filter(q => !BM.fresh.has(q)); drawHome({ ...(BM.co != null ? coHome(BM.co) : myHome()), a: BM.a, p, pk: `${JSON.stringify(p)}|${hn}|${top}`, v: `e${BM.n = (BM.n || 0) + 1}`, hn }, BM.i, top >= HH ? undefined : top); }
 function keepHome() { if (BM.co != null) { BM.dirty = false; return coFlush(); } if (!BM.dirty) return; BM.dirty = false; Object.assign(D.home, { b: pack16(BM.a), u: packU(BM.a, D.pid), p: BM.p, hn: homeName($('bname').value) || `${(D.ava?.name || AVA0.name).slice(0, 7)}の家`, v: Date.now() }); save(); sendHome(); }
 function closeBuild() {
-  BM.dirty = BM.dirty || homeName($('bname').value) !== (BM.co != null ? CO.s[BM.co].name : D.home.hn); const ch = BM.dirty; keepHome(); BM.on = false; BM.job++; digStop(); fxClear(); FX.hand = ''; BM.fresh.clear(); BM.grow = 0; if (BM.bl) { TS.remove(BM.bl); BM.bl = null; } BM.tent = false; if (BM.film) { TS.remove(BM.film.g); BM.film = null; $('build').classList.remove('film'); } $('hud').append($('stick')); $('build').hidden = true; $('hud').hidden = false; TS.remove(BM.mark); me.visible = me.tag.visible = true; const [x, z] = BM.lot; me.position.set(x + 4, 0, z + 9.2); me.ang = Math.PI; HM.view.get(BM.i).key = ''; const co = BM.co; BM.co = null; buildTown(); townHud(); if (co != null) { say(`${CO.s[co].name}での作業を終えた`); SFX.get(); } else if (ch) { lifeHome(); autoTrials(); say(SH.write === false && JSON.stringify(D.home).length >= 2000 ? '家を保存した。大きいので、今はこの端末でだけ見えます' : '家を保存した', 'good'); SFX.get(); }
+  BM.dirty = BM.dirty || homeName($('bname').value) !== (BM.co != null ? CO.s[BM.co].name : D.home.hn); const ch = BM.dirty; keepHome(); BM.on = false; BM.job++; digStop(); fxClear(); FX.hand = ''; ghostDrop(); BM.fresh.clear(); BM.grow = 0; if (BM.bl) { TS.remove(BM.bl); BM.bl = null; } BM.tent = false; if (BM.film) { TS.remove(BM.film.g); BM.film = null; $('build').classList.remove('film'); } $('hud').append($('stick')); $('build').hidden = true; $('hud').hidden = false; TS.remove(BM.mark); me.visible = me.tag.visible = true; const [x, z] = BM.lot; me.position.set(x + 4, 0, z + 9.2); me.ang = Math.PI; HM.view.get(BM.i).key = ''; const co = BM.co; BM.co = null; buildTown(); townHud(); if (co != null) { say(`${CO.s[co].name}での作業を終えた`); SFX.get(); } else if (ch) { lifeHome(); autoTrials(); say(SH.write === false && JSON.stringify(D.home).length >= 2000 ? '家を保存した。大きいので、今はこの端末でだけ見えます' : '家を保存した', 'good'); SFX.get(); }
 }
 
 // ----- 置く・けす -----
-function hit(cx, cy) { // 画面の点から、当たったマスと面を求める
-  ray.setFromCamera(new T.Vector2(cx / innerWidth * 2 - 1, 1 - cy / innerHeight * 2), cam); const o = ray.ray.origin, d = ray.ray.direction, P = [(o.x - BM.lot[0]) / HB, (o.y - .03) / HB, (o.z - BM.lot[1]) / HB], V = [d.x, d.y, d.z]; const c = P.map(Math.floor), st = V.map(v => v > 0 ? 1 : -1), dt = V.map(v => Math.abs(1 / (v || 1e-9))), tm = V.map((v, i) => (v > 0 ? c[i] + 1 - P[i] : P[i] - c[i]) * dt[i]); let last = null; const pm = new Map(BM.p.map((p, i) => [cellI(p[1], p[2], p[3]), i]));
-  const lim = walkB() ? BM.vis ?? HH : BM.cut, deep = isUnder(); let skip = deep && walkB() && lim < HH; // 上を切って見せているときは、切り口の土を素通りする
+const PBOX = new Map(); function propBox(k, e) { // 家具の、見えている形。[小さい角, 大きい角, 丸いか] の集まり（置いたマスの床の中央から）
+  const K = `${k}|${k === 'case' ? '' : e ?? ''}`; if (PBOX.has(K)) return PBOX.get(K); const g = propMesh([k, 0, 0, 0, 0, k === 'case' ? [] : e], ''), l = [], E = .02; g.updateMatrixWorld(true);
+  g.traverse(o => { if (!o.isMesh) return; const b = new T.Box3().setFromObject(o); if (!b.isEmpty() && !(k === 'chim' && b.min.y > 1)) l.push([[b.min.x - E, b.min.y - E, b.min.z - E], [b.max.x + E, b.max.y + E, b.max.z + E], o.geometry === G.ball]); }); wipe(g); PBOX.set(K, l); return l; // えんとつの煙は数えない
+}
+const spin = ([x, y, z], r) => { for (let i = 0; i < r; i++) [x, z] = [-z, x]; return [x, y, z]; }; // 置いた向きに回す
+function propHit(P, V, lim) { // 線が最初に当たる家具。P はマスの単位
+  let m = null; BM.p.forEach((p, i) => {
+    if (p[2] >= lim) return; const r = (4 - p[4]) % 4, o = spin([(P[0] - p[1] - .5) * HB, (P[1] - p[2]) * HB, (P[2] - p[3] - .5) * HB], r), d = spin(V, r);
+    for (const [a, b, ball] of propBox(p[0], p[5])) { let t0 = 0, t1 = 1e9, k = -1; for (let q = 0; q < 3; q++) { if (Math.abs(d[q]) < 1e-9) { if (o[q] < a[q] || o[q] > b[q]) t1 = -1; continue; } const u = (a[q] - o[q]) / d[q], w = (b[q] - o[q]) / d[q]; if (Math.min(u, w) > t0) { t0 = Math.min(u, w); k = q; } t1 = Math.min(t1, Math.max(u, w)); } if (k < 0 || t0 > t1) continue; if (ball) { const R = a.map((v, q) => (b[q] - v) / 2), u = a.map((v, q) => (o[q] - v) / R[q] - 1), w = d.map((v, q) => v / R[q]), dot = (x, y) => x[0] * y[0] + x[1] * y[1] + x[2] * y[2], A = dot(w, w), B = dot(u, w), D = B * B - A * (dot(u, u) - 1); if (D < 0) continue; t0 = (-B - Math.sqrt(D)) / A; if (t0 < 0) continue; } if (m && t0 / HB >= m.t || P[1] + V[1] * t0 / HB >= lim) continue; const f = [0, 0, 0]; f[k] = d[k] > 0 ? -1 : 1; m = { t: t0 / HB, i, f: spin(f, p[4]) }; }
+  }); return m;
+}
+function besideProp(p, c, f) { // 家具を押したときに置くマス。見えている形のすぐ外
+  const l = propBox(p[0], p[5]), E = .1, inP = c => c[0] === p[1] && c[1] === p[2] && c[2] === p[3] || l.some(([a, b]) => { const u = spin(a, p[4]), w = spin(b, p[4]), o = [(c[0] - p[1] - .5) * HB, (c[1] - p[2]) * HB, (c[2] - p[3] - .5) * HB]; return o.every((v, i) => Math.min(u[i], w[i]) < v + HB - E && Math.max(u[i], w[i]) > v + E); });
+  for (let i = 0; i < 5 && inP(c); i++) c = c.map((v, q) => v + f[q]); return c;
+}
+function hit(cx, cy) { // 画面の点から、見えている物のマス（c）と面（f）と、置くときのマス（to）を求める
+  const q = $('view').getBoundingClientRect(); ray.setFromCamera(new T.Vector2((cx - q.left) / q.width * 2 - 1, 1 - (cy - q.top) / q.height * 2), cam); const o = ray.ray.origin, d = ray.ray.direction, P = [(o.x - BM.lot[0]) / HB, (o.y - .03) / HB, (o.z - BM.lot[1]) / HB], V = [d.x, d.y, d.z]; const c = P.map(Math.floor), st = V.map(v => v > 0 ? 1 : -1), dt = V.map(v => Math.abs(1 / (v || 1e-9))), tm = V.map((v, i) => (v > 0 ? c[i] + 1 - P[i] : P[i] - c[i]) * dt[i]); let last = null, t = 0;
+  const lim = walkB() ? BM.vis ?? HH : BM.cut, deep = isUnder(), pr = propHit(P, V, lim); let skip = deep && walkB() && lim < HH; // 上を切って見せているときは、切り口の土を素通りする
+  const block = f => ({ c: [...c], f, prop: -1, to: c.map((v, i) => v + f[i]) });
   for (let n = 0; n < 500; n++) {
-    if (c[1] < -UD || c[1] < 0 && !deep && !inLot(...c)) return null;
-    if (inLot(...c) && c[1] < lim) { const i = cellI(...c), on = BM.a[i] || pm.has(i); if (skip) { if (!on) skip = false; } else if (on) return { c: [...c], f: last || [0, 1, 0], prop: BM.a[i] ? -1 : pm.get(i) }; }
-    const k = tm[0] < tm[1] ? (tm[0] < tm[2] ? 0 : 2) : tm[1] < tm[2] ? 1 : 2; 
-    c[k] += st[k]; tm[k] += dt[k]; last = [0, 0, 0]; last[k] = -st[k];
-  } return null;
+    const k = tm[0] < tm[1] ? (tm[0] < tm[2] ? 0 : 2) : tm[1] < tm[2] ? 1 : 2, v = inLot(...c) && c[1] < lim ? BM.a[cellI(...c)] : 0;
+    if (pr && pr.t < t) break; if (c[1] < -UD || c[1] < 0 && !deep && !inLot(...c)) break;
+    if (skip) { if (inLot(...c) && c[1] < lim && !v) skip = false; } else if (v && BDEF[v].k !== 'slope') { if (pr && pr.t <= t) break; return block(last || [0, 1, 0]); } else if (v) { // ななめの屋根は、見えている斜面で決める。四角い箱の、何もない半分は素通りする
+      const B = BDEF[v], dn = spin([0, 0, 1], B.r), h = t => { const x = P.map((p, i) => p + V[i] * t - c[i]); return [x[1], x[1] - (1 - (dn[0] ? (dn[0] > 0 ? x[0] : 1 - x[0]) : dn[2] > 0 ? x[2] : 1 - x[2]))]; }, a = h(t)[1], b = h(tm[k])[1];
+      if (a <= 1e-6 && last) { if (pr && pr.t <= t) break; return block(last); } if (b < 0) { const s = t + (tm[k] - t) * a / (a - b); if (pr && pr.t <= s) break; const up = [0, 1, 0], free = f => { const q = c.map((v, i) => v + f[i]); return inLot(...q) && !BM.a[cellI(...q)]; }; let f = h(s)[0] > .5 ? up : dn; if (!free(f)) { const g = f === up ? dn : up; if (free(g)) f = g; } return block(f); }
+    }
+    t = tm[k]; c[k] += st[k]; tm[k] += dt[k]; last = [0, 0, 0]; last[k] = -st[k];
+  }
+  if (!pr) return null; const p = BM.p[pr.i], at = P.map((v, i) => Math.floor(v + V[i] * pr.t - pr.f[i] * .02)); return { c: [p[1], p[2], p[3]], f: pr.f, prop: pr.i, to: besideProp(p, at, pr.f) };
 }
 const snapU = () => { BM.undo.push({ a: BM.a.slice(), p: BM.p.slice(), bl: { ...D.bl }, res: { ...D.res }, store: D.store.slice() }); if (BM.undo.length > 40) BM.undo.shift(); };
 function putAt(c) { // 1マスに置く。戻り値はうまくいったか
@@ -80,21 +101,33 @@ function putAt(c) { // 1マスに置く。戻り値はうまくいったか
   if (k === 'gem' && usedOf('gem', v) >= D.tre.filter(x => x === v).length) return 'gone'; if (k === 'dish') { const j = D.store.indexOf(v); if (j < 0) return 'gone'; D.store.splice(j, 1); } BM.p.push([k, ...c, BM.rot, v, k === 'light' ? D.lights[v].t : Date.now()]); return '';
 }
 function delAt(c) { const i = cellI(...c); if (!inLot(...c) || c[1] < 0 && !lotOk(c)) return false; if (BM.a[i]) { refund(BDEF[BM.a[i]].fam, BDEF[BM.a[i]].own); BM.a[i] = 0; return true; } const j = BM.p.findIndex(p => p[1] === c[0] && p[2] === c[1] && p[3] === c[2]); if (j < 0) return false; const [p] = BM.p.splice(j, 1); if (PROP[p[0]]) for (let n = 0; n < PCOST; n++) refund(PROP[p[0]][1]); if (p[0] === 'dish') D.store.push(p[5]); return true; }
-const WHY = { small: 'そこは、まだ建てられません。工務店で住まいを育てると広がります', dig: '地面は、まだ掘れません。「地下室つきの家」になると掘れます', me: '自分のいる場所には置けません', far: '少し遠いです。もう少し近づきましょう', out: 'そこは土地の外です', many: '家具と飾りは90個までです', gone: 'もう持っていません', wood: '木材が足りません。北の森のまき場、頼みごと、洞窟で手に入ります', stone: '石材が足りません。街の外れの石切り場、頼みごと、洞窟で手に入ります', soil: '土が足りません。街の外れの土取り場で掘れます', water: '水が足りません。池のほとりの水くみ場でくめます', crystal: '水晶が足りません。洞窟の深い階で見つかります', wheat: '小麦が足りません。畑で育てられます', shroom: '光るキノコが足りません。畑で育てられます' };
-function tapBuild(cx, cy, erase) {
-  const h = hit(cx, cy); if (!h) return; if (BM.mode === 'ink' && !erase) return inkAt(h); const del = erase || BM.mode === 'del'; if (del && !BM.box) { digAt(cx, cy, true); return; } const c = del ? h.c : h.c.map((v, i) => v + h.f[i]); if (del && h.ground) return; if (!inLot(...c) || c[1] >= HH) return hint(WHY.out, 1);
+const WHY = { busy: 'そこには、もう物があります', small: 'そこは、まだ建てられません。工務店で住まいを育てると広がります', dig: '地面は、まだ掘れません。「地下室つきの家」になると掘れます', me: '自分のいる場所には置けません', far: '少し遠いです。もう少し近づきましょう', out: 'そこは土地の外です', many: '家具と飾りは90個までです', gone: 'もう持っていません', wood: '木材が足りません。北の森のまき場、頼みごと、洞窟で手に入ります', stone: '石材が足りません。街の外れの石切り場、頼みごと、洞窟で手に入ります', soil: '土が足りません。街の外れの土取り場で掘れます', water: '水が足りません。池のほとりの水くみ場でくめます', crystal: '水晶が足りません。洞窟の深い階で見つかります', wheat: '小麦が足りません。畑で育てられます', shroom: '光るキノコが足りません。畑で育てられます' };
+function tapBuild(cx, cy, erase, h = hit(cx, cy)) { // h：押しはじめに選んで、目じるしを出したマス。見せた所に、そのまま置く
+  if (!h) { if (BM.mode === 'put') hint(WHY.out, 1); return; } if (BM.mode === 'ink' && !erase) return inkAt(h); const del = erase || BM.mode === 'del'; if (del && !BM.box) { digAt(cx, cy, true, h); return; } const c = del ? h.c : h.to; if (del && h.ground) return; if (!inLot(...c) || c[1] >= HH) return hint(WHY.out, 1);
   if (BM.box && BM.sel[1] !== ':' || BM.box && del) {
     if (!BM.box.a) { BM.box.a = c; mark(c, c); hint('もう1か所を押すと、その間を全部' + (del ? 'けします' : '埋めます')); beep(420, .06); return; }
     const A = BM.box.a, lo = c.map((v, i) => Math.min(v, A[i])), hi = c.map((v, i) => Math.max(v, A[i])); BM.box.a = null; BM.mark.visible = false; snapU(); let n = 0, why = ''; for (let y = lo[1]; y <= hi[1] && !why; y++) for (let z = lo[2]; z <= hi[2] && !why; z++) for (let x = lo[0]; x <= hi[0]; x++) { if (del) { if (delAt([x, y, z])) n++; } else { const w = putAt([x, y, z]); if (!w) n++; else if (w !== 'busy') { why = w; break; } } }
     if (!n) BM.undo.pop(); done(n, why, del); return;
   }
-  if (farFrom(c)) return hint(WHY.far, 1); if (!walkB()) hopTo(c); faceTo(c); holdSel(); swing(.24); snapU(); const w = putAt(c); if (w) { BM.undo.pop(); if (WHY[w]) hint(WHY[w], 1); beep(160, .09); return; }
-  const id = BM.a[cellI(...c)]; mark(c, c); setTimeout(() => { if (!BM.dig && !BM.box?.a) BM.mark.visible = false; }, 160);
+  if (farFrom(c)) return hint(WHY.far, 1); if (!walkB()) hopTo(c); faceTo(c); holdSel(); swing(.24); snapU(); const w = putAt(c); if (w) { BM.undo.pop(); BM.mark.visible = false; ghostOff(); if (WHY[w]) hint(WHY[w], 1); beep(160, .09); return; }
+  const id = BM.a[cellI(...c)]; ghostOff(); mark(c, c); setTimeout(() => { if (!BM.dig && !BM.box?.a) BM.mark.visible = false; }, 160);
   if (id) { BM.dirty = true; BM.busy = (BM.busy || 0) + 1; throwBlock(c, id, () => { BM.busy--; crunch(kindOf(BDEF[id])); dust(c); redrawLot(); }); } else { const p = BM.p.at(-1), kd = propKind(p); BM.fresh.add(p); beep(300, .1, 'sine', .05, 620); popProp(p, () => { BM.fresh.delete(p); crunch(kd); dust(c, kd === 'deco' ? 0xffe08a : 0xf3e7cf, 9); if (kd === 'deco') tune([784, 1047]); redrawLot(); }); }
   done(1, '', false, true);
 }
 function done(n, why, del, quiet) { if (n) { BM.dirty = true; if (del || !quiet) redrawLot(); $('bstart').hidden = true; if (BM.co != null) coSoon(); if (!quiet) { swing(); crunch(del ? 'stone' : 'wood', true); } if (walkB()) freeStand(); } if (why) hint(WHY[why], 1); else hint(''); counts(); tools(); save(); clearTimeout(BM.auto); BM.auto = setTimeout(() => { if (BM.on) keepHome(); }, 20000); }
-function mark(a, b) { const m = BM.mark; m.visible = true; m.position.set(...[0, 1, 2].map(i => ((a[i] + b[i] + 1) / 2) * HB + (i === 1 ? .03 : BM.lot[i ? 1 : 0]))); m.scale.set(...[0, 1, 2].map(i => (Math.abs(a[i] - b[i]) + 1) * HB + .02)); }
+function ghostOff() { if (BM.gh) BM.gh.visible = false; }
+function ghostAt(c) { // これから置く物を、うすく見せる。向きもわかる
+  const s = BM.sel, prop = s[1] === ':', slope = ROOF.some(r => r[0] === s[0]) && !prop, K = `${s}|${prop || slope ? BM.rot : 0}`; if (!BM.gh || BM.gh.K !== K) {
+    ghostDrop(); const g = BM.gh = grp(); g.K = K; if (prop) { const [t, k, ...e] = s.split(':'), m = propMesh([k, 0, 0, 0, 0, k === 'case' ? [] : t === 'P' ? undefined : e.join(':')], ''); m.position.y = -HB / 2; m.rotation.y = -BM.rot * Math.PI / 2; g.add(m); } else g.add(unitBlock(BID.get(slope ? String.fromCharCode(s.charCodeAt(0) + BM.rot) + s.slice(1) : s)));
+    g.traverse(o => { if (o.isMesh) { const m = o.material; o.material = m.clone(); if (prop) m.dispose(); Object.assign(o.material, { transparent: true, opacity: .55, depthWrite: false }); o.castShadow = false; } }); g.scale.setScalar(.99); TS.add(g);
+  } BM.gh.visible = true; BM.gh.position.copy(cellPos(c));
+}
+function ghostDrop() { const g = BM.gh; BM.gh = null; if (!g) return; TS.remove(g); g.traverse(o => { if (o.material) o.material.dispose(); }); }
+function aimMark(h) { // ねらっている所の目じるし。置けない所は赤
+  const put = BM.mode === 'put', c = h && (put ? h.to : h.c); if (!c || !inLot(...c)) { ghostOff(); BM.mark.visible = !!BM.box?.a; if (BM.box?.a) mark(BM.box.a, BM.box.a); return; }
+  const far = !BM.box && BM.mode !== 'ink' && farFrom(c), no = far || put && (!lotOk(c) || !!BM.a[cellI(...c)] || BM.p.some(p => p[1] === c[0] && p[2] === c[1] && p[3] === c[2]) || BM.sel[1] !== ':' && onMe(c)); mark(BM.box?.a || c, c, no); if (put && !BM.box && !no) ghostAt(c); else ghostOff();
+}
+function mark(a, b, no) { const m = BM.mark; m.material.color.setHex(no ? 0xff5a4a : 0xffcf5c); m.visible = true; m.position.set(...[0, 1, 2].map(i => ((a[i] + b[i] + 1) / 2) * HB + (i === 1 ? .03 : BM.lot[i ? 1 : 0]))); m.scale.set(...[0, 1, 2].map(i => (Math.abs(a[i] - b[i]) + 1) * HB + .02)); }
 function undo() { const u = BM.undo.pop(); if (!u) return; BM.a = u.a; BM.p = u.p; if (u.cel) delete D.home.cel; if (u.pay) D.amb += u.pay; if (u.sw) { if (u.old) D.oldHome = u.old; else delete D.oldHome; } $('bstart').hidden = BM.co != null || BM.a.subarray(0, GND).some(v => v) || BM.p.length > 0; if (BM.co != null) coSoon(); D.bl = u.bl; Object.assign(D.res, u.res); D.store = u.store; BM.dirty = true; digStop(); fxClear(); BM.fresh.clear(); save(); redrawLot(); palette(); tools(); if (walkB()) freeStand(); beep(260, .08); }
 function setView(v) {
   BM.view = D.bview = v; save(); const w = v === 'walk'; $('build').classList.toggle('walk', w); $('bview').textContent = w ? '上から見る' : '歩いて建てる'; digStop(); if (w && BM.cut < HH) { BM.cut = HH; redrawLot(); } BM.wn = BM.ly = undefined; if (w) freeStand(); me.visible = true; if (FX.vm) TS.remove(FX.vm); { const q = HM.view.get(BM.i); if (q?.clip) { q.clip = null; for (const m of q.mats) { m.clippingPlanes = null; m.needsUpdate = true; } } } holdSel(); tools();
@@ -109,7 +142,7 @@ function cellar() { // 地下室を一気に掘る。階段の場所は、空い
 }
 function buildFrame(dt, t) {
   if (BM.film) return filmStep(dt, t);
-  BM.held?.(); digStep(dt); fxStep(dt); if (walkB()) walkStep(dt, t); else hopStep(dt, t); deepStep(); armStep(dt); othersStep(dt, t, (g, on) => { turnTo(g, dt * .7); const w = on ? Math.sin(t * 13) * .8 : 0; g.legs[0].rotation.x = w; g.legs[1].rotation.x = -w; });
+  BM.held?.(); rotSay(); digStep(dt); fxStep(dt); if (walkB()) walkStep(dt, t); else hopStep(dt, t); deepStep(); armStep(dt); othersStep(dt, t, (g, on) => { turnTo(g, dt * .7); const w = on ? Math.sin(t * 13) * .8 : 0; g.legs[0].rotation.x = w; g.legs[1].rotation.x = -w; });
   const tall = innerWidth < innerHeight, view = () => cam.setViewOffset(innerWidth, innerHeight, 0, innerHeight * (tall ? .1 : .09), innerWidth, innerHeight);
   if (walkB()) { cam.clearViewOffset(); cam.updateMatrixWorld(); walkCam(dt); view(); if (BM.shake) { cam.position.y += (Math.random() - .5) * BM.shake; BM.shake = BM.shake > .004 ? BM.shake * .8 : 0; } cam.updateMatrixWorld(); const l = me.position; tsun.position.set(l.x - 6, 12, l.z + 5); tsun.target.position.copy(l); TS.fog.near = 30; TS.fog.far = 80; R.render(TS, cam); tell(); return; }
   const [x, z] = BM.lot, l = BM.look; me.visible = true; if (keys.size) { const d = keyDir(); if (d >= 0) { const [a, b] = DIRS[d], s = Math.sin(BM.yaw), c = Math.cos(BM.yaw), v = dt * 5; l.x += (a * c + b * s) * v; l.z += (-a * s + b * c) * v; } } { const e = BM.cut <= 0 ? 4 : 0; l.x = Math.min(x + 8 + e, Math.max(x - e, l.x)); l.z = Math.min(z + 8 + e, Math.max(z - e, l.z)); l.y = Math.min(6, Math.max(e ? BM.cut * HB : 0, l.y)); }
@@ -118,15 +151,15 @@ function buildFrame(dt, t) {
 }
 { // 指とマウス：短く押すと置く、なぞると回る、2本指で拡大と移動
   const P = new Map(), v = $('view'); let start = null, pinch = null; const two = () => { const [a, b] = [...P.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
-  v.addEventListener('pointerdown', e => { if (!BM.on || BM.film) return; e.preventDefault(); v.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (P.size === 1) start = { x: e.clientX, y: e.clientY, t: performance.now(), m: false, b: e.button, id: e.pointerId }; if (!BM.box && e.pointerType !== 'mouse') { const h = hit(e.clientX, e.clientY); if (h) { const c = BM.mode !== 'put' ? h.c : h.c.map((q, i) => q + h.f[i]); if (inLot(...c)) mark(c, c); } } else { digStop(); start = null; pinch = two(); } });
-  BM.held = () => { if (!start || start.m || BM.box || BM.mode === 'ink' && start.b !== 2) return; const el = performance.now() - start.t; if (start.dug || el > (BM.mode === 'del' || start.b === 2 ? 60 : 340)) { if (digAt(start.x, start.y)) start.dug = true; } };
+  v.addEventListener('pointerdown', e => { if (!BM.on || BM.film) return; e.preventDefault(); v.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (P.size === 1) start = { x: e.clientX, y: e.clientY, t: performance.now(), m: false, b: e.button, id: e.pointerId, h: hit(e.clientX, e.clientY), slop: e.pointerType === 'mouse' ? 9 : 14 }; if (P.size === 1) { if (e.button !== 2) aimMark(start.h); } else { digStop(); aimMark(null); start = null; pinch = P.size === 2 ? two() : null; } });
+  BM.held = () => { if (!start || start.m || BM.box || BM.mode === 'ink' && start.b !== 2) return; const el = performance.now() - start.t; if (start.dug || el > (BM.mode === 'del' || start.b === 2 ? 60 : 420)) { if (digAt(start.x, start.y)) start.dug = true; } };
   v.addEventListener('pointermove', e => {
-    if (!BM.on) return; const p = P.get(e.pointerId); if (!p) { if (e.pointerType === 'mouse' && !BM.box?.a) { const h = hit(e.clientX, e.clientY); if (h) { const c = BM.mode !== 'put' ? h.c : h.c.map((q, i) => q + h.f[i]); if (inLot(...c)) mark(c, c); else BM.mark.visible = false; } else BM.mark.visible = false; } return; }
+    if (!BM.on) return; const p = P.get(e.pointerId); if (!p) { if (e.pointerType === 'mouse' && !BM.film) aimMark(hit(e.clientX, e.clientY)); return; }
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-    if (P.size === 1 && start) { if (start.dug) { start.x = p.x; start.y = p.y; } else if (Math.hypot(p.x - start.x, p.y - start.y) > 9) { start.m = true; BM.mark.visible = false; } if (start.m) { BM.yaw -= dx * .008; if (walkB()) BM.wp = Math.min(1.4, Math.max(-.7, BM.wp + dy * .006)); else BM.pit = Math.min(1.45, Math.max(.08, BM.pit + dy * .006)); } }
+    if (P.size === 1 && start) { if (start.dug) { start.x = p.x; start.y = p.y; } else if (Math.hypot(p.x - start.x, p.y - start.y) > start.slop) { start.m = true; aimMark(null); } if (start.m) { BM.yaw -= dx * .008; if (walkB()) BM.wp = Math.min(1.4, Math.max(-.7, BM.wp + dy * .006)); else BM.pit = Math.min(1.45, Math.max(.08, BM.pit + dy * .006)); } }
     else if (P.size === 2 && pinch) { const q = two(), z = pinch.d / Math.max(20, q.d); if (walkB()) { BM.wd = Math.min(15, Math.max(2.5, BM.wd * z)); pinch = q; return; } BM.dist = Math.min(32, Math.max(4, BM.dist * z)); const s = Math.sin(BM.yaw), c = Math.cos(BM.yaw), k = BM.dist * .0016, mx = -(q.x - pinch.x) * k, my = (q.y - pinch.y) * k; BM.look.x += mx * c; BM.look.z -= mx * s; BM.look.y += my; pinch = q; }
   });
-  const up = e => { if (!P.delete(e.pointerId) || !BM.on) return; if (start?.dug && !(BM.dig && performance.now() - start.t < 260)) digStop(); else if (start?.dug) BM.dig.auto = true; else if (start && !start.m && e.type === 'pointerup') tapBuild(e.clientX, e.clientY, start.b === 2); start = null; pinch = null; }; v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up); v.addEventListener('contextmenu', e => { if (BM.on) e.preventDefault(); });
+  const up = e => { if (!P.delete(e.pointerId) || !BM.on) return; if (start?.dug && !(BM.dig && performance.now() - start.t < 260)) digStop(); else if (start?.dug) BM.dig.auto = true; else if (start && !start.m && e.type === 'pointerup') tapBuild(start.x, start.y, start.b === 2, start.h); else aimMark(null); start = null; pinch = null; if (e.pointerType !== 'mouse') setTimeout(() => { if (!start && !BM.dig && !BM.box?.a) { BM.mark.visible = false; ghostOff(); } }, 260); }; v.addEventListener('pointerleave', () => { if (BM.on && !P.size) aimMark(null); }); v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up); v.addEventListener('contextmenu', e => { if (BM.on) e.preventDefault(); });
   v.addEventListener('wheel', e => { if (!BM.on) return; e.preventDefault(); if (walkB()) { BM.wd = Math.min(15, Math.max(2.5, BM.wd * (1 + Math.sign(e.deltaY) * .1))); return; } BM.dist = Math.min(32, Math.max(4, BM.dist * (1 + Math.sign(e.deltaY) * .1))); }, { passive: false });
 }
 $('build').addEventListener('click', e => {

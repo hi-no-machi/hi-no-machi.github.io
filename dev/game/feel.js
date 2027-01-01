@@ -99,11 +99,11 @@ function walkCam(dt) { // 後ろからついていく。屋根の下で見下ろ
 }
 
 // ----- こわす：押しているあいだ、ひびが広がる -----
-function digAt(cx, cy, auto) {
-  const h = hit(cx, cy); if (!h) { if (!auto) digStop(); return false; } const k = h.c.join(); if (BM.dig?.k === k) return true; if (h.c[1] < 0 && !lotOk(h.c)) { if (BM.mode === 'del') hint(WHY.dig, 1); if (!auto) digStop(); return false; } if (farFrom(h.c)) { hint(WHY.far, 1); digStop(); return false; }
-  const v = BM.a[cellI(...h.c)], p = v ? null : BM.p[h.prop], kind = v ? kindOf(BDEF[v]) : propKind(p); if (p?.[0] === 'case' && p[5].length) hint('中の物は、壊しても「しまってある物」に戻ります'); BM.dig = { k, c: h.c, f: h.f, t: 0, n: 0, kind, v, p, need: HARD[kind], s: v ? BDEF[v].s : kind === 'stone' ? BDEF[BID.get('k')].s : kind === 'soft' ? 'straw' : BDEF[BID.get('g')].s, auto }; if (!walkB()) hopTo(h.c); faceTo(h.c); hold(TOOL[kind]); mark(h.c, h.c); return true;
+function digAt(cx, cy, auto, h = hit(cx, cy)) {
+  if (!h) { if (!auto) digStop(); return false; } const k = h.c.join(); if (BM.dig?.k === k) return true; if (h.c[1] < 0 && !lotOk(h.c)) { if (BM.mode === 'del') hint(WHY.dig, 1); if (!auto) digStop(); return false; } if (farFrom(h.c)) { hint(WHY.far, 1); digStop(); return false; }
+  const v = BM.a[cellI(...h.c)], p = v ? null : BM.p[h.prop], kind = v ? kindOf(BDEF[v]) : propKind(p); if (p?.[0] === 'case' && p[5].length) hint('中の物は、壊しても「しまってある物」に戻ります'); BM.dig = { k, c: h.c, f: h.f, t: 0, n: 0, kind, v, p, need: HARD[kind], s: v ? BDEF[v].s : kind === 'stone' ? BDEF[BID.get('k')].s : kind === 'soft' ? 'straw' : BDEF[BID.get('g')].s, auto }; if (!walkB()) hopTo(h.c); faceTo(h.c); hold(TOOL[kind]); ghostOff(); mark(h.c, h.c); return true;
 }
-function digStop() { if (!BM.dig) { if (BM.on) holdSel(); return; } BM.dig = null; crackAt(null, -1); BM.mark.visible = false; if (BM.on) holdSel(); }
+function digStop() { ghostOff(); if (!BM.dig) { if (BM.on) holdSel(); return; } BM.dig = null; crackAt(null, -1); BM.mark.visible = false; if (BM.on) holdSel(); }
 function digStep(dt) {
   const g = BM.dig; if (!g || BM.hop) return; g.t += dt; const hits = Math.floor(g.t / .23) + 1; if (hits > g.n) { g.n = hits; swing(.26); setTimeout(() => { if (BM.dig === g) { crunch(g.kind); if (g.kind !== 'deco') shards(g.c, g.s, 3, .55, g.f); } }, 110); }
   if (g.v) crackAt(g.c, g.t / g.need); if (g.t < g.need) return;
