@@ -101,7 +101,7 @@ function meshOf(a, top = HH) { // ブロックの見えている面だけを、1
 }
 
 // ----- 家具と飾りの形（原点は置いたマスの床の中央） -----
-function propMesh([k, , , , , e], hn, goods) {
+function propMesh([k, , , , , e], hn, goods, still) { // still：動く部分（wares.js）を入れない
   const g = grp(), W = 0x9a6a3e, D2 = 0x7a4f32, L2 = 0xc99a62, b = (...a) => add(g, 'box', ...a), c = (...a) => add(g, 'cyl', ...a), s = (...a) => add(g, 'ball', ...a);
   if (k === 'door') { b(D2, 0, .74, 0, .98, 1.5, .12); b(L2, 0, .72, .05, .8, 1.36, .06); for (const y of [.35, 1.1]) b(D2, 0, y, .09, .8, .07, .03); s(0xffcf5c, .28, .7, .12, .045); }
   if (k === 'window') { b(D2, 0, .5, 0, 1, 1, .12); b(glow(0xffe9a6), 0, .5, .05, .82, .82, .06); b(D2, 0, .5, .09, .05, .82, .03); b(D2, 0, .5, .09, .82, .05, .03); b(W, 0, .04, .16, 1.08, .08, .22); for (let i = 0; i < 4; i++) s([0xf5806a, 0xffd86b, 0xffffff][i % 3], -.33 + i * .22, .13, .18, .07); }
@@ -120,7 +120,7 @@ function propMesh([k, , , , , e], hn, goods) {
   if (k === 'stall') { b(L2, 0, .5, 0, 1.5, .1, .7); b(W, 0, .24, .3, 1.5, .48, .06); for (const x of [-.7, .7]) b(D2, x, .8, -.28, .08, 1.6, .08), b(D2, x, .8, .28, .08, 1.5, .08); for (let i = 0; i < 6; i++) b(i % 2 ? 0xfff6e6 : 0xd9563c, -.65 + i * .26, 1.6, 0, .26, .06, .95, .2); if (goods) goods.forEach((k, i) => { c(0xfff6e6, (i % 3 - 1) * .46, .56, i < 3 ? .17 : -.15, .17, .02, .14); const m = itemMesh(k); m.position.set((i % 3 - 1) * .46, .57, i < 3 ? .17 : -.15); m.scale.setScalar(.72); g.add(m); }); else { s(0xd98b3d, -.4, .62, 0, .14, .1, .14); s(0xe2603a, 0, .62, .05, .1); s(0x7fae4e, .38, .62, 0, .12); } }
   if (k === 'sign') { b(D2, 0, .55, 0, .09, 1.1, .09); b(L2, 0, 1, .05, 1.3, .5, .07); g.text = hn; }
   const base = () => { b(0xb9b2a4, 0, .13, 0, .42, .26, .42); b(0xd6cfc0, 0, .27, 0, .48, .05, .48); };
-  if (FURN[k]) { b.g = g; FURN[k][2](b, c, s); if (FURN[k][3]) g.halo = FURN[k][3]; }
+  if (FURN[k]) { b.g = g; FURN[k][2](b, c, s); if (FURN[k][3]) g.halo = FURN[k][3]; if (!still) wareParts(k, g); }
   if (k === 'case') { // ガラス戸の棚。中に9つまで並ぶ
     b(D2, 0, .06, 0, .98, .12, .5); b(W, 0, .86, -.22, .94, 1.5, .05); for (const x of [-.465, .465]) b(D2, x, .86, 0, .05, 1.5, .5); b(D2, 0, 1.63, 0, 1.04, .08, .56); for (const y of [.13, .62, 1.11]) b(L2, 0, y, 0, .9, .035, .44); b(0xffcf5c, 0, 1.63, .285, .3, .035, .02); b(glow(0xfff2c8), 0, 1.57, .1, .84, .02, .05);
     (e || []).forEach(([t, id], i) => { const m = propMesh([t, 0, 0, 0, 0, id]); m.scale.setScalar(t === 'fig' ? .43 : .47); m.position.set((i % 3 - 1) * .29, 1.13 - Math.floor(i / 3) * .49, .02); g.add(m); }); g.halo = [0xffe2a0, 1.2, 1.5, .2];
@@ -133,7 +133,7 @@ function propMesh([k, , , , , e], hn, goods) {
 }
 function propsMesh(list, hn, goods) { // 家具をまとめて軽くする。光と看板の文字だけ別に置く
   const g = grp(), f = grp(), b = grp(); let gi = 0; f.add(b); f.body = b; f.legs = []; let glowN = 0;
-  for (const p of list) { const [k, x, y, z, r] = p, m = propMesh(p, hn, goods && k === 'stall' ? goods.slice(gi, gi += 6) : null); m.position.set((x + .5) * HB, y * HB, (z + .5) * HB); m.rotation.y = -r * Math.PI / 2; b.add(m); if (m.halo && glowN++ < 14) { const [c, hy, s, hz = 0] = m.halo; halo(g, c, m.position.x + Math.sin(m.rotation.y) * hz, m.position.y + hy, m.position.z + Math.cos(m.rotation.y) * hz, s); } if (m.text) { const t = plate(m.text); t.position.set(m.position.x, m.position.y + 1, m.position.z); t.rotation.y = m.rotation.y; t.translateZ(.09); g.add(t); } }
+  for (const p of list) { const [k, x, y, z, r] = p, m = propMesh(p, hn, goods && k === 'stall' ? goods.slice(gi, gi += 6) : null, true); wareLive(p, g); m.position.set((x + .5) * HB, y * HB, (z + .5) * HB); m.rotation.y = -r * Math.PI / 2; b.add(m); if (m.halo && glowN++ < 14) { const [c, hy, s, hz = 0] = m.halo; halo(g, c, m.position.x + Math.sin(m.rotation.y) * hz, m.position.y + hy, m.position.z + Math.cos(m.rotation.y) * hz, s); } if (m.text) { const t = plate(m.text); t.position.set(m.position.x, m.position.y + 1, m.position.z); t.rotation.y = m.rotation.y; t.translateZ(.09); g.add(t); } }
   if (list.length) g.add(bake(f)); return g;
 }
 function plate(text) { const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = 256; c.height = 96; q.fillStyle = '#c99a62'; q.fillRect(0, 0, 256, 96); q.fillStyle = '#3a2418'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = '700 44px "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif'; q.fillText(text, 128, 50, 240); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return new T.Mesh(new T.PlaneGeometry(1.24, .46), new T.MeshLambertMaterial({ map: t })); }
@@ -223,7 +223,7 @@ function hillStep(dt) { // 高さと、屋根の下に入ったときの透か�
   HM.inside = v ? HM.view.get(L[3]) : null; clipP.constant = p.y + 1.15; 
   for (const q of HM.view.values()) { if (!q.h) continue; const c = q === HM.inside && HM.dark; if (!!q.clip !== c) { q.clip = c; for (const m of q.mats) { m.clippingPlanes = c ? [clipP] : null; m.needsUpdate = true; } } } ghost(!v && !BM.on && behind()); for (const s of HM.signs || []) s.visible = !v && !BM.on;
 }
-function nearProp() { const p = me.position, L = lotUnder(p.x, p.z); if (!L) return null; for (const q of L[0].h.p) if (q[0] === 'stall' && Math.abs(q[2] * HB - p.y) < 1.2 && Math.hypot(L[1] + (q[1] + .5) * HB - p.x, L[2] + (q[3] + .5) * HB - p.z) < 1.35) return { t: 'stall', q, h: L[0].h }; let b = null, bd = 1.05; for (const q of L[0].h.p) if ((q.length > 5 || q[0] === 'case') && Math.abs(q[2] * HB - p.y) < 1.2) { const d = Math.hypot(L[1] + (q[1] + .5) * HB - p.x, L[2] + (q[3] + .5) * HB - p.z); if (d < bd) { bd = d; b = { t: q[0] === 'case' ? 'case' : 'orn', q, h: L[0].h }; } } return b; }
+function nearProp() { const p = me.position, L = lotUnder(p.x, p.z); if (!L) return null; for (const q of L[0].h.p) if (q[0] === 'stall' && Math.abs(q[2] * HB - p.y) < 1.2 && Math.hypot(L[1] + (q[1] + .5) * HB - p.x, L[2] + (q[3] + .5) * HB - p.z) < 1.35) return { t: 'stall', q, h: L[0].h }; let b = null, bd = 1.05; for (const q of L[0].h.p) if ((q.length > 5 || q[0] === 'case' || wareCan(q)) && Math.abs(q[2] * HB - p.y) < 1.2) { const d = Math.hypot(L[1] + (q[1] + .5) * HB - p.x, L[2] + (q[3] + .5) * HB - p.z); if (d < bd) { bd = d; b = { t: q[0] === 'case' ? 'case' : WARE[q[0]] ? 'ware' : 'orn', q, h: L[0].h }; } } return b; }
 const ornText = ([k, , , , , e, t], h) => { const w = t ? `${day(t)}、${h.by}が` : `${h.by}が`; return k === 'light' ? `「${light(e).n}」　${light(e).st}（${w}灯した）` : k === 'gem' ? `「${e}」（${w}${treAt(TRE.indexOf(e))}から持ち帰った宝）` : k === 'fig' ? `${MOBS[e].n}の置物（${w}飾った）` : `${ITEMS[e].n}（${w}置いた）`; };
 
 // ----- 案内板と、家の様子 -----

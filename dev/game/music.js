@@ -49,7 +49,7 @@ function playBar(k, n, t, mood = 0) { // k番の曲の、n小節目をt秒から
   return Q.b * bt;
 }
 function scene() { // 今、流れる曲
-  if (OP.on) return OP.list[OP.beat]?.m || 'night'; if (MK.on) return MU.k || 'day'; if (S) return S.over ? '' : inHouseF() ? 'long' : S.deep ? S.depth === 100 ? 'day' : ['cave1', 'cave2', 'cave3', 'cave2', 'hilln', 'cave3', 'cave1', 'night', 'cave3', 'cave3'][Core.zone(S)] : S.depth > 19 ? 'night' : S.depth > 15 ? 'hilln' : `cave${[1, 1, 2, 2, 3, 3, 3, 2, 2, 2, 2, 3, 3, 3, 3][S.depth - 1]}`; if (NG.on) return Date.now() - NG.t0 > NLEN * 1e3 ? '' : 'long'; const h = HOUR(), n = h >= 19 || h < 5; if (HM.on) return n ? 'hilln' : 'hill'; return n ? 'night' : h >= 16 ? 'dusk' : 'day';
+  if (OP.on) return OP.list[OP.beat]?.m || 'night'; if (MK.on) return MU.k || 'day'; if (S) return S.over ? '' : inHouseF() ? 'long' : S.deep ? S.depth === 100 ? 'day' : ['cave1', 'cave2', 'cave3', 'cave2', 'hilln', 'cave3', 'cave1', 'night', 'cave3', 'cave3'][Core.zone(S)] : S.depth > 19 ? 'night' : S.depth > 15 ? 'hilln' : `cave${[1, 1, 2, 2, 3, 3, 3, 2, 2, 2, 2, 3, 3, 3, 3][S.depth - 1]}`; if (NG.on) return Date.now() - NG.t0 > NLEN * 1e3 ? '' : 'long'; if (WR.rec) return WR.rec; const h = HOUR(), n = h >= 19 || h < 5; if (HM.on) return n ? 'hilln' : 'hill'; return n ? 'night' : h >= 16 ? 'dusk' : 'day';
 }
 const inHouseF = () => { const f = S && !S.over && F(); return !!f?.house?.on && f.mobs.some(m => m.hs && !m.nap); };
 const moodNow = () => S && inHouseF() ? 1 : NG.on ? Math.min(2, Math.max(0, NG.wave)) : S && S.treasure ? 1 : 0;

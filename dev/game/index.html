@@ -128,7 +128,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 #maker .r{display:flex;gap:8px;align-items:center}#maker label{font-weight:700}
 #mktabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#mktabs button{background:#26302c}#mktabs .on{background:#fbe9c8;color:#3f4a42}
 #mkopts{flex:1;overflow-y:auto;touch-action:pan-y;padding:0 2px}#mkopts h3{font-size:15px;margin:8px 0 6px;color:#e6dcc6}
-.rel canvas{width:220px;height:220px;border-radius:24px;box-shadow:0 0 34px #5fffd855}.rel button{width:100%}.pics .relno{color:#c8d4cc;font-size:12px;min-height:112px;align-content:center;opacity:.75}.relno i{font-style:normal;font-size:26px}
+.list.ware canvas{width:64px;height:64px;flex:none;border-radius:12px;background:#3d5a55}.list.ware{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}.pics .wgot{opacity:1;color:var(--ink)}.rel canvas{width:220px;height:220px;border-radius:24px;box-shadow:0 0 34px #5fffd855}.rel button{width:100%}.pics .relno{color:#c8d4cc;font-size:12px;min-height:112px;align-content:center;opacity:.75}.relno i{font-style:normal;font-size:26px}
 .pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}.pics button{padding:4px 4px 6px;background:#26302c;font-size:13px;line-height:1.25;border:3px solid transparent;display:grid;align-content:start}.pics canvas{width:100%;display:block;border-radius:9px;margin-bottom:4px;background:#3d5a55}.pics .on{border-color:#ffcf5c}
 .sws{display:flex;flex-wrap:wrap;gap:8px}.sws button{width:44px;background:var(--c);border-radius:50%;border:3px solid #26302c}.sws .on{border-color:#fff6e6;box-shadow:0 0 0 3px #e2603a}
 #mkrand,#mkcancel{background:#26302c;padding:0 16px}#mkok{flex:1;background:#e2603a;color:#fff;min-height:54px;font-size:18px}
@@ -229,6 +229,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 <script src="gather.js"></script>
 <script src="pair.js"></script>
 <script src="ask.js"></script>
+<script src="wares.js"></script>
 <script src="town.js"></script>
 <script src="room.js"></script>
 <script src="look.js"></script>

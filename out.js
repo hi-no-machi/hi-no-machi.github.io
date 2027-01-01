@@ -21,7 +21,7 @@ function outskirts(A, wall, house, night) {
   // たき火
   { const x = -14.6, z = .4; wall(x, z, .45); for (let i = 0; i < 8; i++) A('rock', i % 2 ? 0xb0a896 : 0x9c9484, x + Math.cos(i * .785) * .45, .08, z + Math.sin(i * .785) * .45, .14, .12, .14, 0, i); for (const r of [.4, 1.9, 3.1]) A('cyl', 0x6b4028, x, .16, z, .06, .7, .06, Math.PI / 2 - .25, r); fire(TS, x, .1, z, .8, 1.05); halo(TS, 0xff9a4a, x, .5, z, night ? 4 : 1.8); if (night) { const l = new T.PointLight(0xffa04a, 6, 7, 1.4); l.position.set(x, 1, z); TS.add(l); } for (const a of [.6, 2.6, 4.4]) { const u = x + Math.cos(a) * 1.5, w = z + Math.sin(a) * 1.3; A('cyl', 0x9a6a3e, u, .2, w, .2, 1.1, .2, Math.PI / 2, 0, a); wall(u, w, .4); } sign('たき火', x, 1.9, z); }
   // 南の通りの家
-  house(-5.4, 9.2, .12, 0xf6e3d0, 0x3f8f88, .9, { chim: 1 }); house(-7.6, 13.2, .3, 0xe6e8d8, 0xc98a35, .85); house(4.2, 12.6, -.15, 0xf7ecd6, 0x4f6fa0, .95);
+  /* 西がわの2軒は、家具屋と灯りの道具屋（wares.js） */ house(4.2, 12.6, -.15, 0xf7ecd6, 0x4f6fa0, .95);
   // 丘への門
   for (const k of [-1, 1]) { A('box', 0x7a4f32, k * 1.25, 1, 17.2, .2, 2, .2); A('ball', glow(0xffd98a), k * 1.25, 2.12, 17.2, .15); wall(k * 1.25, 17.2, .15); } A('box', 0xa9743f, 0, 1.85, 17.2, 2.8, .18, .22);
   // 現場への看板
