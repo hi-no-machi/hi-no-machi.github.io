@@ -188,7 +188,7 @@ function townFrame(dt, t) {
     const ox = p.x, oz = p.z, sp = (me.run ? RUNP : 1) * 4.3 * nightFast() * dt * (STK.on && !keys.size ? .3 + .7 * Math.min(1, l) : 1); // スティックは傾けた分だけ速く歩く
     p.x += vx / l * sp; p.z += vz / l * sp;
     for (let n = 0; n < 2; n++) for (const [x, z, r] of solid) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), m = r + .28; if (d < m && d > .001) { p.x = x + dx / d * m; p.z = z + dz / d * m; } }
-    if (HM.on) hillMove(p, ox, oz);
+    if (HM.on) { hillMove(p, ox, oz); bridgeGo(p, vz); }
     if (!HM.on) { townEdge(p); gateGo(p, vz); }
     if (goal) goal.stuck = Math.hypot(p.x - ox, p.z - oz) < sp * .35 ? (goal.stuck || 0) + dt : 0; me.ang = Math.atan2(vx, vz);
   }
