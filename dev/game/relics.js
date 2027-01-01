@@ -84,11 +84,12 @@ const RELM = [[5, 'r1', '拾いものの灯', [0x6fd0b0, 0xffe0a0], ['ku', 'mi']
 RELM.forEach(([, k, n, c, e, st]) => { TRIL[k] = { n, c, e, st }; });
 const relQ = [];
 function relDrop(k, boss) { // 敵を倒したとき
+  if (wareDrop(k, boss)) return true; // 家に置く、洞窟の飾り（wares.js）
   if (!RL[k] || D.rel?.[k] || Math.random() >= relRate(k, D.foe?.[k] || 1) * (boss ? 5 : 1)) return false;
   (D.rel ||= {})[k] = Date.now(); relQ.push(k); return true;
 }
 function relShow() { // 動きが終わってから見せる
-  const k = relQ.shift(); if (!k) return; const r = RL[k]; auto = held = null; SFX.win(); say(`${MOBS[k].n}が「${r.n}」を落とした！`, 'good'); if (hero && !calm) for (let i = 0; i < 3; i++) setTimeout(() => S && burst(hero.position.x, hero.position.z, i % 2 ? 0xffe08a : TEAL, 14, .7), i * 160);
+  const k = relQ.shift(); if (!k) return; if (k.startsWith('w:')) return wareShow(k.slice(2)); const r = RL[k]; auto = held = null; SFX.win(); say(`${MOBS[k].n}が「${r.n}」を落とした！`, 'good'); if (hero && !calm) for (let i = 0; i < 3; i++) setTimeout(() => S && burst(hero.position.x, hero.position.z, i % 2 ? 0xffe08a : TEAL, 14, .7), i * 160);
   for (const [n, id] of RELM) if (relN() >= n) gainLight(`t.${id}`, `落とし物を${n}こ集めた`); save(); news('rel', r.n); if (S && S.over) return toastRel(k); relSheet(k, 1);
 }
 const toastRel = k => setTimeout(() => say(`「${RL[k].n}」は、着替えで身につけられる`, 'good'), 600);
@@ -98,7 +99,7 @@ function relSheet(k, fresh) {
   const r = RL[k]; sheet(`<div class="reveal rel"><small>${fresh ? 'めずらしい落とし物！' : `${MOBS[k].n}の落とし物`}</small><canvas width="${PX}" height="${PX}"></canvas><h2>${r.n}</h2><p>${r.s}</p><p class="how">${RLPL[r.p]}につける飾りです。${fresh ? 'ここで倒れても、なくなりません。' : ''}（${relN()}/${RLALL}）</p><button class="big" data-relw="${k}">${wearing(k) ? 'はずす' : '身につける'}</button><button ${fresh ? 'data-close' : 'data-rels'}>${fresh ? 'あとで' : '一覧へ戻る'}</button></div>`); relPic(k, $('sheet').querySelector('canvas'));
 }
 function relView() {
-  const ks = Object.keys(RL), own = ks.filter(k => D.rel?.[k]); sheet(`<div class="h"><h2>落とし物</h2><button class="x" ${S ? 'data-bag' : 'data-close'}>${S ? '戻る' : '閉じる'}</button></div><p>洞窟の古いものたちが、ごくまれに落とす飾りです。昔の街の人が、大事にしていた物のようです。</p><div class="prog"><span>集めた数</span><i><b style="width:${own.length / RLALL * 100}%"></b></i><span>${own.length}/${RLALL}</span></div><p class="how">1種類の敵が、1つずつ持っています。同じ敵を何度も倒すと、少しずつ見つかりやすくなります。</p><div class="pics">${ks.map(k => own.includes(k) ? `<button data-rel="${k}" class="${wearing(k) ? 'on' : ''}"><canvas width="${PX}" height="${PX}"></canvas>${RL[k].n}</button>` : `<button disabled class="relno"><i>？</i>${D.foe?.[k] ? `${MOBS[k].n}<br>${D.foe[k]}回倒した` : 'まだ会っていない'}</button>`).join('')}</div>`);
+  const ks = Object.keys(RL), own = ks.filter(k => D.rel?.[k]); sheet(`<div class="h"><h2>落とし物</h2><button class="x" ${S ? 'data-bag' : 'data-close'}>${S ? '戻る' : '閉じる'}</button></div><p>洞窟の古いものたちが、ごくまれに落とす飾りです。昔の街の人が、大事にしていた物のようです。</p><div class="prog"><span>集めた数</span><i><b style="width:${own.length / RLALL * 100}%"></b></i><span>${own.length}/${RLALL}</span></div><p class="how">1種類の敵が、1つずつ持っています。同じ敵を何度も倒すと、少しずつ見つかりやすくなります。</p><div class="pics">${ks.map(k => own.includes(k) ? `<button data-rel="${k}" class="${wearing(k) ? 'on' : ''}"><canvas width="${PX}" height="${PX}"></canvas>${RL[k].n}</button>` : `<button disabled class="relno"><i>？</i>${D.foe?.[k] ? `${MOBS[k].n}<br>${D.foe[k]}回倒した` : 'まだ会っていない'}</button>`).join('')}</div>${wareBook()}`); wareTh();
   const q = [...$('sheet').querySelectorAll('[data-rel]')]; (function next() { for (let n = 0; n < 2 && q.length; n++) { const b = q.shift(); if (!b.isConnected) return; relPic(b.dataset.rel, b.firstChild); } if (q.length) requestAnimationFrame(next); })();
 }
 $('sheet').addEventListener('click', e => {

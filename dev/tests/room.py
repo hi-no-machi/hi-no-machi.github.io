@@ -27,8 +27,9 @@ async def main():
     ck('外にいる人からは、部屋の人が見えない',not await f.evaluate(vis)); await f.evaluate("id=>toRoom(id)",pa)
     try: await f.wait_for_function(vis); await a.wait_for_function(vis); ck('同じ部屋では、おたがいが見える',True)
     except Exception: ck('同じ部屋では、おたがいが見える',False,await f.evaluate("()=>[HM.page,deepN(),...[...NET.others.values()].map(o=>[o.h,o.d])]"))
-    await a.evaluate("()=>{const r=cleanRoom(D.home.r);r.w='f';D.home.r=r;openBuild('room');BM.p.push(['bed',10,0,5,0]);BM.dirty=true;closeBuild()}")
+    await a.evaluate("()=>{const r=cleanRoom(D.home.r);r.w='f';D.home.r=r;D.furn={train:1};openBuild('room');BM.p.push(['train',10,0,5,0]);BM.dirty=true;closeBuild()}")
     await f.wait_for_function("()=>HM.view.get(ROOMI)?.h?.p.length===2&&HM.view.get(ROOMI).h.rm.w==='f'"); ck('模様がえが、中にいる人にすぐ見える',True)
+    ck('買った汽車が、ほかの人の画面でも走る',await f.evaluate("async()=>{const l=(HM.view.get(ROOMI).pm.lives||[])[0];if(!l)return false;const x=l.g.children[0].position.x;await new Promise(r=>setTimeout(r,900));return l.k==='train'&&x!==l.g.children[0].position.x}"))
     # 前の版の端末が保存すると、街の部屋や色が抜ける。持ち主が次に開くと、元にもどる
     await a.evaluate(f"FB.db.ref(FB.W+'/db/homes/{pa}').update({{r:null,b:''}})"); await a.wait_for_timeout(500); await a.reload(); await a.wait_for_function("typeof SH!=='undefined'&&SH.state==='on'",timeout=30000)
     ck('抜けた部屋と家が、持ち主が開くと元にもどる',await till(rin) and await till(bin_))

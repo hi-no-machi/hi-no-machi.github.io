@@ -139,7 +139,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 #maker .r{display:flex;gap:8px;align-items:center}#maker label{font-weight:700}
 #mktabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#mktabs button{background:#26302c}#mktabs .on{background:#fbe9c8;color:#3f4a42}
 #mkopts{flex:1;overflow-y:auto;touch-action:pan-y;padding:0 2px}#mkopts h3{font-size:15px;margin:8px 0 6px;color:#e6dcc6}
-.rel canvas{width:220px;height:220px;border-radius:24px;box-shadow:0 0 34px #5fffd855}.rel button{width:100%}.pics .relno{color:#c8d4cc;font-size:12px;min-height:112px;align-content:center;opacity:.75}.relno i{font-style:normal;font-size:26px}
+.list.ware canvas{width:64px;height:64px;flex:none;border-radius:12px;background:#3d5a55}.list.ware{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}.pics .wgot{opacity:1;color:var(--ink)}.rel canvas{width:220px;height:220px;border-radius:24px;box-shadow:0 0 34px #5fffd855}.rel button{width:100%}.pics .relno{color:#c8d4cc;font-size:12px;min-height:112px;align-content:center;opacity:.75}.relno i{font-style:normal;font-size:26px}
 .pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}.pics button{padding:4px 4px 6px;background:#26302c;font-size:13px;line-height:1.25;border:3px solid transparent;display:grid;align-content:start}.pics canvas{width:100%;display:block;border-radius:9px;margin-bottom:4px;background:#3d5a55}.pics .on{border-color:#ffcf5c}
 .sws{display:flex;flex-wrap:wrap;gap:8px}.sws button{width:44px;background:var(--c);border-radius:50%;border:3px solid #26302c}.sws .on{border-color:#fff6e6;box-shadow:0 0 0 3px #e2603a}
 #mkrand,#mkcancel{background:#26302c;padding:0 16px}#mkok{flex:1;background:#e2603a;color:#fff;min-height:54px;font-size:18px}
@@ -201,15 +201,15 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 <div id="op" hidden></div>
 <div id="sheet" hidden><div></div></div>
 
-<script src="usage.js?v=49"></script>
-<script src="lib/three.min.js?v=49"></script>
-<script src="lib/firebase-app-compat.js?v=49"></script>
-<script src="lib/firebase-auth-compat.js?v=49"></script>
-<script src="lib/firebase-database-compat.js?v=49"></script>
-<script src="config.js?v=49"></script>
-<script src="fb.js?v=49"></script>
-<script>window.GAME_V = "49";window.GAME_FILES = ["core.js?v=49", "view.js?v=49", "guard.js?v=49", "chars.js?v=49", "maker.js?v=49", "shared.js?v=49", "lights.js?v=49", "home.js?v=49", "feel.js?v=49", "build.js?v=49", "order.js?v=49", "shop.js?v=49", "near.js?v=49", "net.js?v=49", "duel.js?v=49", "trial.js?v=49", "eco.js?v=49", "night.js?v=49", "out.js?v=49", "hurt.js?v=49", "co.js?v=49", "move.js?v=49", "lore.js?v=49", "life.js?v=49", "foes.js?v=49", "pals.js?v=49", "palmore.js?v=49", "relics.js?v=49", "neighbors.js?v=49", "opening.js?v=49", "gift.js?v=49", "tips.js?v=49", "forest.js?v=49", "map.js?v=49", "fish.js?v=49", "gather.js?v=49", "pair.js?v=49", "ask.js?v=49", "town.js?v=49", "room.js?v=49", "look.js?v=49", "music.js?v=49"];</script>
-<script src="inapp.js?v=49"></script>
-<script src="boot.js?v=49"></script>
+<script src="usage.js?v=50"></script>
+<script src="lib/three.min.js?v=50"></script>
+<script src="lib/firebase-app-compat.js?v=50"></script>
+<script src="lib/firebase-auth-compat.js?v=50"></script>
+<script src="lib/firebase-database-compat.js?v=50"></script>
+<script src="config.js?v=50"></script>
+<script src="fb.js?v=50"></script>
+<script>window.GAME_V = "50";window.GAME_FILES = ["core.js?v=50", "view.js?v=50", "guard.js?v=50", "chars.js?v=50", "maker.js?v=50", "shared.js?v=50", "lights.js?v=50", "home.js?v=50", "feel.js?v=50", "build.js?v=50", "order.js?v=50", "shop.js?v=50", "near.js?v=50", "net.js?v=50", "duel.js?v=50", "trial.js?v=50", "eco.js?v=50", "night.js?v=50", "out.js?v=50", "hurt.js?v=50", "co.js?v=50", "move.js?v=50", "lore.js?v=50", "life.js?v=50", "foes.js?v=50", "pals.js?v=50", "palmore.js?v=50", "relics.js?v=50", "neighbors.js?v=50", "opening.js?v=50", "gift.js?v=50", "tips.js?v=50", "forest.js?v=50", "map.js?v=50", "fish.js?v=50", "gather.js?v=50", "pair.js?v=50", "ask.js?v=50", "wares.js?v=50", "town.js?v=50", "room.js?v=50", "look.js?v=50", "music.js?v=50"];</script>
+<script src="inapp.js?v=50"></script>
+<script src="boot.js?v=50"></script>
 </body>
 </html>
