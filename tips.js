@@ -46,7 +46,7 @@ function tipTick() { // 洞窟では、そのことが起きたときに教え�
   if (OP.on || MK.on || BM.on || NG.on || !$('sheet').hidden) return;
   if (S && S.one && !S.over && !S.test && !busy && !D.tip.one && (D.tip.all || S.turn > 0) && ($('tip').hidden || Date.now() - TP.t > 5000)) { const f = F(); if (S.depth > 1 || f.down && f.seen[at(f.down.x, f.down.y)]) { D.tip.one = 1; TP.dep = S.depth; save(); return void tipCard(SPOTT.one, 'one'); } } // 帰り方が変わったので、慣れた人にも1度だけ伝える
   if (D.tip.all) return;
-  if (!S) { if (HM.on && HM.page !== COP && !HM.dark && D.home && $('tip').hidden) tipSpot('lot'); return; } if (S.over || S.test || busy) return;
+  if (!S) { if (HM.on && HM.page !== COP && !RM && !HM.dark && D.home && $('tip').hidden) tipSpot('lot'); return; } if (S.over || S.test || busy) return;
   const f = F(), p = S.p, idle = $('tip').hidden || Date.now() - TP.t > 5000;
   if (tipNew('foe') && f.mobs.some(m => !m.hide && !hid(m) && Math.max(Math.abs(m.x - p.x), Math.abs(m.y - p.y)) < 5 && Core.visible(f, p, m.x, m.y))) return void tipSpot('foe');
   if (!idle) return; if (tipNew('move')) { TP.turn = S.turn; return void tipSpot('move'); }

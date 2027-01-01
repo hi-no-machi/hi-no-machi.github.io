@@ -76,7 +76,7 @@ const NPCH = [
   { id: 'npc-shroom', k: 'frog', by: 'カエルのケロ', hn: 'きのこの家', tips: ['赤いかさは、れんが。白いもようは、白い石だケロ。', 'まるい屋根は、方眼紙に丸を描いてから建てたケロ。', '小さなきのこを横に置くと、大きいほうが、もっと大きく見えるケロ。', 'まねしてもいいケロ。同じでも、色を変えれば、きみの家だケロ。'] }
 ];
 let npcL = null;
-function npcHomes() { return npcL ||= NPCH.map((h, i) => { const q = npcPlan(h.id); return { id: h.id, by: h.by, hn: h.hn, b: pack16(q.a), u: '', p: cleanProps(q.p), t: 1 + i, v: 1 }; }); }
+function npcHomes() { return npcL ||= NPCH.map((h, i) => { const q = flat(() => npcPlan(h.id)); return { id: h.id, by: h.by, hn: h.hn, b: pack16(q.a), u: '', p: cleanProps(q.p), t: 1 + i, v: 1 }; }); }
 function npcPlan(id) {
   const a = new Uint8Array(GND), p = [], set = (x, y, z, c) => { if (x >= 0 && y >= 0 && z >= 0 && x < HN && y < HH && z < HN) a[cellI(x, y, z)] = c ? BID.get(c) : 0; }, box = (x0, x1, y0, y1, z0, z1, c) => { for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) set(x, y, z, typeof c === 'function' ? c(x, y, z) : c); }, sl = (c, n) => String.fromCharCode(c.charCodeAt(0) + n), mix = (x, y, z) => { const v = Math.sin(x * 12.9 + y * 78.2 + z * 37.7) * 43758.5; return v - Math.floor(v); };
   if (id === 'npc-ship') { // 船は横向き。x が船の長さ

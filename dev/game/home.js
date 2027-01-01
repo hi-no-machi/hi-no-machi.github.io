@@ -31,7 +31,8 @@ const treAt = i => i < 5 ? '地下3階' : i < 7 ? '地下10階' : i < 8 ? '地�
 // ----- 家のデータ -----
 // 地下は家ごとに別の空間。土地の外側へ8マスずつ広がり、10段掘れる（すぐ下の1段だけは土地の中）
 const UD = 10, UW = 8, GND = HN * HN * HH, UN = HN + UW * 2;
-const cellI = (x, y, z) => y >= 0 ? y * 256 + z * 16 + x : GND + (-1 - y) * UN * UN + (z + UW) * UN + x + UW, inLot = (x, y, z) => y >= -1 ? x >= 0 && z >= 0 && x < HN && y < HH && z < HN : y >= -UD && x >= -UW && z >= -UW && x < HN + UW && z < HN + UW;
+let RM = null; const RMAX = 10 * UN * UN, flat = f => { const r = RM; RM = null; try { return f(); } finally { RM = r; } }; // RM：広い部屋（room.js）にいるあいだだけ入る。flat：その間も、ふだんの家のマスで計算する
+const cellI = (x, y, z) => RM ? y * UN * UN + (z + UW) * UN + x + UW : y >= 0 ? y * 256 + z * 16 + x : GND + (-1 - y) * UN * UN + (z + UW) * UN + x + UW, inLot = (x, y, z) => RM ? inRoom(RM, x, y, z) : inLot0(x, y, z), inLot0 = (x, y, z) => y >= -1 ? x >= 0 && z >= 0 && x < HN && y < HH && z < HN : y >= -UD && x >= -UW && z >= -UW && x < HN + UW && z < HN + UW;
 const NATS = new Map(); function natOf(id) { // 掘る前の地下。上は土、下は岩、ところどころに水晶や光るきのこ
   if (NATS.has(id)) return NATS.get(id); const n = new Uint8Array(UD * UN * UN), [A, J, W, U, V] = ['a', 'j', 'w', 'u', 'v'].map(c => BID.get(c)); let s = 7; for (const c of String(id)) s = (s * 31 + c.charCodeAt(0)) % 2147483647 || 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647; r(); r();
   for (let d = 0; d < UD; d++) for (let i = 0; i < UN * UN; i++) { const q = r(); n[d * UN * UN + i] = d < 2 || d === 2 && q < .5 ? A : d > 4 && q < .004 ? U : d > 3 && q < .009 ? V : q > .94 ? W : J; } if (NATS.size > 40) NATS.clear(); NATS.set(id, n); return n;
@@ -41,24 +42,27 @@ function homeArr(b, u, id) { // 地上と地下をつなげた1つの配列。�
   const a = new Uint8Array(GND + UD * UN * UN), n = natOf(id); a.set(unpack16(b)); a.set(n, GND); if (typeof u === 'string' && u.length <= 14000) { let i = GND; for (const m of u.matchAll(RLU)) { const k = m[1] ? +m[1] : 1, v = m[2] === '_' ? 0 : unInk(m[2], m[3]); if (m[2] !== '.' && v !== undefined) a.fill(v, i, Math.min(a.length, i + k)); i += k; if (i >= a.length) break; } } return a;
 }
 function packU(a, id) { const n = natOf(id), t = i => a[GND + i] === n[i] ? '.' : a[GND + i] ? inkOf(a[GND + i]) : '_'; let s = '', i = 0; while (i < n.length) { const c = t(i); let k = 1; while (i + k < n.length && t(i + k) === c) k++; i += k; if (c === '.' && i >= n.length) break; s += (k > 1 ? k : '') + c; } return s; }
-function pack16(a) { let s = '', i = 0, end = Math.min(a.length, GND); while (end && !a[end - 1]) end--; while (i < end) { let n = 1; while (i + n < end && a[i + n] === a[i]) n++; s += (n > 1 ? n : '') + (a[i] ? inkOf(a[i]) : '.'); i += n; } return s; }
-function unpack16(s) { const a = new Uint8Array(HN * HN * HH); if (typeof s !== 'string' || s.length > 14000) return a; let i = 0; for (const m of s.matchAll(RLB)) { const n = m[1] ? +m[1] : 1, v = m[2] === '.' ? 0 : unInk(m[2], m[3]) || 0; for (let k = 0; k < n && i < a.length; k++) a[i++] = v; if (i >= a.length) break; } return a; }
+function pack16(a, max = GND) { let s = '', i = 0, end = Math.min(a.length, max); while (end && !a[end - 1]) end--; while (i < end) { let n = 1; while (i + n < end && a[i + n] === a[i]) n++; s += (n > 1 ? n : '') + (a[i] ? inkOf(a[i]) : '.'); i += n; } return s; }
+function unpack16(s, max = GND) { const a = new Uint8Array(max); if (typeof s !== 'string' || s.length > 14000) return a; let i = 0; for (const m of s.matchAll(RLB)) { const n = m[1] ? +m[1] : 1, v = m[2] === '.' ? 0 : unInk(m[2], m[3]) || 0; for (let k = 0; k < n && i < a.length; k++) a[i++] = v; if (i >= a.length) break; } return a; }
 const CASEN = 9, colOk = (k, e) => k === 'light' ? !!light(e) : k === 'gem' ? TRE.includes(e) : k === 'fig' && FIG.includes(e); // ケースに並べられる数と、並べられる物
 const shown = l => l.flatMap(p => p[0] === 'case' ? p[5].map(i => [i[0], p[1], p[2], p[3], 0, i[1], i[2]]) : p.length > 5 ? [p] : []); // 飾ってある物を、ケースの中も含めて並べる
-function cleanProps(l) { // [種類, x, y, z, 向き, 中身, 日付]
+function cleanProps(l, inn = inLot0) { // [種類, x, y, z, 向き, 中身, 日付]
   const out = []; if (!Array.isArray(l)) return out; for (const p of l.slice(0, 90)) {
-    if (!Array.isArray(p)) continue; const [k, x, y, z, r, e, t] = p; if (![x, y, z].every(Number.isInteger) || !inLot(x, y, z)) continue; const q = [k, x, y, z, pickN(r, 4, 0)], d = num(t, 0, 1e14);
+    if (!Array.isArray(p)) continue; const [k, x, y, z, r, e, t] = p; if (![x, y, z].every(Number.isInteger) || !inn(x, y, z)) continue; const q = [k, x, y, z, pickN(r, 4, 0)], d = num(t, 0, 1e14);
     if (k === 'case') out.push([...q, (Array.isArray(e) ? e : []).filter(i => Array.isArray(i) && colOk(i[0], i[1])).slice(0, CASEN).map(i => [i[0], i[1], num(i[2], 0, 1e14)])]); else if (typeof k === 'string' && Object.hasOwn(PROP, k)) out.push(q); else if (k === 'light' && light(e)) out.push([...q, e, d]); else if (k === 'gem' && TRE.includes(e)) out.push([...q, e, d]); else if (k === 'fig' && FIG.includes(e)) out.push([...q, e, d]); else if (k === 'dish' && Object.hasOwn(ITEMS, String(e))) out.push([...q, e, d]);
   } return out;
 }
 const homeName = s => (typeof s === 'string' ? s : '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').trim().slice(0, 10);
 const parse = s => { try { return typeof s === 'string' && s.length < 20000 ? JSON.parse(s) : s; } catch (e) { return []; } };
-function cleanHome(id, x) { return { id, by: cleanName(x.n), hn: homeName(x.hn), b: typeof x.b === 'string' ? x.b : '', u: typeof x.u === 'string' ? x.u : '', p: cleanProps(parse(x.p)), t: num(x.t, 0, 1e14), v: num(x.v, 0, 1e14) }; }
+function cleanHome(id, x) { return { id, by: cleanName(x.n), hn: homeName(x.hn), b: typeof x.b === 'string' ? x.b : '', u: typeof x.u === 'string' ? x.u : '', p: cleanProps(parse(x.p)), t: num(x.t, 0, 1e14), v: num(x.v, 0, 1e14), r: typeof x.r === 'string' ? x.r : '' }; }
 SH.homes = []; const HM = { page: 0, on: false, view: new Map(), group: grp(), inside: null };
-const myHome = () => D.home && ({ id: D.pid, by: D.ava?.name || AVA0.name, hn: D.home.hn, b: D.home.b, u: D.home.u || '', p: cleanProps(D.home.p), t: D.home.t, v: D.home.v });
+const myHome = () => D.home && ({ id: D.pid, by: D.ava?.name || AVA0.name, hn: D.home.hn, b: D.home.b, u: D.home.u || '', p: cleanProps(D.home.p), t: D.home.t, v: D.home.v, r: D.home.r });
 const homes = () => { const m = myHome(), l = SH.homes.filter(h => h.id !== D.pid); if (m) { const s = SH.homes.find(h => h.id === D.pid); l.push(s ? { ...m, t: s.t } : m); } l.push(...npcHomes()); return l.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)); }; // 先に建てた人から順に区画が決まる
 const rankOf = id => homes().findIndex(h => h.id === id), lotAt = i => { const k = i % PER; return [HC[0] + (k % 4 - 1.5) * LOTX - 4, HC[1] + (Math.floor(k / 4) - 1) * LOTZ - 4]; };
-function onHomes(s) { SH.homes = rows(s).filter(x => idOk(x.id)).map(x => cleanHome(x.id, x)); if (s.metadata.fromCache) return; const m = SH.homes.find(h => h.id === D.pid); twHome(m); D.pend = D.pend.filter(q => q.o !== 'h' || !(m && D.home && m.v >= D.home.v)); save(); if (!S && !MK.on && !BM.on) refreshHill(); }
+function onHomes(s) { SH.homes = rows(s).filter(x => idOk(x.id)).map(x => cleanHome(x.id, x)); if (s.metadata.fromCache) return; const m = SH.homes.find(h => h.id === D.pid); twHome(m); D.pend = D.pend.filter(q => q.o !== 'h' || !(m && D.home && m.v >= D.home.v)); homeMend(m); save(); if (!S && !MK.on && !BM.on) refreshHill(); }
+function homeMend(m) { // 街にある自分の家から、形や部屋が抜けていたら、手もとの家を1度だけ送り直す（前の版の端末が保存したときや、色をぬった家が空で保存されていたとき）
+  if (HM.mend || !m || !D.home || D.pend.some(q => q.o === 'h') || !(D.home.b && !m.b || D.home.u && !m.u || D.home.r && !m.r)) return; HM.mend = true; sendHome();
+}
 function sendHome() { D.pend = D.pend.filter(q => q.o !== 'h'); ask({ o: 'h' }); }
 
 // ----- ブロックの模様 -----
@@ -82,9 +86,9 @@ const uvOf = (s, u, v) => { const n = TILES[s], e = .02; return [(n % 8 + e + u 
 const FACES = [[1, 0, 0, [1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], [-1, 0, 0, [0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], [0, 1, 0, [0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], [0, -1, 0, [0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], [0, 0, 1, [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], [0, 0, -1, [1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]]];
 const UVS = [[0, 0], [1, 0], [1, 1], [0, 1]], AOK = [.56, .72, .87, 1];
 function meshOf(a, top = HH) { // ブロックの見えている面だけを、1つの形にまとめる
-  const out = { solid: [[], [], [], []], clear: [[], [], [], []], glow: [[], [], [], []] }, id = (x, y, z) => inLot(x, y, z) && y < top ? a[cellI(x, y, z)] : 0, UG = a.length > GND, full = (x, y, z) => { const v = id(x, y, z); return v && !BDEF[v].k || y < 0 && (UG ? y < top && !inLot(x, y, z) : x >= 0 && z >= 0 && x < HN && z < HN) ? 1 : 0; }, lo = !UG ? 0 : top <= 0 || a.indexOf(0, GND) >= 0 ? -UD : -1;
+  const out = { solid: [[], [], [], []], clear: [[], [], [], []], glow: [[], [], [], []] }, id = (x, y, z) => inLot(x, y, z) && y < top ? a[cellI(x, y, z)] : 0, UG = !RM && a.length > GND, full = (x, y, z) => { const v = id(x, y, z); return v && !BDEF[v].k || y < 0 && (RM ? true : UG ? y < top && !inLot(x, y, z) : x >= 0 && z >= 0 && x < HN && z < HN) ? 1 : 0; }, lo = !UG ? 0 : top <= 0 || a.indexOf(0, GND) >= 0 ? -UD : -1;
   const quad = (o, ps, n, s, sh) => { for (const i of ps.length === 3 ? [0, 1, 2] : sh && sh[0] + sh[2] < sh[1] + sh[3] ? [1, 2, 3, 1, 3, 0] : [0, 1, 2, 0, 2, 3]) { o[0].push(...ps[i].map(v => v * HB)); o[1].push(...n); o[2].push(...uvOf(s, ...(ps.length === 3 ? [[0, 0], [1, 0], [0, 1]] : UVS)[i])); const k = sh ? sh[i] : 1; o[3].push(k, k, k); } };
-  for (let y = lo; y < top; y++) for (let e = y < -1 ? UW : 0, z = -e; z < HN + e; z++) for (let x = -e; x < HN + e; x++) {
+  for (let y = lo; y < top; y++) for (let e = RM || y < -1 ? UW : 0, z = -e; z < HN + e; z++) for (let x = -e; x < HN + e; x++) {
     const v = a[cellI(x, y, z)]; if (!v) continue; const B = BDEF[v];
     if (B.k === 'slope') { const R = ([px, py, pz]) => { let u = px - .5, w = pz - .5; for (let i = 0; i < B.r; i++) [u, w] = [-w, u]; return [x + u + .5, y + py, z + w + .5]; }, N = ([nx, ny, nz]) => { for (let i = 0; i < B.r; i++) [nx, nz] = [-nz, nx]; return [nx, ny, nz]; }, o = out.solid; quad(o, [[0, 0, 1], [1, 0, 1], [1, 1, 0], [0, 1, 0]].map(R), N([0, .707, .707]), B.s); quad(o, [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]].map(R), N([0, 0, -1]), B.s); quad(o, [[0, 0, 0], [0, 0, 1], [0, 1, 0]].map(R), N([-1, 0, 0]), B.s); quad(o, [[1, 0, 1], [1, 0, 0], [1, 1, 0]].map(R), N([1, 0, 0]), B.s); if (!full(x, y - 1, z)) quad(o, [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]].map(R), [0, -1, 0], B.s); continue; }
     for (const [dx, dy, dz, ...c] of FACES) {
@@ -150,46 +154,47 @@ function lotTop(i, h, a) { // 土地の表面。掘ったところは穴にな�
 }
 function drawHome(h, i, top) { // 1軒を作り直す
   let v = HM.view.get(i); const stk = h ? stockOf(h.id).map(x => x.k) : [], key = h ? `${h.id}|${h.v}|${h.hn}|${twHid(h.id)}|${top ?? ''}|${stk}` : 'empty'; if (v?.key === key) return v; const pk = h?.pk && `${h.pk}|${stk}`, keep = pk && v?.pk === pk ? v : null; if (v) { if (keep) { v.pm.removeFromParent(); v.bm.removeFromParent(); } HM.group.remove(v.g); wipe(v.g); }
-  const g = grp(), [x, z] = lotAt(i); const bm = keep?.bm || lotBase(i, h), pm = keep?.pm || (h && propsMesh(top === undefined ? h.p : h.p.filter(p => p[2] < top), h.hn, stk)); g.add(bm); v = { key, g, h, a: null, mats: [], pk, bm, pm, top }; // 家具が同じなら使い回して軽くする
+  const g = grp(), [x, z] = lotAt(i); const bm = keep?.bm || (h?.rm ? roomShell(h.rm) : lotBase(i, h)), pm = keep?.pm || (h && propsMesh(top === undefined ? h.p : h.p.filter(p => p[2] < top), h.hn, stk)); g.add(bm); v = { key, g, h, a: null, mats: [], pk, bm, pm, top }; // 家具が同じなら使い回して軽くする
   if (h) { v.a = h.a || homeArr(h.b, h.u, h.id); const m = grp(); m.position.set(x, .03, z); m.add(meshOf(v.a, top), pm); g.add(m); m.traverse(o => { if (o.material) v.mats.push(o.material); }); }
-  if (!(top <= 0)) g.add(v.gm = lotTop(i, h, v.a)); if (h) twFog(g, h, x, z); HM.group.add(g); HM.view.set(i, v); return v;
+  if (!(top <= 0) && !RM) g.add(v.gm = lotTop(i, h, v.a)); if (h) twFog(g, h, x, z); HM.group.add(g); HM.view.set(i, v); return v;
 }
 function refreshHill() { // 今いる丁目の12軒をそろえる
-  if (!HM.on) return; const l = HM.page === COP ? coHomes() : homes().slice(HM.page * PER, HM.page * PER + PER); for (let i = 0; i < PER; i++) drawHome(l[i], i); HM.inside = HM.inIdx = null; hillSpots();
+  if (!HM.on) return; if (RM) return roomRefresh(); const l = HM.page === COP ? coHomes() : homes().slice(HM.page * PER, HM.page * PER + PER); for (let i = 0; i < PER; i++) drawHome(l[i], i); HM.inside = HM.inIdx = null; hillSpots();
 }
 function hillSpots() {
-  if (!HM.on) return; for (const s of HM.signs || []) { TS.remove(s); s.material.map.dispose(); s.material.dispose(); } HM.signs = []; spotsT = [{ id: 'back', x: HC[0], z: HC[1] - 22, r: 1.6 }, { id: 'guide', x: HC[0] + 2.6, z: HC[1] - 19, r: 1.4 }];
+  if (!HM.on) return; for (const s of HM.signs || []) { TS.remove(s); s.material.map.dispose(); s.material.dispose(); } HM.signs = []; if (RM) return roomSpots(); spotsT = [{ id: 'back', x: HC[0], z: HC[1] - 22, r: 1.6 }, { id: 'guide', x: HC[0] + 2.6, z: HC[1] - 19, r: 1.4 }];
   HM.signs.push(sign('街へ戻る', HC[0], 2.2, HC[1] - 23.2), sign('丘の案内板', HC[0] + 2.6, 2, HC[1] - 19.8)); for (const [i, v] of HM.view) if (v.h) { const [x, z] = lotAt(i), mine = v.h.id === D.pid; spotsT.push({ id: v.h.co !== undefined ? 'co' : mine ? 'lot' : 'visit', x: x + 4, z: z + 8.7, r: 1.5, h: v.h }); HM.signs.push(sign(v.h.hn || `${v.h.by}の家`, x + 6.7, .75, z + 8.3)); }
 }
 function hillBack() { // 街を作り直したあとに呼ぶ
-  HM.dark = false; HM.deep = null; for (const c of HM.group.children) c.visible = true; for (const q of HM.view.values()) { q.bm.visible = true; if (q.gm) q.gm.visible = true; }   if (!HM.on) return; if (!hillBase) { hillBase = hillGround(); add(hillBase, 'box', 0x7a4f32, HC[0] + 2.6, .7, HC[1] - 19.8, .12, 1.4, .12); add(hillBase, 'box', 0xa9743f, HC[0] + 2.6, 1.1, HC[1] - 19.75, 1.3, .8, .08); add(hillBase, 'box', 0xfff6e2, HC[0] + 2.6, 1.1, HC[1] - 19.7, 1.05, .6, .03); HM.group.add(hillBase); } TS.add(HM.group); HM.signs = []; refreshHill();
+  HM.dark = false; HM.deep = null; for (const c of HM.group.children) c.visible = true; for (const q of HM.view.values()) { q.bm.visible = true; if (q.gm) q.gm.visible = true; }   if (!HM.on) return; if (!hillBase) { hillBase = hillGround(); add(hillBase, 'box', 0x7a4f32, HC[0] + 2.6, .7, HC[1] - 19.8, .12, 1.4, .12); add(hillBase, 'box', 0xa9743f, HC[0] + 2.6, 1.1, HC[1] - 19.75, 1.3, .8, .08); add(hillBase, 'box', 0xfff6e2, HC[0] + 2.6, 1.1, HC[1] - 19.7, 1.05, .6, .03); HM.group.add(hillBase); } TS.add(HM.group); hillBase.visible = !RM; if (RM) roomLight(); HM.signs = []; refreshHill();
 }
 function toHill(id) { // 丘へ行く。id があればその人の家の前へ
-  const r = id ? rankOf(id) : -1; HM.on = true; HM.page = r >= 0 ? Math.floor(r / PER) : HM.page === COP ? 0 : HM.page; for (const v of HM.view.values()) { HM.group.remove(v.g); wipe(v.g); } HM.view.clear(); solid = []; if (r >= 0) { const [x, z] = lotAt(r); me.position.set(x + 4, 0, z + 9.2); me.ang = Math.PI; } else { me.position.set(HC[0], 0, HC[1] - 19.5); me.ang = 0; }
+  roomOff(); const r = id ? rankOf(id) : -1; HM.on = true; HM.page = r >= 0 ? Math.floor(r / PER) : HM.page === COP ? 0 : HM.page; for (const v of HM.view.values()) { HM.group.remove(v.g); wipe(v.g); } HM.view.clear(); solid = []; if (r >= 0) { const [x, z] = lotAt(r); me.position.set(x + 4, 0, z + 9.2); me.ang = Math.PI; } else { me.position.set(HC[0], 0, HC[1] - 19.5); me.ang = 0; }
   goal = null; camT.copy(me.position); buildTown(); townHud(); tell(true); SFX.floor(); if (!D.home && !tipSpot('hill')) say('空いている土地がある。案内板で自分の土地をもらえる', 'good');
 }
 function gateGo(p, vz) { // 街の南の門をくぐったら、そのまま丘へ。戻った直後は、一度立ち止まるまで飛ばさない
   if (vz <= 0 || p.z < 17.3 || Math.abs(p.x) > 2.6 || HM.wait || HM.going || NG.on) return;
   HM.going = true; setTimeout(() => { HM.going = false; if (!HM.on && !S && !NG.on && !DU.on && $('sheet').hidden) toHill(); }, 0);
 }
-function toTown() { HM.on = false; HM.wait = true; TS.remove(HM.group); me.position.set(0, 0, 15.4); me.ang = Math.PI; goal = null; camT.copy(me.position); buildTown(); townHud(); tell(true); SFX.floor(); }
+function toTown() { roomOff(); HM.on = false; HM.wait = true; TS.remove(HM.group); me.position.set(0, 0, 15.4); me.ang = Math.PI; goal = null; camT.copy(me.position); buildTown(); townHud(); tell(true); SFX.floor(); }
 
 // ----- 家の中を歩く -----
 const solidAt = (v, x, y, z) => { if (!inLot(x, y, z)) return y < 0; const q = v.a[cellI(x, y, z)]; return q && BDEF[q].c !== 'y'; };
-function lotUnder(x, z) { if (HM.deep != null) { const v = HM.view.get(HM.deep); if (v?.a) return [v, ...lotAt(HM.deep), HM.deep]; HM.deep = null; } for (const [i, v] of HM.view) if (v.a) { const [lx, lz] = lotAt(i); if (x > lx - .3 && z > lz - .3 && x < lx + 8.3 && z < lz + 8.3) return [v, lx, lz, i]; } return null; }
+function lotUnder(x, z) { if (RM) { const v = HM.view.get(ROOMI); return v?.a ? [v, ...lotAt(ROOMI), ROOMI] : null; } if (HM.deep != null) { const v = HM.view.get(HM.deep); if (v?.a) return [v, ...lotAt(HM.deep), HM.deep]; HM.deep = null; } for (const [i, v] of HM.view) if (v.a) { const [lx, lz] = lotAt(i); if (x > lx - .3 && z > lz - .3 && x < lx + 8.3 && z < lz + 8.3) return [v, lx, lz, i]; } return null; }
 function groundAt(x, z, y) { // 立てる高さ。壁なら null。1段なら登れる
-  const L = lotUnder(x, z); if (!L) return 0; const [v, lx, lz] = L; let g = -UD * HB;
+  const L = lotUnder(x, z); if (!L) return 0; const [v, lx, lz] = L; if (RM && !inLot(Math.floor((x - lx) / HB), 0, Math.floor((z - lz) / HB))) return null; let g = -UD * HB;
   for (const [a, b] of [[0, 0], [.2, 0], [-.2, 0], [0, .2], [0, -.2]]) { const cx = Math.floor((x + a - lx) / HB), cz = Math.floor((z + b - lz) / HB), max = Math.floor((y + .56) / HB); for (let k = max; k > -UD; k--) if (solidAt(v, cx, k - 1, cz)) { g = Math.max(g, k * HB); break; } }
   for (const [a, b] of [[0, 0], [.2, 0], [-.2, 0], [0, .2], [0, -.2]]) { const cx = Math.floor((x + a - lx) / HB), cz = Math.floor((z + b - lz) / HB), k = Math.round(g / HB); for (let j = k; j < k + 3; j++) if (solidAt(v, cx, j, cz)) return null; } return g;
 }
 function hillMove(p, ox, oz) {
   const nx = p.x, nz = p.z; p.x = ox; p.z = oz; let g = groundAt(nx, nz, p.y); if (g !== null) { p.x = nx; p.z = nz; } else if (groundAt(nx, oz, p.y) !== null) p.x = nx; else if (groundAt(ox, nz, p.y) !== null) p.z = nz;
+  if (RM) { const [x, z] = lotAt(ROOMI), m = .24; p.x = Math.min(x + RM.x1 * HB - m, Math.max(x + RM.x0 * HB + m, p.x)); p.z = Math.min(z + RM.z1 * HB - m, Math.max(z + RM.z0 * HB + m, p.z)); return; }
   if (HM.deep != null) return; const a = (p.x - HC[0]) / 27, b = (p.z - HC[1]) / 23.4, e = Math.hypot(a, b); if (e > 1) { p.x = HC[0] + a / e * 27; p.z = HC[1] + b / e * 23.4; }
 }
 const clipP = new T.Plane(new T.Vector3(0, -1, 0), 0); R.localClippingEnabled = true;
 function inHouse([v, lx, lz], was) { // 家の中か。16方向を見て、ほとんどが壁なら中。屋根があれば少しゆるめ、出入りでちらつかないよう差をつける（外の軒下は8〜9方向が壁になるので、そこまではゆるめない）
   const p = me.position, k0 = Math.round(p.y / HB), X = (p.x - lx) / HB, Z = (p.z - lz) / HB, on = (x, y, z) => solidAt(v, Math.floor(x), y, Math.floor(z)); if (p.y < -.3) return true; let n = 0, roof = false; for (let k = k0 + 3; k < HH && !roof; k++) roof = on(X, k, Z);
-  for (let i = 0; i < 16; i++) { const c = Math.cos(i * .3927), s = Math.sin(i * .3927); for (let r = .5; r < 23; r += .5) { const x = X + c * r, z = Z + s * r; if (x < 0 || z < 0 || x >= HN || z >= HN) break; if (on(x, k0 + 1, z) || on(x, k0 + 2, z)) { n++; break; } } } return n >= (roof ? 11 : 12) - (was ? 1 : 0);
+  for (let i = 0; i < 16; i++) { const c = Math.cos(i * .3927), s = Math.sin(i * .3927); for (let r = .5; r < 23; r += .5) { const x = X + c * r, z = Z + s * r; if (RM ? !inLot(Math.floor(x), 0, Math.floor(z)) : x < 0 || z < 0 || x >= HN || z >= HN) break; if (on(x, k0 + 1, z) || on(x, k0 + 2, z)) { n++; break; } } } return n >= (roof ? 11 : 12) - (was ? 1 : 0);
 }
 // 外にいて家のかげに入ったときは、家を透かさず、自分の影の形だけを家の上に出す
 const ghostM = new T.MeshBasicMaterial({ color: 0x4b3a5e, fog: false, depthFunc: T.GreaterDepth, depthWrite: false });
@@ -201,7 +206,7 @@ function behind() { // カメラと自分のあいだに、ブロックがある
   const p = me.position, d = cam.position.clone().sub(p), n = d.length(); d.divideScalar(n); for (const [w, h] of [[-.24, .9], [.24, .9], [0, .25]]) for (let r = .2; r < n; r += .2) { const y = p.y + h + d.y * r; if (y > HH * HB) break; const x = p.x + w + d.x * r, z = p.z + d.z * r, L = lotUnder(x, z); if (L && solidAt(L[0], Math.floor((x - L[1]) / HB), Math.floor(y / HB), Math.floor((z - L[2]) / HB))) return true; } return false;
 }
 function hillCam(k) { // 画面を近づけても、カメラが高い家の中へ入らないところまで引く
-  if (HM.on && !HM.dark) for (; k < 1.2; k += .05) { const L = lotUnder(camT.x, camT.z + 6.6 * k); if (!L || L[0] === HM.inside || camT.y + 6.6 * k > topOf(L[0]) + .4) break; } return k;
+  if (HM.on && !HM.dark && !RM) for (; k < 1.2; k += .05) { const L = lotUnder(camT.x, camT.z + 6.6 * k); if (!L || L[0] === HM.inside || camT.y + 6.6 * k > topOf(L[0]) + .4) break; } return k;
 }
 const topOf = v => { if (v.hi === undefined) { v.hi = 0; for (let i = GND - 1; i >= 0; i--) if (v.a[i]) { v.hi = ((i >> 8) + 1) * HB; break; } } return v.hi; };
 const UNDER = .6, isUnder = () => HM.on && (BM.on && BM.view === 'top' ? BM.cut <= 0 : HM.deep != null && me.position.y < -UNDER);
@@ -224,7 +229,7 @@ const ornText = ([k, , , , , e, t], h) => { const w = t ? `${day(t)}、${h.by}�
 // ----- 案内板と、家の様子 -----
 Object.assign(VS, {
   guide() { const l = homes(); sheet(`${head('丘の案内板')}${D.home ? '' : `<div class="card"><b>自分の土地をもらう</b><p>はじめはテント暮らし。こはくをためて、小さな家、広い家へと育てていきます。</p><button data-rk="claim">土地とテントをもらう</button></div>`}<h3>丘の家（${l.length}軒）</h3>${l.length ? `<div class="list">${l.map((h, i) => `<button class="it" data-go="${esc(h.id)}"><span>${esc(h.hn || h.by + 'の家')}<small>${esc(h.by)}　${Math.floor(i / PER) + 1}丁目${h.id === D.pid ? '　あなたの家' : ''}　飾り${shown(h.p).length}つ${stallsOf(h) && stockOf(h.id).length ? `　お店に${stockOf(h.id).length}品` : ''}</small></span></button>`).join('')}</div>` : '<p class="how">まだ誰も住んでいません。最初の住人になれます。</p>'}`); SH.view = 'guide'; },
-  visit() { const h = near?.h; if (!h) return; const o = shown(h.p); sheet(`${head(esc(h.hn || h.by + 'の家'))}<p>${esc(h.by)}さんの家。自由に中へ入って見てまわれます。</p>${o.length ? `<h3>飾ってある物（${o.length}）</h3><div class="tales">${o.map(p => `<div class="orn">${p[0] === 'light' ? flame(light(p[5])) : `<canvas width="${PX}" height="${PX}" data-th="D:${p[0]}:${esc(p[5])}"></canvas>`}<span>${esc(ornText(p, h))}</span></div>`).join('')}</div>` : '<p class="how">まだ飾りはないようです。</p>'}${twButton(h.id, h.by)}`); for (const c of $('sheet').querySelectorAll('[data-th]')) thumb(c.dataset.th, c); }
+  visit() { const h = near?.h; if (!h) return; const o = shown(h.p); sheet(`${head(esc(h.hn || h.by + 'の家'))}<p>${esc(h.by)}さんの家。自由に中へ入って見てまわれます。</p>${o.length ? `<h3>飾ってある物（${o.length}）</h3><div class="tales">${o.map(p => `<div class="orn">${p[0] === 'light' ? flame(light(p[5])) : `<canvas width="${PX}" height="${PX}" data-th="D:${p[0]}:${esc(p[5])}"></canvas>`}<span>${esc(ornText(p, h))}</span></div>`).join('')}</div>` : '<p class="how">まだ飾りはないようです。</p>'}${roomCan(h) ? `<button class="big" data-room="${esc(h.id)}">奥の部屋を見せてもらう</button>` : ''}${twButton(h.id, h.by)}`); for (const c of $('sheet').querySelectorAll('[data-th]')) thumb(c.dataset.th, c); }
 });
 $('sheet').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || S) return; 
@@ -235,17 +240,17 @@ $('sheet').addEventListener('click', e => {
 const CS = { at: null, tab: 'light', n: 60 };
 const colName = (k, e) => k === 'light' ? light(e).n : k === 'fig' ? `${MOBS[e].n}の置物` : e, colPic = (k, e) => k === 'light' ? flame(light(e)) : `<canvas width="${PX}" height="${PX}" data-th="D:${k}:${esc(e)}"></canvas>`;
 function kept(k) { // まだどこにも飾っていない物
-  if (k === 'light') { const u = new Set(shown(cleanProps(D.home?.p)).filter(p => p[0] === 'light').map(p => p[5])); return Object.keys(D.lights).filter(i => light(i) && !u.has(i)).reverse().map(i => ({ e: i, t: D.lights[i].t })); }
+  if (k === 'light') { const u = new Set(shown(allP()).filter(p => p[0] === 'light').map(p => p[5])); return Object.keys(D.lights).filter(i => light(i) && !u.has(i)).reverse().map(i => ({ e: i, t: D.lights[i].t })); }
   if (k === 'fig') return FIG.filter(i => D.lights[`o.${i}`] && !usedOf('fig', i)).map(i => ({ e: i, t: D.lights[`o.${i}`].t })); return TRE.map(i => ({ e: i, n: D.tre.filter(x => x === i).length - usedOf('gem', i) })).filter(x => x.n > 0);
 }
 function caseView(q, h, stay) {
-  const mine = h.id === D.pid, sc = stay ? $('sheet').firstElementChild.scrollTop : 0; CS.at = [q[1], q[2], q[3]]; if (mine) q = cleanProps(D.home.p).find(p => p[0] === 'case' && CS.at.every((v, i) => v === p[i + 1])) || q; CS.h = h; const l = q[5];
+  const mine = h.id === D.pid, sc = stay ? $('sheet').firstElementChild.scrollTop : 0; CS.at = [q[1], q[2], q[3]]; if (mine) q = (h.rm ? roomP() : homeP()).find(p => p[0] === 'case' && CS.at.every((v, i) => v === p[i + 1])) || q; CS.h = h; const l = q[5];
   const cell = i => l[i] ? `<${mine ? 'button data-co="' + i + '"' : 'div'}>${colPic(...l[i])}<span>${esc(colName(...l[i]))}</span></${mine ? 'button' : 'div'}>` : '<div class="slot">あき</div>'; let out = `${head(mine ? 'コレクションケース' : `${esc(h.by)}さんのケース`)}<h3>並べている物（${l.length} / ${CASEN}）</h3><div class="cgrid">${Array.from({ length: CASEN }, (_, i) => cell(i)).join('')}</div>`;
   if (mine) { const k = { light: kept('light'), gem: kept('gem'), fig: kept('fig') }, c = k[CS.tab]; out += `<h3>しまってある物</h3><p class="how">押すとケースに並びます。並べた物を押すと、ここに戻ります。</p><div class="ctab">${[['light', '灯'], ['gem', '宝'], ['fig', '置物']].map(([t, n]) => `<button data-ct="${t}" class="${t === CS.tab ? 'on' : ''}">${n} ${k[t].reduce((s, x) => s + (x.n || 1), 0)}</button>`).join('')}</div>${c.length ? `<div class="cgrid">${c.slice(0, CS.n).map(x => `<button data-ci="${esc(x.e)}">${colPic(CS.tab, x.e)}<span>${esc(colName(CS.tab, x.e))}</span>${x.n > 1 ? `<small>${x.n}</small>` : ''}</button>`).join('')}</div>${c.length > CS.n ? '<button data-cm="1">もっと見る</button>' : ''}` : '<p class="how">今は何もありません。</p>'}`; }
   sheet(out); $('sheet').firstElementChild.scrollTop = sc; for (const x of $('sheet').querySelectorAll('[data-th]')) thumb(x.dataset.th, x);
 }
 $('sheet').addEventListener('click', e => {
   const b = e.target.closest('button'), q = b?.dataset; if (!b || S || !(q.co || q.ci || q.ct || q.cm)) return; if (q.ct) { CS.tab = q.ct; CS.n = 60; } if (q.cm) CS.n += 90;
-  if (q.co || q.ci) { const p = cleanProps(D.home.p), c = p.find(x => x[0] === 'case' && CS.at.every((v, i) => v === x[i + 1])); if (!c) return sheet(''); if (q.co) { c[5].splice(+q.co, 1); beep(420, .08, 'sine', .06, 300); } else { if (c[5].length >= CASEN) { say('このケースはいっぱいです'); beep(160, .09); return; } const x = kept(CS.tab).find(i => i.e === q.ci); if (!x) return; c[5].push([CS.tab, x.e, x.t || Date.now()]); tune([660, 880]); } D.home.p = p; D.home.v = Date.now(); save(); sendHome(); refreshHill(); autoTrials(); }
+  if (q.co || q.ci) { const rm = !!CS.h.rm, p = rm ? roomP() : homeP(), c = p.find(x => x[0] === 'case' && CS.at.every((v, i) => v === x[i + 1])); if (!c) return sheet(''); if (q.co) { c[5].splice(+q.co, 1); beep(420, .08, 'sine', .06, 300); } else { if (c[5].length >= CASEN) { say('このケースはいっぱいです'); beep(160, .09); return; } const x = kept(CS.tab).find(i => i.e === q.ci); if (!x) return; c[5].push([CS.tab, x.e, x.t || Date.now()]); tune([660, 880]); } if (rm) D.home.r = { ...cleanRoom(D.home.r), p }; else D.home.p = p; D.home.v = Date.now(); save(); sendHome(); refreshHill(); autoTrials(); }
   caseView(['case', ...CS.at, 0, []], CS.h, true);
 });

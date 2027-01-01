@@ -25,9 +25,10 @@ function lifeUp(k, a, l) {
   if ([3, 5, 7].some(x => a < x && l >= x)) setTimeout(() => say(`${FOLK[L.who].n}が、声をかけたそうにしている`), 3200);
 }
 function lifeTalk(w) { const k = LIFEK.find(k => LIFE[k].who === w), n = D.wh[k] || 0; if (n > 2 || lifeLv(k) < [3, 5, 7][n]) return false; D.wh[k] = n + 1; save(); tune([392, 523]); sheet(`<div class="h"><h2>${FOLK[w].n}</h2><button class="x" data-close>閉じる</button></div><div class="lore"><small>${LIFE[k].n}の腕前「${LTITLE[lifeLv(k) - 1]}」</small><p>${WHISPER[k][n]}</p></div>`); return true; }
-function homeScore() { // 家の見ばえ：使った材料と家具の種類が多いほど、大きく上がる。広さだけでは伸びにくい
+const homeScore = () => flat(homeScore0);
+function homeScore0() { // 家の見ばえ：使った材料と家具の種類が多いほど、大きく上がる。広さだけでは伸びにくい
   if (!D.home) return 0; const a = homeArr(D.home.b, '', D.pid), kinds = new Set(); let n = 0; for (let y = 0; y < HH; y++) for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) { const v = a[cellI(x, y, z)]; if (v) { n++; kinds.add(v); } }
-  const p = cleanProps(D.home.p), pk = new Set(p.map(q => q[0])); return Math.round(kinds.size * 9 + pk.size * 11 + Math.min(p.length, 60) * 2.5 + Math.min(n, 900) / 6);
+  const p = [...homeP(), ...roomP()], pk = new Set(p.map(q => q[0])); return Math.round(kinds.size * 9 + pk.size * 11 + Math.min(p.length, 60) * 2.5 + Math.min(n, 900) / 6);
 }
 function lifeHome() { life('build', homeScore(), true); }
 function lifeView() {

@@ -20,7 +20,7 @@ function trialView() {
   sheet(`${head('灯の祠')}${shTabs('trial')}<p>沈んだ街では、一人前になる日に12の試練に挑んだといいます。果たすと、混ぜても生まれない<b>試練の灯</b>が灯ります。${n}/12</p><div class="trs">${Object.entries(TR).map(([k, [s, t, d, y]], i) => { const h = D.lights[`t.${k}`], extra = k === 'four' && !h && D.row?.length ? `（あと${4 - D.row.length}人）` : ''; return `<div class="card${h ? ' ok' : ''}"><div class="trh">${h ? flame(light(`t.${k}`)) : `<i>${i + 1}</i>`}<div><small>${'★'.repeat(s)}${'☆'.repeat(3 - s)}</small><b>${t}</b></div></div><p>${h ? `「${light(`t.${k}`).n}」　${light(`t.${k}`).st}` : d + extra}</p>${TKIND[y] && (!h || y === 'go') ? `<button data-tr="${k}">${h ? 'もう一度' : TKIND[y]}</button>` : ''}</div>`; }).join('')}</div>`); SH.view = 'trial';
 }
 function autoTrials() { // 家のようすだけで決まる試練
-  if (!D.home) return; if (shown(cleanProps(D.home.p)).length >= 10) passTrial('show', '家に10個以上の飾りを並べた'); if (!D.lights['t.root'] && D.home.u) { const a = homeArr('', D.home.u, D.pid); if (a.indexOf(0, GND + (UD - 1) * UN * UN) >= 0) passTrial('root', '地下の一番下まで掘った'); }
+  if (!D.home) return; if (shown([...homeP(), ...roomP()]).length >= 10) passTrial('show', '家に10個以上の飾りを並べた'); if (!D.lights['t.root'] && D.home.u) { const a = homeArr('', D.home.u, D.pid); if (a.indexOf(0, GND + (UD - 1) * UN * UN) >= 0) passTrial('root', '地下の一番下まで掘った'); }
 }
 
 // ----- 洞窟の試練 -----

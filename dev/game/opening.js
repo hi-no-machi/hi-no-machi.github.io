@@ -71,7 +71,7 @@ const STEPS = [
 const stepNow = () => D.fs ? STEPS.findIndex((_, i) => !D.fs.includes(i)) : -1;
 const stepCard = () => { const n = stepNow(); return n < 0 ? '' : `<div class="card fsteps"><b>はじめの一歩</b>${STEPS.map(([a, b], i) => `<p class="${D.fs.includes(i) ? 'ok' : i === n ? 'now' : ''}"><i>${D.fs.includes(i) ? '済' : i + 1}</i><span>${a}${i === n ? `<small>${b}</small>` : ''}</span></p>`).join('')}</div>`; };
 function stepAim() { // 次の一歩の行き先。丘にいるときに街の用事なら、街への出口
-  if (NG.on || HM.dark) return null; if (NX.go) { const g = nxAim(); if (g || NX.go) return g || null; } const n = stepNow(); if (n < 0 || D.tip.all) return null; if (HM.on && (n !== 3 || HM.page === COP)) return spotsT.find(s => s.id === 'back') || null; if (n === 1 && have('wheat') < 2) return PLOT(0); return STEPS[n][3]() || null;
+  if (NG.on || HM.dark || RM && !NX.go) return null; if (NX.go) { const g = nxAim(); if (g || NX.go) return g || null; } const n = stepNow(); if (n < 0 || D.tip.all) return null; if (HM.on && (n !== 3 || HM.page === COP)) return spotsT.find(s => s.id === 'back') || null; if (n === 1 && have('wheat') < 2) return PLOT(0); return STEPS[n][3]() || null;
 }
 const STEPD = { near: ['種をまく', '料理する', '頼みごとを見る', '案内板を見る', '洞窟へ潜る'] };
 function stepText(n, d) { // 近づいたら、押すボタンの名前を教える

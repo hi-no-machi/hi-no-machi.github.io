@@ -25,7 +25,7 @@ function shards(c, s, n, pow = 1, face) {
   for (let i = 0; i < n; i++) { const m = new T.Mesh(shardGeo(s), fxMat(lit)), z = .05 + Math.random() * .075, r = () => (Math.random() - .5) * HB * .9; m.scale.setScalar(z); m.castShadow = !lit; m.position.set(o.x + r(), o.y + r(), o.z + r()); if (face) face.forEach((f, k) => { if (f) m.position.setComponent(k, o.getComponent(k) + f * (HB / 2 + .03)); }); m.rotation.set(Math.random() * 6, Math.random() * 6, 0); TS.add(m); const v = m.position.clone().sub(o).multiplyScalar(5 * pow); v.y += (1.2 + Math.random() * 1.8) * pow; FX.list.push({ k: 'shard', m, v, t: 0, end: .55 + Math.random() * .5, z, low, w: (Math.random() - .5) * 14 }); }
 }
 function dust(c, col = 0xf3e7cf, n = 7) { if (calm) return; const o = cellPos(c); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + Math.random() * .4, m = new T.Mesh(G.ball, new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .55, depthWrite: false })); m.position.set(o.x + Math.cos(a) * HB * .55, o.y - HB * .42, o.z + Math.sin(a) * HB * .55); m.scale.setScalar(.05); TS.add(m); FX.list.push({ k: 'dust', m, own: 1, t: 0, end: .38, v: new T.Vector3(Math.cos(a) * 1.1, .35, Math.sin(a) * 1.1) }); } }
-const unit = {}; function unitBlock(id) { if (!unit[id]) { const a = new Uint8Array(HN * HN * HH); a[0] = id; const m = meshOf(a); m.children.forEach(o => { o.position.set(-HB / 2, -HB / 2, -HB / 2); }); unit[id] = m; } return unit[id].clone(); }
+const unit = {}; function unitBlock(id) { if (!unit[id]) { const a = new Uint8Array(HN * HN * HH); a[0] = id; const m = flat(() => meshOf(a)); m.children.forEach(o => { o.position.set(-HB / 2, -HB / 2, -HB / 2); }); unit[id] = m; } return unit[id].clone(); }
 function flyIn(m, c, z) { // 砕けたあとに小さな素材がはねて、袋へ吸いこまれる
   const g = grp(); g.add(m); g.position.copy(cellPos(c)); g.scale.setScalar(z); TS.add(g); FX.list.push({ k: 'item', m: g, t: 0, end: 9, z, low: floorAt(c) + .14, v: new T.Vector3((Math.random() - .5) * 1.4, 3.1, (Math.random() - .5) * 1.4) });
 }
@@ -71,7 +71,7 @@ function armStep(dt) { // 振り上げて、勢いよく下ろす
 
 // ----- 歩く・とぶ -----
 const walkB = () => BM.view === 'walk';
-function freeStand() { const p = me.position; for (let y = p.y; y < HH * HB + 1; y += HB) { const g = groundAt(p.x, p.z, y); if (g !== null) { if (g > p.y) p.y = g; return; } } p.set(BM.lot[0] + 4, 0, BM.lot[1] + 8.6); }
+function freeStand() { const p = me.position; for (let y = p.y; y < HH * HB + 1; y += HB) { const g = groundAt(p.x, p.z, y); if (g !== null) { if (g > p.y) p.y = g; return; } } p.set(BM.lot[0] + 4, 0, RM ? roomDoor()[1] : BM.lot[1] + 8.6); }
 function jump() { if (walkB() && me.air < .12) { me.vy = 5.6; me.air = 1; beep(260, .1, 'sine', .04, 480); } }
 function walkStep(dt, t) {
   const p = me.position; let vx = 0, vz = 0; if (keys.size) { const d = keyDir(); if (d >= 0) [vx, vz] = DIRS[d]; } else if (STK.on) { vx = STK.x; vz = STK.y; }
@@ -100,7 +100,7 @@ function walkCam(dt) { // 後ろからついていく。屋根の下で見下ろ
 
 // ----- こわす：押しているあいだ、ひびが広がる -----
 function digAt(cx, cy, auto, h = hit(cx, cy)) {
-  if (!h) { if (!auto) digStop(); return false; } const k = h.c.join(); if (BM.dig?.k === k) return true; if (h.c[1] < 0 && !lotOk(h.c)) { if (BM.mode === 'del') hint(WHY.dig, 1); if (!auto) digStop(); return false; } if (farFrom(h.c)) { hint(WHY.far, 1); digStop(); return false; }
+  if (!h) { if (!auto) digStop(); return false; } const k = h.c.join(); if (BM.dig?.k === k) return true; if (RM && !inLot(...h.c)) { if (BM.mode === 'del') hint(WHY.shell, 1); if (!auto) digStop(); return false; } if (h.c[1] < 0 && !lotOk(h.c)) { if (BM.mode === 'del') hint(WHY.dig, 1); if (!auto) digStop(); return false; } if (farFrom(h.c)) { hint(WHY.far, 1); digStop(); return false; }
   const v = BM.a[cellI(...h.c)], p = v ? null : BM.p[h.prop], kind = v ? kindOf(BDEF[v]) : propKind(p); if (p?.[0] === 'case' && p[5].length) hint('中の物は、壊しても「しまってある物」に戻ります'); BM.dig = { k, c: h.c, f: h.f, t: 0, n: 0, kind, v, p, need: HARD[kind], s: v ? BDEF[v].s : kind === 'stone' ? BDEF[BID.get('k')].s : kind === 'soft' ? 'straw' : BDEF[BID.get('g')].s, auto }; if (!walkB()) hopTo(h.c); faceTo(h.c); hold(TOOL[kind]); ghostOff(); mark(h.c, h.c); return true;
 }
 function digStop() { ghostOff(); if (!BM.dig) { if (BM.on) holdSel(); return; } BM.dig = null; crackAt(null, -1); BM.mark.visible = false; if (BM.on) holdSel(); }

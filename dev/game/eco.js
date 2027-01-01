@@ -20,7 +20,7 @@ const PRICE = { wheat: 8, wood: 20, stone: 20, crystal: 90, shroom: 30, maru: 30
 const RANKS = [['テント', 500, 6], ['小さな家', 3000, 9], ['広い家', 10000, 10], ['二階建て', 25000, HH], ['地下室つきの家', 50000, HH]]; // [呼び名, 代金, 建てられる高さ]
 const RNOTE = ['', '布の屋根から、木の家へ。高さ9段まで建てられます。', '敷地が、土地いっぱいの16×16マスに広がります。', '高さ14段まで。二階建てや塔が建てられます。', '地面を掘れるようになります。32×32マス、深さ10段。'];
 const rankN = () => D.rank ?? 0, amb = n => `<span class="amb">${ICON('amb')}${n.toLocaleString()}</span>`;
-const lotOk = ([x, y, z]) => BM.co != null ? y >= 0 && y < HH : y < 0 ? rankN() >= 4 : y < RANKS[rankN()][2] && (rankN() > 1 || x > 2 && x < 13 && z > 2 && z < 14);
+const lotOk = ([x, y, z]) => RM ? inLot(x, y, z) : BM.co != null ? y >= 0 && y < HH : y < 0 ? rankN() >= 4 : y < RANKS[rankN()][2] && (rankN() > 1 || x > 2 && x < 13 && z > 2 && z < 14);
 RICON.amb = '<path d="M16 2l10 7 2 11-8 10H10L3 19 6 8Z" fill="#e8962e"/><path d="M16 2l10 7-10 5L6 8Z" fill="#ffc65c"/><path d="M16 14l10-5 2 11-8 10Z" fill="#c9701c"/><circle cx="13" cy="19" r="2.4" fill="#fff0b8"/>';
 function earn(n, quiet) { D.amb = Math.max(0, Math.round((D.amb || 0) + n)); save(); if (!quiet) [880, 1175, 1568].forEach((h, i) => beep(h, .09, 'triangle', .07, h, i * .06)); }
 
@@ -64,7 +64,7 @@ function raise(n) { // 敷地や高さだけを広げる。家はそのまま残
   if (D.debt || n !== rankN() + 1) return; D.rank = n; D.debt = RANKS[n][1]; save(); sheet(''); if (!BM.on) { toHill(D.pid); openBuild(); } else { boundLine(); tools(); } SFX.lv(); hint(n === 4 ? 'ゲン「地面の下も好きに使いな」　右の「地下室を掘る」で、一気に掘れます' : 'ゲン「敷地を広げといたぞ。家はそのままだ」'); palette();
 }
 function boundLine() { // 今建てられる範囲の線
-  if (BM.bl) { TS.remove(BM.bl); BM.bl.geometry.dispose(); BM.bl = null; } if (!BM.on || rankN() > 1) return; const h = RANKS[rankN()][2] * HB, g = new T.EdgesGeometry(new T.BoxGeometry(5, h, 5.5)); BM.bl = new T.LineSegments(g, new T.LineBasicMaterial({ color: 0xffe9b0, transparent: true, opacity: .55 })); BM.bl.position.set(BM.lot[0] + 4, h / 2 + .04, BM.lot[1] + 4.25); TS.add(BM.bl);
+  if (BM.bl) { TS.remove(BM.bl); BM.bl.geometry.dispose(); BM.bl = null; } if (!BM.on || BM.rm || rankN() > 1) return; const h = RANKS[rankN()][2] * HB, g = new T.EdgesGeometry(new T.BoxGeometry(5, h, 5.5)); BM.bl = new T.LineSegments(g, new T.LineBasicMaterial({ color: 0xffe9b0, transparent: true, opacity: .55 })); BM.bl.position.set(BM.lot[0] + 4, h / 2 + .04, BM.lot[1] + 4.25); TS.add(BM.bl);
 }
 
 // ----- 前の遊び方から、テント暮らしへ -----
