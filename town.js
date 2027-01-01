@@ -84,7 +84,7 @@ function buildTown() {
   A('cyl', 0xa9794f, 0, -1.3, CZ, RX + .9, 1.4, RZ + 1);
   // 道と広場
   const dots = [], path = (x0, z0, x1, z1, w = .75) => { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / .4); for (let i = 0; i <= n; i++) dots.push([x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, w * (.92 + (i * 7 % 5) * .04)]); };
-  path(0, 0, 0, -6.4, .95); path(0, 0, -7, -1.2); path(-1, 1, -7.4, 3.2); path(0, .6, 5.4, 2.4); path(1, -1, 4.6, -3); path(0, 1, 0, 17, .8); path(-6.6, 4.6, -9.5, 5.6); path(-9.5, 5.6, -12.8, 6.4); path(-12.8, 6.4, -10, 10.7); path(-10, 10.7, -5, 11.8); path(-5, 11.8, 0, 11.8); path(-5.2, 11.8, -6.7, 15, .65); path(-7, -.7, -13.4, .2); path(4.6, -3, 8.5, -2.7); path(8.5, -2.7, 13.2, -1); path(13.2, -1, 14, 3.6); path(14, 3.6, 12, 7.8); path(12, 7.8, 6, 9.6); path(6, 9.6, 0, 9.6); path(0, 15, 8, 14.6); if (B.forge) path(-2, -1, -4.4, -4.2);
+  path(0, 0, 0, -6.4, .95); path(0, 0, -7, -1.2); path(-1, 1, -7.4, 3.2); path(0, .6, 5.4, 2.4); path(1, -1, 4.6, -3); path(0, 1, 0, 19.3, .8); path(-6.6, 4.6, -9.5, 5.6); path(-9.5, 5.6, -12.8, 6.4); path(-12.8, 6.4, -10, 10.7); path(-10, 10.7, -5, 11.8); path(-5, 11.8, 0, 11.8); path(-5.2, 11.8, -6.7, 15, .65); path(-7, -.7, -13.4, .2); path(4.6, -3, 8.5, -2.7); path(8.5, -2.7, 13.2, -1); path(13.2, -1, 14, 3.6); path(14, 3.6, 12, 7.8); path(12, 7.8, 6, 9.6); path(6, 9.6, 0, 9.6); path(0, 15, 8, 14.6); if (B.forge) path(-2, -1, -4.4, -4.2);
   dots.push([0, .3, 2.7]); const disc = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 26), mat(0xecd6a6), dots.length); dots.forEach(([x, z, r], i) => { O.rotation.set(0, 0, 0); O.position.set(x, .012, z); O.scale.set(r, .03, r); O.updateMatrix(); disc.setMatrixAt(i, O.matrix); }); disc.receiveShadow = true; disc.frustumCulled = false; TS.add(disc); MP.roads = dots;
   const onPath = (x, z, m = .25) => dots.some(([a, b, r]) => Math.hypot(a - x, b - z) < r + m);
   // 草と花
@@ -108,6 +108,7 @@ function buildTown() {
   const home = house(5.6, -4.1, -.5, 0xf7e0cc, 0xc98a35); house(3.2, 6.4, Math.PI + .3, 0xf2e6d4, 0x8a5a83, .85); house(-3.6, 6.6, Math.PI - .3, 0xdfe8dc, 0x5f8f6a, .8);
   // 宝の台
   A('cyl', 0xb9b2a4, 3.6, .3, -2.9, .34, .6, .34); A('cyl', 0xcfc8ba, 3.6, .62, -2.9, .44, .08, .44); wall(3.6, -2.9, .5); if (D.tre.length) { add(TS, 'rock', glow(0xffd75e), 3.6, .95, -2.9, .2, .26, .2); halo(TS, 0xffc840, 3.6, .95, -2.9, 1.7); }
+  FAR.road?.road.geometry.dispose(); FAR.road = roadOut(TS, 0, 18.9, 1, .95); // 南の門の先、丘へつづく橋
   forest(A, wall, night); // 北の森と、奥の洞窟（forest.js）
   // 井戸
   { const g = grp(); g.position.set(4.9, 0, 4.7); TS.add(g); wall(4.9, 4.7, .75); for (let i = 0; i < 9; i++) if (B.well || i % 4 !== 1) add(g, 'box', i % 2 ? 0xb9b2a4 : 0xa49c8c, Math.cos(i * .698) * .5, .25, Math.sin(i * .698) * .5, .2, .5, .34, 0, -i * .698); add(g, 'cyl', B.well ? glow(0x5fc2e8) : mat(0x5a5248), 0, B.well ? .36 : .06, 0, .43, .04, .43); if (B.well) { for (const k of [-1, 1]) add(g, 'box', 0x7a4f32, k * .55, .8, 0, .1, 1.6, .1); for (const k of [-1, 1]) add(g, 'box', 0xd9603f, 0, 1.7, k * .24, 1.5, .08, .62, k * .7); add(g, 'cyl', 0x9a6a3e, 0, .9, 0, .13, .2, .13); } else { add(g, 'box', 0x8a7a64, .7, .09, .5, .3, .16, .2, .2, .6); add(g, 'box', 0x7a4f32, -.5, .1, .7, 1, .08, .1, 0, .5); } }
