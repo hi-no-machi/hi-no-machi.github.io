@@ -44,6 +44,7 @@
 | chars.js / maker.js | キャラクターの形と、着替え |
 | town.js / forest.js / out.js | 街、北の森とミナの案内、街の外れ |
 | home.js / build.js / order.js / co.js | みんなの丘、ブロック建築、工務店、共同の建築 |
+| home.js の `HUE` | 家にぬれる色（屋根、しっくい、板、れんが、布）。保存は「もとの記号＋印」（`A,` ＝紫の屋根）。前の版は印を読みとばし、もとの色で見せるので、家はこわれない。**印は、一度決めたら変えない**。模様は全部で64枚まで（今61枚）。ぬる画面は build.js の `INK`。みんなの現場では、記録の形が決まっているので、まだぬれない |
 | eco.js / shop.js | こはく、よろず屋、お店 |
 | fish.js | 池の釣りと、釣り堀（タヌ吉）。魚の表、値段、料金（30こはくで5つ、毎日の最初の1回は無料）、帳面。釣った物は `D.fish` だけに入れ、倉庫（`D.store`）には入れない |
 | gather.js | 街の力仕事（まき場、石切り場、土取り場、水くみ場）と、1日に取れる数（`D.gat`）。材料1つで作れるブロックの数は home.js の `FAMN`。こわしたしっくいと岩は、石材に戻さず、そのまま手もとに残る（`OWNP`、`D.bl.pl` と `D.bl.rk`）。昔ただで置いた物が、石材に化けないため |
@@ -85,6 +86,7 @@ Chrome、`pip install playwright`、`npm install` が必要。
 - `cd dev/game && node ../tests/game/fuzz.js`：ダンジョンをでたらめに遊ばせて、異常をさがす。`rooms.js` は届かない部屋さがし、`sim2.js` は難しさの目安
 - `cd dev && NODE_PATH=$(npm root -g) node tests/game/fish.js`：池の釣り。釣る、売る、帳面、古いデータやこわれたデータでの始まり
 - `cd dev && NODE_PATH=$(npm root -g) node tests/game/gather.js`：家の材料と力仕事。前の版の家がそのまま残るか、こわしても材料が増えないか。`/tmp/gather 前の版のgameフォルダ` を付けると、版をまたいだときも見る
+- `cd dev && NODE_PATH=$(npm root -g) node tests/game/paint.js`：家の色。ぬる、戻す、保存、工務店。`/tmp/paint 前の版のgameフォルダ` を付けると、前の版で開いても形が残るかも見る
 - `cd dev && NODE_PATH=$(npm root -g) node tests/game/wall.js`：丘の家。外を歩いても中が透けないか、中に入ると上が消えるか
 - `tut.py`：はじめての案内（新しい人をスマホとパソコンで、もう遊んでいる人も）。引数 `p` `w` `old` で1つだけにできる
 - `ask.py`：「次は何をしよう？」。聞く、選ぶ、矢印、着いたら消える、丘と街の行き来、もう遊んでいる人
