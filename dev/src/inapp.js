@@ -2,7 +2,7 @@
 // アプリの中のブラウザは保存場所が別なので、あとで外のブラウザやアプリ版で開くと、別のキャラクターになってしまう
 const IA = (u => /\bLine\//i.test(u) ? 'LINE' : /Instagram/.test(u) ? 'Instagram' : /FBAN|FBAV|FB_IAB|Messenger/.test(u) ? 'Facebook' : /Twitter/.test(u) ? 'X' : /TikTok|musical_ly|BytedanceWebview/.test(u) ? 'TikTok' : '')(navigator.userAgent);
 async function iaReady() { // 続きがある人は、控えを最新にしてから、自分の鍵を付けたリンクにする
-  const q = new URLSearchParams(); if (BT.home) q.set('w', BT.home); if (BT.town === 'open') q.set('t', 'open'); const own = lsGet(BT.ownK); if (own) q.set('own', own); const d = lsGet(BT.save); let has = false; try { has = !!JSON.parse(d)?.ava; } catch (e) {}
+  const q = new URLSearchParams(); if (BT.world) q.set('w', BT.world); const own = lsGet(BT.ownK); if (own) q.set('own', own); const d = lsGet(BT.save); let has = false; try { has = !!JSON.parse(d)?.ava; } catch (e) {}
   if (has && BT.world) { const wait = Date.now() + 15000; while (!BT.checked && Date.now() < wait) await new Promise(r => setTimeout(r, 300)); if (!BT.checked) throw 0; const v = (await btRef().get()).val(), now = lsGet(BT.save); if (!v || v.d !== now && !(v.t > (+lsGet('hi-t') || 0))) await btRef().set({ d: now, t: +lsGet('hi-t') || Date.now() }); q.set('me', BT.me); q.set('mv', '1'); }
   return { has, hash: `#${q}` };
 }

@@ -1,27 +1,28 @@
 // ===== Firebase とのつなぎ役 =====
 // ゲーム本体は window.claude.use('room' | 'db' | 'user') だけを使う。同じ形の道具を Firebase Realtime Database で用意する
 // worlds/{合言葉}/room = 今いる人、db = みんなの街の記録、lock = 同時書きこみの順番、saves = 自分のデータの控え
-const FB = { db: null, uid: '', W: '', pend: 0, subs: new Set(), ok: false, ready: null, open: false, gate: null, mask: null };
+const FB = { db: null, uid: '', W: '', pend: 0, subs: new Set(), ok: false, ready: null, guard: false, claimed: null, bad: '', mask: null };
 const fbClean = v => JSON.parse(JSON.stringify(v)); // undefined は保存できないので落とす
 const fbErr = e => { throw { code: /permission/i.test(`${e?.code} ${e?.message}`) || /invalid|failed/i.test(String(e?.message)) ? 'invalid_argument' : 'unavailable', message: String(e?.message || e) }; };
-// 街は2つあり、つなぎ先のFirebaseも別々。name は、端末の中でログインを分けて覚えるための名前（家族の街は、前からの名前のまま）
-async function fbJoin(conf, name) {
-  const app = name ? firebase.initializeApp(conf, name) : firebase.initializeApp(conf), db = app.database(); if (conf.test) return { db, uid: conf.test };
+async function fbJoin(conf) {
+  const app = firebase.initializeApp(conf), db = app.database(); if (conf.test) return { db, uid: conf.test };
   const a = app.auth(); await new Promise(r => { const off = a.onAuthStateChanged(() => { off(); r(); }); }); if (!a.currentUser) await a.signInAnonymously(); return { db, uid: a.currentUser.uid };
 }
 const fbCan = (conf, world) => !!(conf?.databaseURL && world && window.firebase);
-FB.start = (conf, world, open) => FB.ready = (async () => {
-  if (!fbCan(conf, world)) return false; const { db, uid } = await fbJoin(conf, open ? 'open' : ''); FB.db = db; FB.uid = uid; FB.W = `worlds/${world}`; FB.open = !!open;
+FB.start = (conf, world) => FB.ready = (async () => {
+  if (!fbCan(conf, world)) return false; const { db, uid } = await fbJoin(conf); FB.db = db; FB.uid = uid; FB.W = `worlds/${world}`;
   FB.db.ref('.info/connected').on('value', s => { FB.ok = !!s.val(); }); return true;
 })().catch(e => { console.warn('firebase', e?.code || e?.message); return false; });
-// だれでも来られる街では、「この持ち主の番号（pid）は、この端末の物」と先に届け出る。自分専用の鍵を知っている端末だけが通る
+// 「この持ち主の番号（pid）は、この端末の物」と届け出る。自分専用の鍵を知っている端末だけが通る
+// 守りのルールを貼る前の街では、shut が読めないので、何もせずに今まで通り遊べる（FB.guard が false のまま）
 FB.claim = () => FB.claimed ||= (async () => {
-  if (!FB.open) return true; const h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`open/${BT.me}`))), b => b.toString(16).padStart(2, '0')).join(''), at = p => FB.db.ref(`${FB.W}/${p}`);
-  try { await at(`mem/${D.pid}/${FB.uid}`).set(h); return true; } catch (e) {} // もう届け出てあれば、これだけで通る
-  try { await at(`keys/${D.pid}`).set(h); await at(`mem/${D.pid}/${FB.uid}`).set(h); return true; } catch (e) { console.warn('claim', e?.message); return false; }
+  const at = p => FB.db.ref(`${FB.W}/${p}`); let shut; try { shut = (await at('shut').get()).val(); } catch (e) { return true; } FB.guard = true; FB.shut = !!shut;
+  const h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`town/${BT.me}`))), b => b.toString(16).padStart(2, '0')).join(''), mem = () => at(`mem/${D.pid}/${FB.uid}`).set(h);
+  try { await mem(); return true; } catch (e) {} // もう届け出てあれば、これだけで通る
+  try { await at(`keys/${D.pid}`).set(h); await mem(); return true; } catch (e) { FB.bad = shut ? 'shut' : 'other'; console.warn('claim', e?.message); return false; }
 })();
-const FBQ = { // だれでも来られる街では、記録がいくら増えても、読むのは新しい分と自分に関わる分だけにする
-  homes: r => [r.orderByChild('v').limitToLast(60), [D.pid]], duels: r => [r.orderByChild('t').limitToLast(40), [D.pid]],
+const FBQ = { // 守りのルールがある街では、記録がいくら増えても、読むのは新しい分と自分に関わる分だけにする
+  homes: r => [r.orderByChild('v').limitToLast(80), [D.pid]], duels: r => [r.orderByChild('t').limitToLast(40), [D.pid]],
   shelf: r => [r.orderByChild('t').limitToLast(200), r.orderByChild('p').equalTo(D.pid), r.orderByChild('to').equalTo(D.pid)], replies: r => [r.orderByChild('to').equalTo(D.pid), r.orderByChild('p').equalTo(D.pid)]
 };
 
@@ -36,7 +37,7 @@ function fbDb() {
   return { doc, collection: c => ({ onSnapshot(f, bad) { // まだ届いていない自分の書きこみがある間は fromCache とする
     let last = null; const mask = d => FB.mask ? d.map(x => { const v = FB.mask(c, x.id, x.data()); return { id: x.id, data: () => v }; }) : d, emit = () => { if (last) f({ metadata: { fromCache: FB.pend > 0 }, docs: mask(last) }); }; FB.subs.add(emit);
     const r = ref(`db/${c}`), no = e => { FB.subs.delete(emit); bad?.(e); }, put = v => { last = Object.keys(v).filter(k => v[k] && typeof v[k] === 'object').map(k => ({ id: k, data: () => v[k] })); emit(); };
-    if (FB.open && FBQ[c]) { const l = FBQ[c](r), got = l.map(() => null), offs = l.map((q, i) => { const one = Array.isArray(q), t = one ? r.child(q[0]) : q, cb = t.on('value', s => { got[i] = one ? { [q[0]]: s.val() } : s.val() || {}; if (got.every(Boolean)) put(Object.assign({}, ...got)); }, no); return () => t.off('value', cb); }); return () => { offs.forEach(o => o()); FB.subs.delete(emit); }; }
+    if (FB.guard && FBQ[c]) { const l = FBQ[c](r), got = l.map(() => null), offs = l.map((q, i) => { const one = Array.isArray(q), t = one ? r.child(q[0]) : q, cb = t.on('value', s => { got[i] = one ? { [q[0]]: s.val() } : s.val() || {}; if (got.every(Boolean)) put(Object.assign({}, ...got)); }, no); return () => t.off('value', cb); }); return () => { offs.forEach(o => o()); FB.subs.delete(emit); }; }
     const cb = r.on('value', s => put(s.val() || {}), no); return () => { r.off('value', cb); FB.subs.delete(emit); }; } }) };
 }
 
@@ -66,4 +67,4 @@ function fbDuo() { // 2人で潜る洞窟。worlds/{合言葉}/duo/{その回だ
     }
   };
 }
-window.claude = { use: async n => { if (!await FB.ready) return null; if (FB.open) { await FB.gate; if (!await FB.claim()) return null; } return n === 'db' ? FB.d ||= fbDb() : n === 'room' ? FB.r ||= fbRoom() : n === 'duo' ? FB.o ||= fbDuo() : n === 'user' ? { can: async () => true } : null; } };
+window.claude = { use: async n => { if (!await FB.ready) return null; await Promise.race([FB.claim(), new Promise(r => setTimeout(r, 8000))]); return n === 'db' ? FB.d ||= fbDb() : n === 'room' ? FB.r ||= fbRoom() : n === 'duo' ? FB.o ||= fbDuo() : n === 'user' ? { can: async () => true } : null; } };
