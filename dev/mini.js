@@ -19,3 +19,5 @@ new Server({ port: +process.env.PORT || 5555 }).on('connection', (ws, rq) => {
     if (a === 'n') b.t ? c.Q.delete(b.t) : c.L.delete(norm(b.p)); if (a === 'p' || a === 'm') { const s = write(c, b.p, b.d, a); return ok(s, s === 'ok' ? {} : 'Permission denied'); } if (a === 'o') c.off.push(b); if (a === 'oc') c.off = c.off.filter(x => x.p !== b.p); ok('ok'); });
   ws.on('close', () => { C.delete(c); for (const b of c.off) write(c, b.p, b.d, 'p', true); }); ws.send(JSON.stringify({ t: 'c', d: { t: 'h', d: { ts: Date.now(), v: '5', h: 'localhost:5555', s: 'x' } } }));
 }); console.log('up'); setInterval(() => { if (out) { console.log('bytes', out); out = 0; } }, 5000);
+
+process.on('SIGUSR2', () => { const f = process.env.RULES2 || '/tmp/r.json'; delete require.cache[require.resolve(f)]; db = T.database(require(f), JSON.parse(JSON.stringify(data))); console.log('rules changed'); }); // 遊んでいる最中に、新しいルールを貼ったときをためす

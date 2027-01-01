@@ -58,7 +58,7 @@ SH.homes = []; const HM = { page: 0, on: false, view: new Map(), group: grp(), i
 const myHome = () => D.home && ({ id: D.pid, by: D.ava?.name || AVA0.name, hn: D.home.hn, b: D.home.b, u: D.home.u || '', p: cleanProps(D.home.p), t: D.home.t, v: D.home.v });
 const homes = () => { const m = myHome(), l = SH.homes.filter(h => h.id !== D.pid); if (m) { const s = SH.homes.find(h => h.id === D.pid); l.push(s ? { ...m, t: s.t } : m); } l.push(...npcHomes()); return l.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)); }; // 先に建てた人から順に区画が決まる
 const rankOf = id => homes().findIndex(h => h.id === id), lotAt = i => { const k = i % PER; return [HC[0] + (k % 4 - 1.5) * LOTX - 4, HC[1] + (Math.floor(k / 4) - 1) * LOTZ - 4]; };
-function onHomes(s) { SH.homes = rows(s).filter(x => idOk(x.id)).map(x => cleanHome(x.id, x)); if (s.metadata.fromCache) return; const m = SH.homes.find(h => h.id === D.pid); twHome(m); D.pend = D.pend.filter(q => q.o !== 'h' || !(m && D.home && m.v >= D.home.v)); save(); if (!S && !MK.on && !BM.on) refreshHill(); }
+function onHomes(s) { SH.homes = rows(s).filter(x => idOk(x.id)).map(x => cleanHome(x.id, x)); if (s.metadata.fromCache) return; const m = SH.homes.find(h => h.id === D.pid); D.pend = D.pend.filter(q => q.o !== 'h' || !(m && D.home && m.v >= D.home.v)); save(); if (m && D.home && !SH.again && m.v === D.home.v && (!m.b && D.home.b || !m.u && D.home.u)) { SH.again = 1; setTimeout(sendHome, 500); } /* 版42と43で、色をぬった家が街に空で届いていた分を送り直す */ if (!S && !MK.on && !BM.on) refreshHill(); }
 function sendHome() { D.pend = D.pend.filter(q => q.o !== 'h'); ask({ o: 'h' }); }
 
 // ----- ブロックの模様 -----

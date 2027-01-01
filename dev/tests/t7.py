@@ -44,7 +44,8 @@ async def main():
     for i in range(3): await f.evaluate("gpOpen(gpMine()[0].id)"); await f.wait_for_timeout(300)
     ck('まとめて開けても数が合う',await n(f,'maru')==m+3); await a.bring_to_front(); await a.wait_for_timeout(4000); ck('最後は何も残らない',await docs(a)==0)
     # へんな値
-    await a.evaluate("p=>Promise.all([['zz-1',{g:1,to:p,i:'constructor',n:'x',p:'zz1',t:1}],['zz-2',{g:1,to:p,i:'maru',n:'<b>x',tn:5,m:99,p:'zz1',t:1}],['zz-3',{w:{n:'x'}}]].map(([i,v])=>SH.db.doc('shelf/'+i).set(v)))",pb); await f.bring_to_front(); await f.wait_for_timeout(1500); ck('へんな値を通さない',await f.evaluate("gpMine().length===1&&gpMine()[0].m===0")); await f.evaluate("VS.parcel()"); ck('かけらは片づく',await docs(f)==2)
+    if not await a.evaluate('FB.guard'): # 守りのルールの街では、人の名前で書けないので、OLDRULE=1 のときだけ
+      await a.evaluate("p=>Promise.all([['zz-1',{g:1,to:p,i:'constructor',n:'x',p:'zz1',t:1}],['zz-2',{g:1,to:p,i:'maru',n:'<b>x',tn:5,m:99,p:'zz1',t:1}],['zz-3',{w:{n:'x'}}]].map(([i,v])=>SH.db.doc('shelf/'+i).set(v)))",pb); await f.bring_to_front(); await f.wait_for_timeout(1500); ck('へんな値を通さない',await f.evaluate("gpMine().length===1&&gpMine()[0].m===0")); await f.evaluate("VS.parcel()"); ck('かけらは片づく',await docs(f)==2)
     await f.evaluate("VS.shelf()"); await f.wait_for_timeout(300); await f.screenshot(path='/tmp/g6.png'); await f.evaluate("people()"); await f.wait_for_timeout(300); await f.screenshot(path='/tmp/g7.png')
     print('エラー',errs,'NG',bad); await b.close()
 asyncio.run(main())

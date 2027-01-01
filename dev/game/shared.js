@@ -23,7 +23,7 @@ const idOk = s => typeof s === 'string' && /^[a-z0-9-]{3,60}$/.test(s);
 const jobs = q => { // 他の人から頼まれた内容も、ここで形を確かめる
   if (!q || typeof q !== 'object' || !idOk(q.i) || !idOk(q.p)) return null; const base = { i: q.i, p: q.p, n: cleanName(q.n) };
   if (q.o === 'g' && Object.hasOwn(JOINT, String(q.b)) && Object.hasOwn(JOINT[q.b].need, String(q.k))) return { ...base, o: 'g', b: q.b, k: q.k, c: num(Math.floor(q.c), 1, 20, 1) };
-  if (q.o === 'h' && q.d && typeof q.d === 'object') return { ...base, o: 'h', d: { hn: homeName(q.d.hn), b: typeof q.d.b === 'string' && /^[A-Za-z0-9.]{0,14000}$/.test(q.d.b) ? q.d.b : '', u: typeof q.d.u === 'string' && /^[A-Za-z0-9._]{0,14000}$/.test(q.d.u) ? q.d.u : '', p: cleanProps(q.d.p), t: num(q.d.t, 0, 1e14), v: num(q.d.v, 0, 1e14) } };
+  if (q.o === 'h' && q.d && typeof q.d === 'object') return { ...base, o: 'h', d: { hn: homeName(q.d.hn), b: typeof q.d.b === 'string' && /^[A-Za-z0-9.!#$%()*+,/-]{0,14000}$/.test(q.d.b) ? q.d.b : '', u: typeof q.d.u === 'string' && /^[A-Za-z0-9._!#$%()*+,/-]{0,14000}$/.test(q.d.u) ? q.d.u : '', p: cleanProps(q.d.p), t: num(q.d.t, 0, 1e14), v: num(q.d.v, 0, 1e14) } };
   if (q.o === 'c' && q.x && handOk(q.x.h)) return { ...base, o: 'c', x: { h: q.x.h, t: num(q.x.t, 0, 1e14), a: cleanAva(q.x.a) } };
   if (q.o === 'v' && idOk(q.to) && q.x) return { ...base, o: 'v', to: q.to, x: { w: q.x.w === 1 ? 1 : q.x.w === -1 ? -1 : 0, g: typeof q.x.g === 'string' && light(q.x.g) ? q.x.g : '' } }; if (q.o === 'r' && idOk(q.s)) return { ...base, o: 'r', s: q.s };
   if (q.o === 'y') { const x = coClean(q.x); return x ? { ...base, o: 'y', x } : null; }
@@ -57,12 +57,12 @@ async function applyJob(q) {
 }
 function run(q, mine) { // 1つずつ順番に保存する
   if (SH.did.has(q.i)) return; SH.did.add(q.i);
-  SH.busy = SH.busy.then(() => applyJob(q)).then(() => { SH.write = true; }, e => { if (e?.code === 'invalid_argument') { twDenied(q); if (SH.write !== true) { SH.write = false; tell(true); } } else setTimeout(() => { SH.did.delete(q.i); if (mine) flush(); }, 3000 + Math.random() * 2000); });
+  SH.busy = SH.busy.then(() => applyJob(q)).then(() => { SH.write = true; }, e => { if (e?.code === 'invalid_argument') { twDenied(q, mine); if (SH.write !== true) { SH.write = false; tell(true); } } else setTimeout(() => { SH.did.delete(q.i); if (mine) flush(); }, 3000 + Math.random() * 2000); });
 }
 function flush() { if (SH.state !== 'on') return; if (SH.write === false) return tell(true); for (const q of [...D.pend]) { const j = jobs({ ...q, d: q.o === 'h' ? D.home : undefined, c: q.n, n: q.npc ? FOLK[q.npc]?.n : D.ava?.name, p: D.pid }); if (j) run(j, true); else D.pend = D.pend.filter(x => x !== q); } }
 function ask(q) { D.pend.push({ i: newId(), ...q }); save(); flush(); townHud(); }
 const errands = () => SH.write === false ? D.pend.slice(0, 6).filter(q => q.o !== 'h' || JSON.stringify(D.home).length < (NG.on ? 900 : 2000)).map(q => ({ d: q.o === 'h' ? D.home : undefined, i: q.i, o: q.o, b: q.b, k: q.k, c: q.n, s: q.s, x: q.x, to: q.to, n: q.npc ? FOLK[q.npc]?.n : D.ava?.name, p: D.pid })) : null; // 代わりに保存してほしい物
-function relay(list) { if (OPENT) return; /* 知らない人の代わりに保存することはしない */ if (SH.state !== 'on' || !SH.write || !Array.isArray(list)) return; for (const x of list.slice(0, 6)) { const q = jobs(x); if (q) run(q, false); } }
+function relay(list) { if (GRD()) return; /* 守りのある街では、自分の物しか書けない */ if (SH.state !== 'on' || !SH.write || !Array.isArray(list)) return; for (const x of list.slice(0, 6)) { const q = jobs(x); if (q) run(q, false); } }
 
 // ----- 届いた内容を反映する -----
 const rows = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -97,10 +97,10 @@ function ready() {
   save(); setTimeout(flush, 300); if (!S && !MK.on && !BM.on) { buildTown(); townHud(); }
 }
 async function openTown() {
-  let db = null; try { db = await window.claude?.use?.('db'); } catch (e) {} if (!db) { SH.state = 'solo'; redraw(); if (OPENT && FB.ok) say('この街に、うまく入れませんでした。別の端末から移ってきた人は、「別の端末で続ける」のリンクで開いてください', 'bad'); return; }
+  let db = null; try { db = await window.claude?.use?.('db'); } catch (e) {} if (!db) { SH.state = 'solo'; redraw(); return; }
   try { const u = await window.claude.use('user'), c = await u?.can('data.write'); if (c === false) SH.write = false; if (c === true) SH.write = true; } catch (e) {}
   SH.db = db; SH.timer = setTimeout(() => { if (SH.state === 'wait') { SH.state = 'slow'; redraw(); } }, 10000); const off = () => { SH.state = 'lost'; clearTimeout(SH.timer); redraw(); };
-  twWatch(); if (!OPENT) { db.collection('yard').onSnapshot(onYard, () => {}); db.collection('yops').onSnapshot(onYops, () => {}); } db.collection('hurt').onSnapshot(onHurt, () => {}); db.collection('homes').onSnapshot(onHomes, off); db.collection('duels').onSnapshot(onDuels, off); db.collection('replies').onSnapshot(onReplies, off); db.collection('lights').onSnapshot(onLights, off); db.collection('gifts').onSnapshot(onGifts, off); db.collection('shelf').onSnapshot(s => { onShelf(s); onParcel(s); }, off);
+  twWatch(); if (typeof FB !== 'undefined') FB.claim?.().then(twBad); db.collection('yard').onSnapshot(onYard, () => {}); db.collection('yops').onSnapshot(onYops, () => {}); db.collection('hurt').onSnapshot(onHurt, () => {}); db.collection('homes').onSnapshot(onHomes, off); db.collection('duels').onSnapshot(onDuels, off); db.collection('replies').onSnapshot(onReplies, off); db.collection('lights').onSnapshot(onLights, off); db.collection('gifts').onSnapshot(onGifts, off); db.collection('shelf').onSnapshot(s => { onShelf(s); onParcel(s); }, off);
 }
 
 // ----- 画面 -----
