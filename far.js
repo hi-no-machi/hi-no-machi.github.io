@@ -48,4 +48,14 @@ function farStep(dt, t) { // 描く直前に、毎回よぶ。カメラを少し
   farAt(t, walk); if (walk) for (const o of TS.children) if (o.visible && o.position.z < 30 && o !== FAR.g && o !== HM.group && !o.isLight) { o.visible = false; farHid.push(o); } // 丘の後ろに、街が宙に浮いて見えないように
 }
 function farDone() { for (const o of farHid) o.visible = true; farHid.length = 0; } // 描き終えたら、すぐ戻す
+// ----- 街と丘をつなぐ橋。どちらの端からも伸びて、もやの中へ消える。見た目だけで、歩く範囲は変わらない -----
+function roadOut(p, x, z0, dir, w) { // z0 から dir（1 は南、-1 は北）へ。w は道の幅の半分
+  const L = 15, P = [], N = [], K = [], c = new T.Color(), box = (col, bx, y, z, sx, sy, sz) => { c.set(col); const g = G.box.toNonIndexed(), a = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < a.count; i++) { const q = z + a.getZ(i) * sz; P.push(x + bx + a.getX(i) * sx, y + a.getY(i) * sy, z0 + dir * q); N.push(n.getX(i), n.getY(i), n.getZ(i) * dir); K.push(c.r, c.g, c.b, 1 - smooth(L * .3, L, q)); } g.dispose(); };
+  for (let i = 0; i * .5 < L; i++) box(i % 2 ? 0xecd6a6 : 0xe2c993, 0, -.06, i * .5 + .25, w * 2, .16, .5); // 道と同じ色の板
+  for (const k of [-1, 1]) { box(0x7a4f32, k * w, -.1, L / 2, .14, .3, L); for (let i = 0; i < 6; i++) box(0x7a4f32, k * w, .3, 1 + i * 2.6, .12, .8, .12); for (let i = 0; i < 5; i++) box(0xa9743f, k * w, .56, 2.3 + i * 2.6, .07, .08, 2.6); }
+  const b = new T.BufferGeometry(); for (const [n, a, s] of [['position', P, 3], ['normal', N, 3], ['color', K, 4]]) b.setAttribute(n, new T.Float32BufferAttribute(a, s)); if (dir < 0) { for (const a of Object.values(b.attributes)) for (let i = 0; i < a.count; i += 3) for (let j = 0; j < a.itemSize; j++) { const t = a.array[(i + 1) * a.itemSize + j]; a.array[(i + 1) * a.itemSize + j] = a.array[(i + 2) * a.itemSize + j]; a.array[(i + 2) * a.itemSize + j] = t; } } // 裏返しを直す
+  const g = grp(), m = new T.Mesh(b, mat(0xffffff, { vertexColors: true, transparent: true })); m.receiveShadow = true; g.add(m); g.road = m;
+  for (const i of [0, 2, 4]) for (const k of [-1, 1]) { const q = 1 + i * 2.6, v = 1 - smooth(L * .4, L * 1.1, q), z = z0 + dir * q; add(g, 'ball', glow(0xffd98a, v), x + k * w, .8, z, .11); halo(g, 0xffb860, x + k * w, .8, z, 1.5); g.children.at(-1).material.opacity = v * .65; } // 小さな灯
+  p.add(g); return g;
+}
 cam.far = 170; cam.updateProjectionMatrix();

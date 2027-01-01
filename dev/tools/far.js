@@ -1,7 +1,7 @@
 // 遠くの景色（森、洞窟、山）を撮る： cd dev && NODE_PATH=$(npm root -g) node tools/far.js <出力先> [場面,場面] [前の版のgameフォルダ]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http');
 const G = path.resolve(process.argv[4] || path.join(__dirname, '../game')), OUT = process.argv[2] || '/tmp/far'; fs.mkdirSync(OUT, { recursive: true });
-const AT = { mid: [0, 3], gate: [0, 14.5], edge: [0, -6.5], pond: [-12, 9], flower: [14, 8], path: [fx(-14), -14], cave: [0, -22], hill: [0, 52, 1], hillmid: [0, 70, 1], hillend: [6, 88, 1] }; function fx(z) { return 2.3 * Math.sin((-8 - z) / 17 * Math.PI * 2); }
+const AT = { mid: [0, 3], gate: [0, 14.5], south: [0, 17.2], hillgate: [0, 47.5, 1], edge: [0, -6.5], pond: [-12, 9], flower: [14, 8], path: [fx(-14), -14], cave: [0, -22], hill: [0, 52, 1], hillmid: [0, 70, 1], hillend: [6, 88, 1] }; function fx(z) { return 2.3 * Math.sin((-8 - z) / 17 * Math.PI * 2); }
 const SC = {}; for (const [k, at] of Object.entries(AT)) for (const [s, now] of Object.entries({ day: '12', eve: '17', night: '22', dawn: '06' })) for (const w of ['', 'pc']) SC[`${k}-${s}${w && '-' + w}`] = { at, now: `2026-12-28T${now}:30:00+09:00`, w };
 (async () => {
   const srv = http.createServer((q, r) => { const f = path.join(G, q.url.split('?')[0]); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': f.endsWith('.html') ? 'text/html; charset=utf-8' : 'text/javascript; charset=utf-8' }); r.end(b); }); }).listen(0), port = srv.address().port;
