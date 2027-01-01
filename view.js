@@ -139,21 +139,7 @@ function itemMesh(k, held) {
 }
 function mobMesh(m) {
   const g = grp(), b = grp(); g.add(b); g.body = b;
-  const d = Math.min(3, S ? S.depth : 1), gl = [0xffe08a, 0x7fe8c8, 0x6ff0ff][d - 1];
-  if (m.k === 'slime') { // 半透明の体の中に、光る芯
-    const skin = new T.MeshLambertMaterial({ color: [0xfff6e6, 0xc9f5e2, 0xb9c8ff][d - 1], transparent: true, opacity: .84, emissive: [0x332a18, 0x1a4a40, 0x2a3a80][d - 1] });
-    add(b, 'ball', glow(gl), 0, .2, -.02, .13); add(b, 'ball', skin, 0, .25, 0, .35, .27, .33); add(b, 'ball', skin, 0, .07, 0, .4, .07, .38); add(b, 'ball', glow(0xffffff), -.13, .43, .12, .06, .035, .04); eyes(b, .27, .31, .11, .052);
-    for (const k of [-1, 1]) add(b, 'ball', glow(0xff9d9d), k * .21, .19, .27, .045, .03, .02); add(b, 'cone', [0x86bd5a, 0x4fc08a, 0xff86cf][d - 1], .03, .56, 0, .05, .16, .03, 0, 0, -.5); if (d > 1) halo(b, gl, 0, .3, 0, 1.2);
-  }
-  if (m.k === 'golem') { // 苔と水晶をまとった石の番人
-    const [a1, a2, a3] = [[0xa89c86, 0xbdb097, 0x8d8270], [0x7e8f88, 0x93a49b, 0x687a74], [0x5a659c, 0x707cb8, 0x464f82]][d - 1], ms = [0x86b35c, 0x4f9e6a, 0x4a5ac0][d - 1], f = c => mat(c, { flatShading: true });
-    add(b, 'rock', f(a1), 0, .5, 0, .4, .4, .33); add(b, 'rock', f(a2), 0, .98, .06, .26, .22, .24); add(b, 'rock', f(a3), 0, 1.07, .13, .23, .08, .2);
-    g.fists = [-1, 1].map(k => { const h = grp(); h.position.set(k * .42, .72, .02); add(h, 'rock', f(a2), 0, 0, 0, .19); add(h, 'rock', f(a3), k * .07, -.27, .05, .14, .18, .14); add(h, 'rock', f(a1), k * .08, -.5, .1, .2, .18, .2); b.add(h); add(b, 'rock', f(a3), k * .19, .13, .03, .16, .16, .18); return h; });
-    for (const k of [-1, 1]) add(b, 'ball', glow(gl), k * .1, .97, .27, .045, .055, .03); add(b, 'ball', glow(gl), 0, .55, .3, .09, .11, .04); halo(b, gl, 0, .55, .36, .5);
-    add(b, 'ball', ms, -.2, .87, -.02, .2, .08, .18); add(b, 'ball', ms, .36, .86, 0, .16, .07, .15);
-    for (const [x, h, a] of [[.12, .4, -.35], [-.05, .52, .1], [-.2, .3, .5]]) add(b, 'cone', glow(gl), x, 1.02, -.22, .07, h, .07, -.5, 0, a);
-  }
-  if (m.k === 'kage') { const o = shadowMesh({ big: 0, s: .62, b: 0, j: 1 }); o.eyes.forEach((e, i) => { e.scale.set(1.3, 1.2, 1); e.rotation.z = (i ? 1 : -1) * .36; }); b.add(o); }
+    if (m.k === 'kage') { const o = shadowMesh({ big: 0, s: .62, b: 0, j: 1 }); o.eyes.forEach((e, i) => { e.scale.set(1.3, 1.2, 1); e.rotation.z = (i ? 1 : -1) * .36; }); b.add(o); }
   if (m.k === 'mimic') { // 口のある箱
     add(b, 'box', 0x8a5638, 0, .2, 0, .62, .36, .46); const l = grp(); l.position.set(0, .38, -.22); l.rotation.x = -.7; b.add(l); g.jaw = l; add(l, 'box', 0xa9693f, 0, .1, .23, .64, .18, .48); add(l, 'box', 0xffcf4d, 0, .1, .47, .14, .2, .04); add(b, 'box', glow(0x3a0f18), 0, .385, 0, .54, .02, .38); add(b, 'box', 0xe2607a, .05, .42, .2, .16, .05, .36, .25);
     for (let i = 0; i < 5; i++) { add(b, 'cone', 0xffffff, -.22 + i * .11, .44, .2, .035, .12, .03); add(l, 'cone', 0xffffff, -.22 + i * .11, -.02, .44, .035, .12, .03, Math.PI); } for (const k of [-1, 1]) { add(l, 'ball', glow(0xffe45a), k * .16, .23, .4, .06, .07, .04); add(l, 'ball', glow(0x1c1014), k * .16, .23, .44, .022, .05, .02); }
@@ -165,7 +151,7 @@ function mobMesh(m) {
     for (let i = 0; i < 4; i++) add(b, 'cone', c3, 0, 1.3 - i * .24, -.12 - i * .12, .06, .18, .06, -.6 - i * .15); halo(b, 0xffb050, 0, .7, 0, 2.2);
   }
   if (FOE3[m.k]) FOE3[m.k](b, g); if (MARK[m.k]) rune(b, ...MARK[m.k]); g.big = (MOBS[m.k].big || 1) * (m.boss ? 1.65 : 1); if (m.adv && !m.boss) add(g, 'tor', glow(TEAL, .55), 0, .02, 0, .42, .42, .16, Math.PI / 2); if (m.boss) { halo(b, 0xffd06a, 0, .7, -.3, 3.4); add(b, 'tor', glow(0xffd06a), 0, .03, 0, .62, .62, .3, Math.PI / 2); }
-  return g;
+  return g.pal && !m.id ? palStill(g) : g;
 }
 
 // ----- ダンジョンの場面 -----
@@ -288,10 +274,10 @@ function sync(snap) {
     if (!g) { if (m.hide) { g = grp(); g.body = grp(); g.add(g.body); const q = itemMesh(m.hide); q.scale.setScalar(1.25); g.body.add(q); g.hide = 1; } else g = ptMeld(mobMesh(m)); g.position.set(m.x, 0, m.y); g.to = g.position.clone(); g.k = m.k; mobs.set(m.id, g); actors.add(g); }
     const mx = m.x - g.to.x, mz = m.y - g.to.z; if (mx || mz) g.ang = Math.atan2(mx, mz); else if (m.al > 0 && !m.loot) g.ang = Math.atan2(p.x - m.x, p.y - m.y);
     const v = Core.visible(f, p, m.x, m.y) && !hid(m); if (snap || (!g.visible && v)) g.position.set(m.x, 0, m.y);
-    g.to.set(m.x, 0, m.y); g.visible = m.hide ? !!f.seen[at(m.x, m.y)] : v; g.nap = !m.hide && (m.nap || m.slp > 0); if (v && !m.nap && !m.hide) seenNow.add(m.id);
+    g.to.set(m.x, 0, m.y); g.visible = m.hide ? !!f.seen[at(m.x, m.y)] : v; g.nap = !m.hide && (m.nap || m.slp > 0); g.al = m.al > 0; if (v && !m.nap && !m.hide) seenNow.add(m.id);
     if (m.loot && !g.loot) { g.loot = itemMesh(m.loot.k); g.loot.position.set(0, .3, .42); g.body.add(g.loot); }
   }
-  for (const [id, g] of mobs) if (!live.has(id)) { mobs.delete(id); if (g.visible && !snap) { g.dead = 1; fxs.push({ g, t: 0 }); } else actors.remove(g); }
+  for (const [id, g] of mobs) if (!live.has(id)) { mobs.delete(id); if (g.visible && !snap) { g.dead = 1; palDie(g); fxs.push({ g, t: 0 }); } else actors.remove(g); }
   let fresh = false; for (const id of seenNow) if (!lastSeen.has(id)) fresh = true; lastSeen = seenNow;
   hud(); return fresh;
 }
@@ -436,7 +422,7 @@ const sheet = h => { SH.view = ''; $('sheet').hidden = !h; const b = $('sheet').
 const gname = i => Core.name(i), SKN = { reach: '2マス先に届く', wide: '3方向を斬る', stone: '石と土に1.5倍', crit: 'ときどき2倍', fire: 'ときどき火', sure: '必ず当たる', trap: 'わなを防ぐ', mirror: 'はね返す', sun: '早く回復', drain: '体力を吸う', ward: '火や氷を半分', calm: '毒や混乱を防ぐ' }; // 武器と盾の名前と、性能のひとこと
 const gstat = i => { const K = ITEMS[i.k]; if (!Core.gear(i)) return ''; const v = (K.pow || K.def) + (i.u ? 0 : i.p || 0), sk = [K.sk, ...(i.s || [])].filter(Boolean).map(s => SKN[s]); return `${K.pow ? '攻撃' : '守り'}${i.u ? `${v}くらい。装備するとわかる` : Math.max(0, v)}${sk.length ? `・${sk.join('・')}` : ''}`; };
 const FTIP = { slime: 'たたくと、ちぎれて増えることがある。火を使えば増えない。', rat: 'パンや道具を盗んで逃げる小さな鬼。パンを投げると、くわえて逃げていく。', golem: '力は強いが、2回に1回しか動かない。1歩下がりながら戦うと、たたかれにくい。石割りの大づちがよく効く。', bat: '祭りで使われた石の面。ふらふら飛んで、近づいたり離れたりする。通路で待つと戦いやすい。', kage: '2倍の速さで近づく。まぶしい光に弱く、光るキノコパンを食べると眠ってしまう。', beetle: '焼きしめた土がかたく、弱い武器では傷つかない。さび苔を投げると、もろくなる。石割りの大づちも効く。', wisp: 'まっすぐ並ぶと火をはく。ななめにずれて近づこう。火ふき草や火の剣は、逆に元気にしてしまう。', dragon: '火をはき、力もとても強い。さび苔で力を半分にするか、眠り草で足を止めよう。', slug: 'たたかれると、武器や盾がさびる。投げ物で倒すか、装備を外して戦う。甲羅の盾なら平気。', monkey: '離れていると石を投げてくる。物を投げても、受け止めて投げ返す。角を曲がって、近くで戦おう。', flute: '弱いが、笛で階じゅうの敵を起こす。見つけたら最初に倒したい。', mimic: '道具に化けている。気になる道具には、いらない物を投げてみよう。光るキノコパンでも見破れる。倒すと、よい装備を落とす。' };
-function foesView() { const l = Object.entries(D.foe || {}).filter(([k]) => MOBS[k]); sheet(`<div class="h"><h2>敵の覚え書き</h2><button class="x" ${S ? 'data-bag' : 'data-close'}>${S ? '戻る' : '閉じる'}</button></div><p class="how">一度倒した敵の、戦い方がわかります（${l.length}/${Object.keys(MOBS).length}）。地の底で目をさました、古いものたちです。</p><div class="row"><button data-rels>落とし物の一覧（${relN()}/${RLALL}）</button></div>${l.map(([k, n]) => `<div class="card foe"><canvas width="${PX}" height="${PX}" data-fo="${k}"></canvas><div><b>${MOBS[k].n}</b><small>${KIN(k)}　${n}回倒した</small><p>${FTIP[k]}${XTIP[k] ? `<br><b>深い階では</b>${XTIP[k]}` : ''}</p><p class="how">落とし物：${D.rel?.[k] ? RL[k].n : '？？？'}</p></div></div>`).join('')}`); for (const c of $('sheet').querySelectorAll('[data-fo]')) foePic(c.dataset.fo, c); }
+function foesView() { const l = Object.entries(D.foe || {}).filter(([k]) => MOBS[k]); sheet(`<div class="h"><h2>敵の覚え書き</h2><button class="x" ${S ? 'data-bag' : 'data-close'}>${S ? '戻る' : '閉じる'}</button></div><p class="how">一度倒した敵の、戦い方がわかります（${l.length}/${Object.keys(MOBS).length}）。地の底で目をさました、古いものたちです。</p><div class="row"><button data-rels>落とし物の一覧（${relN()}/${RLALL}）</button></div>${l.map(([k, n]) => `<div class="card foe"><canvas width="${PX}" height="${PX}" data-fo="${k}"></canvas><div><b>${MOBS[k].n}</b><small>${KIN(k)}　${n}回倒した</small><p>${FTIP[k]}${PALT[k] ? `<br><b>くせ</b>　${PALT[k]}` : ''}${XTIP[k] ? `<br><b>深い階では</b>${XTIP[k]}` : ''}</p><p class="how">落とし物：${D.rel?.[k] ? RL[k].n : '？？？'}</p></div></div>`).join('')}`); for (const c of $('sheet').querySelectorAll('[data-fo]')) foePic(c.dataset.fo, c); }
 function altarView() { if (!S || S.over || !F().altar || F().altar.used) return; sheet(`<div class="h"><h2>沈んだ祠</h2><button class="x" data-close>あとで</button></div><p>誰も知らない祠に、青い灯がともっている。願いを1つだけ聞いてくれそうだ。</p><div class="list">${[['体に灯を', '最大HPが10増えて、体力が全部戻る'], ['武具に灯を', '装備している武器と盾が+2になる'], ['道に灯を', 'この階が全部見えて、帰り火を1つもらえる']].map(([a, b], i) => `<button class="it" data-bless="${i}"${i === 1 && !S.p.wep && !S.p.shd ? ' disabled' : ''}><span>${a}<small>${b}</small></span></button>`).join('')}</div>`); }
 function bag() {
   if (busy || !S || S.over) return; const p = S.p;
@@ -560,7 +546,7 @@ function frame(now) {
     }
     if (g.fists) { const up = Math.sin((g.lunge || 0) * Math.PI); g.fists.forEach((h, i) => { h.rotation.x = -up * 2.3 + (l > .06 ? Math.sin(t * 9 + i * 3) * .4 : 0); }); }
     g.flash = Math.max(0, (g.flash || 0) - dt * 6); if (g.flash) b.scale.multiplyScalar(1 + g.flash * .2);
-    b.rotation.x = g.fallen ? -1.4 : 0; if (g.fallen) b.position.y = .15; if (g.big) b.scale.multiplyScalar(g.big); if (g.k && !g.hide) actFrame(g, b, dt, t, l);
+    b.rotation.x = g.fallen ? -1.4 : 0; if (g.fallen) b.position.y = .15; if (g.big) b.scale.multiplyScalar(g.big); if (g.k && !g.hide) actFrame(g, b, dt, t, l); if (g.pal) palFrame(g, b, dt, t, l);
   };
   move(hero); for (const g of mobs.values()) if (g.visible) move(g); ptFrame(dt, t, move);
   for (let i = fxs.length - 1; i >= 0; i--) { const q = fxs[i]; q.t += dt * 4; q.g.scale.setScalar(Math.max(.01, 1 - q.t)); if (q.t >= 1) { actors.remove(q.g); fxs.splice(i, 1); } }
