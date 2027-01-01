@@ -29,15 +29,15 @@ async def new(b,size,tag,touch=True):
     for i in range(12):
         await ev("async()=>{if(!S||S.over)return;for(let i=0;i<5;i++)await act({a:'move',d:Math.random()*8|0})}"); await W(600); seen.add(await tip())
     await ev("()=>{S.over=null;D.tip.foe=1;TP.t=0;S.p.hp=5;sheet('')}"); await a.wait_for_function("D.tip.hurt",timeout=8000); seen.add(await tip()); print(seen); ck(tag+'体力の案内',await ev("!!D.tip.hurt")); await S()
-    await ev("()=>{S.over={win:true,depth:1};settle(null)}"); await W(1800); ck(tag+'全部おわり',await ev("D.fs.length===5&&$('step').hidden"),await tip()); await S()
-    await a.reload(); await W(2500); ck(tag+'開き直しても、終わったまま',await ev("D.fs.length===5&&$('step').hidden&&$('tip').hidden"))
+    await ev("()=>{S.over={win:true,depth:1};settle(null)}"); await W(1800); ck(tag+'全部おわり',await ev("D.fs.length===5&&$('step').classList.contains('idle')"),await tip()); await S()
+    await a.reload(); await W(2500); ck(tag+'開き直しても、終わったまま',await ev("D.fs.length===5&&$('step').classList.contains('idle')&&$('tip').hidden"))
 async def olds(b):
     base={'ava':AVA,'hello':1,'eco':1,'sky':1,'store':['maru'],'res':{'wood':9,'stone':9,'crystal':9,'wheat':9,'shroom':0},'rec':{'dive':0,'win':0,'best':0}}
     async def vet(name,extra):
-        a=await page(b,{**base,**extra}); ev=a.evaluate; ck(name+'：案内は出ない',await ev("D.tip.all===1&&$('step').hidden&&$('tip').hidden")); ck(name+'：データはそのまま',await ev("D.res.wood===9&&D.store.length===1&&D.ava.name==='ためし'"))
+        a=await page(b,{**base,**extra}); ev=a.evaluate; ck(name+'：案内は出ない',await ev("D.tip.all===1&&$('step').classList.contains('idle')&&$('tip').hidden")); ck(name+'：データはそのまま',await ev("D.res.wood===9&&D.store.length===1&&D.ava.name==='ためし'"))
         await ev("toHill()"); await a.wait_for_timeout(700); await ev("near={t:'cook'};useNear()"); ck(name+'：丘と台所も静か',await ev("$('tip').hidden&&!document.querySelector('.tipc')")); await ev("sheet('');guideView('aim')"); await a.click('[data-tipsw]'); await ev("sheet('');near={t:'cook'};useNear()"); ck(name+'：もう一度出せる',await a.locator('.tipc').count()==1)
     async def mid():
-        a=await page(b,{**base,'fs':[0,1],'done':0}); ev=a.evaluate; ck('途中の人：続きから',await ev("stepNow()===2&&!$('step').hidden&&!D.tip.all"),await a.inner_text('#step')); await ev("guideView('aim')"); await a.wait_for_timeout(200); await a.screenshot(path=OUT+'/mid.png'); await a.click('[data-tipsw]'); ck('途中の人：消せる',await ev("$('step').hidden&&!stepAim()"))
+        a=await page(b,{**base,'fs':[0,1],'done':0}); ev=a.evaluate; ck('途中の人：続きから',await ev("stepNow()===2&&!$('step').hidden&&!D.tip.all"),await a.inner_text('#step')); await ev("guideView('aim')"); await a.wait_for_timeout(200); await a.screenshot(path=OUT+'/mid.png'); await a.click('[data-tipsw]'); ck('途中の人：消せる',await ev("$('step').classList.contains('idle')&&!stepAim()"))
     async def cave():
         a=await page(b,{**base,'fs':[0,1,2,3],'rec':{'dive':2,'win':1,'best':0},'done':1}); ev=a.evaluate; await ev("()=>{begin(Core.start(['maru'],{}))}"); await a.wait_for_timeout(1200); ck('潜ったことがある人：洞窟は静か',await ev("$('tip').hidden"))
     await asyncio.gather(vet('古い人',{'done':12}),vet('全部終えた人',{'fs':[0,1,2,3,4],'done':3}),mid(),cave())
@@ -49,4 +49,4 @@ async def main():
         if x: ck('止まった',False,repr(x)[:600])
     print('だめだった物',bad)
     for b in bs: await b.close()
-asyncio.run(main())
+if __name__=="__main__": asyncio.run(main())
