@@ -247,7 +247,7 @@ function harvest() {
 }
 function useNear() {
   if (NG.on) return;
-  if (S || !near || !$('sheet').hidden) return; const n = near;
+  if (S || !near || !$('sheet').hidden) return; const n = near; nxUse(n);
   if (n.t === 'plot') { const p = D.plots[n.i]; if (!p) { tipSheet('plot'); V.plant(n.i); } else if (grown(p) >= 1) harvest(); else say(`${CROPS[p.k].n}は、${left(p)}で育つ`); }
   else if (n.t === 'hi') { me.ang = Math.atan2(n.o.g.position.x - me.position.x, n.o.g.position.z - me.position.z); stamp(0); sheet(`${head(esc(n.o.name))}<div class="row">${n.o.pid ? `<button class="p" data-du="ask" data-k="${esc(n.o.pid)}">灯くらべを申し込む</button><button data-gp="to" data-i="${esc(n.o.pid)}" data-n="${esc(n.o.name)}">贈り物を渡す</button>` : ''}<button data-du="ppl">スタンプ</button></div>${twButton(n.o.pid, n.o.name)}`); }
   else if (n.t === 'talk') { if (n.g.who === 'mina' && GD.on) return say('ミナ「足もとに、気をつけてね」'); if (n.g.who === 'mina' && newbie()) return minaView(); if (loreTalk(n.g.who)) return; if (n.g.who === 'toto') return VS.store(); const f = FOLK[n.g.who], o = openOrders().find(q => ORDERS[q.i][0] === n.g.who && enough(ORDERS[q.i][1])); beep(330, .07); if (o) V.board(); else if (n.g.who === 'mina') minaView(); else { n.g.say = ((n.g.say ?? -1) + 1) % f.say.length; say(`${f.n}「${f.say[n.g.say]}」`); } }
@@ -272,7 +272,7 @@ $('sheet').addEventListener('click', e => {
   if (q.t === 'dive') { const dp = !!V.deep && !!D.end; if (dp) D.deepS = null; const ks = V.pk.map(x => V.list[x][2] || V.list[x][0]), sn = D.store.length; D.gear = D.gear.filter((_, x) => !V.pk.includes(x + 2 + sn)); D.store = D.store.filter((_, x) => !V.pk.includes(x + 2)); V.pk = null; D.rec.dive++; logs.length = 0; sheet(''); $('cam').textContent = '視点'; padC('待つ'); $('state').textContent = ''; $('keys').textContent = KEYT[1]; begin(Core.start(ks, { camp: built('camp'), hp: built('fountain') ? 5 : 0, deep: dp })); say(dp ? '底なしの洞窟、地下1階。10階ごとに、灯の踊り場があるらしい' : '地下1階。宝は地下3階にあるらしい。その下にも、まだ階段が続いている'); SFX.floor(); tell(true); }
 });
 const padC = t => { $('pad').querySelector('.c').textContent = t; };
-const KEYT = ['矢印キーで歩く（Shift で走る）　Enter 調べる・話す　I 倉庫', '矢印キーで移動・攻撃（2つ同時で斜め）　Space 1回待つ　R 休む　I 持ち物　Enter 階段'];
+const KEYT = ['矢印キーで歩く（Shift で走る）　Enter 調べる・話す　I 倉庫　H 次にすることを聞く', '矢印キーで移動・攻撃（2つ同時で斜め）　Space 1回待つ　R 休む　I 持ち物　Enter 階段'];
 $('guide').onclick = () => { if (!S) guideView(); };
 function changeSky() { D.sky = (D.sky + 1) % 3; save(); buildTown(); townHud(); say(['今の時刻に合わせた', '昼にした', '夜にした'][D.sky]); }
 function town(from) { // 街を開く
@@ -283,7 +283,7 @@ function town(from) { // 街を開く
   if (OP.boot) return; if (!D.ava) maker(true); else hello();
 }
 function hello() {
-  if (!D.hello) { D.hello = 1; if (!D.fs && !D.done && !D.home && !D.rec.dive) D.fs = []; save(); townHud(); sheet(`<h2>ようこそ、灯の街へ</h2><p>ここは、闇に沈まずに残った、小さな広場です。</p><div class="card"><b>まずは、畑に小麦を植えてみましょう</b><p>左上の矢印のほうへ歩くと、着きます。着いたら、赤いボタンを押します。</p></div><div class="card"><b>歩き方</b><p>${byHand() ? '矢印キーを押すか、行きたい場所を押します。' : '左下に指を置いて動かすか、行きたい場所を押します。'}</p></div><p class="how">そのあとも、次にすることを1つずつ案内します。寄り道は、いつでも自由です。</p><button class="big" data-close>畑へ行ってみる</button>`); }
+  if (!D.hello) { D.hello = 1; if (!D.fs && !D.done && !D.home && !D.rec.dive) D.fs = []; save(); townHud(); sheet(`<h2>ようこそ、灯の街へ</h2><p>ここは、闇に沈まずに残った、小さな広場です。</p><div class="card"><b>まずは、畑に小麦を植えてみましょう</b><p>左上の矢印のほうへ歩くと、着きます。着いたら、赤いボタンを押します。</p></div><div class="card"><b>歩き方</b><p>${byHand() ? '矢印キーを押すか、行きたい場所を押します。' : '左下に指を置いて動かすか、行きたい場所を押します。'}</p></div><p class="how">そのあとも、次にすることを1つずつ案内します。ほかのことがしたくなったら、左上の札を押すと、街の人に聞けます。</p><button class="big" data-close>畑へ行ってみる</button>`); }
 }
 // ----- 街の操作 -----
 { // 左下のスティック。触れた場所が中心になり、どの向きにも歩ける
