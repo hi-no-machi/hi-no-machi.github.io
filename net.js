@@ -15,8 +15,8 @@ function bake(g) {
     const inv = home.matrixWorld.clone().invert(), sets = { lit: [[], [], []], flat: [[], [], []] };
     root.traverse(o => {
       if (!o.isMesh) return; for (let p = o; p; p = p.parent) if (skip.includes(p)) return;
-      const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, m = inv.clone().multiply(o.matrixWorld), nm = new T.Matrix3().getNormalMatrix(m), v = new T.Vector3(), [P, N, K] = sets[o.material.isMeshBasicMaterial ? 'flat' : 'lit'], c = o.material.color, pa = q.attributes.position, na = q.attributes.normal;
-      for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i).applyMatrix4(m); P.push(v.x, v.y, v.z); v.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); K.push(c.r, c.g, c.b); }
+      const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, m = inv.clone().multiply(o.matrixWorld), nm = new T.Matrix3().getNormalMatrix(m), v = new T.Vector3(), [P, N, K] = sets[o.material.isMeshBasicMaterial ? 'flat' : 'lit'], c = o.material.color, pa = q.attributes.position, na = q.attributes.normal, ca = o.material.vertexColors && q.attributes.color;
+      for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i).applyMatrix4(m); P.push(v.x, v.y, v.z); v.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); if (ca) K.push(c.r * ca.getX(i), c.g * ca.getY(i), c.b * ca.getZ(i)); else K.push(c.r, c.g, c.b); }
       if (q !== o.geometry) q.dispose();
     });
     return Object.entries(sets).filter(([, [P]]) => P.length).map(([k, [P, N, K]]) => { const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(P, 3)); b.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); b.setAttribute('color', new T.Float32BufferAttribute(K, 3)); const o = new T.Mesh(b, k === 'lit' ? new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: T.DoubleSide }) : new T.MeshBasicMaterial({ vertexColors: true })); o.castShadow = o.receiveShadow = k === 'lit'; o.baked = true; return o; });
