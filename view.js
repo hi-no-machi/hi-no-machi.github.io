@@ -287,7 +287,7 @@ const aimAt = (g, d) => { const [x, y] = DIRS[d]; g.ang = Math.atan2(x, y); };
 
 // ----- 演出 -----
 const fxs = [], v3 = new T.Vector3();
-function burst(x, y, c, n = 8, h = .4) { if (calm) n = 3; for (let i = 0; i < n; i++) { const m = add(fx, 'ball', glow(c), x, h, y, .04 + Math.random() * .05); parts.push({ m, t: 0, v: [(Math.random() - .5) * 3, 1.5 + Math.random() * 2, (Math.random() - .5) * 3] }); } }
+function burst(x, y, c, n = 8, h = .4) { if (!S) return me && puff(x, y, c, Math.min(n, 5), h); /* 家で暮らす子のくせ */ if (calm) n = 3; for (let i = 0; i < n; i++) { const m = add(fx, 'ball', glow(c), x, h, y, .04 + Math.random() * .05); parts.push({ m, t: 0, v: [(Math.random() - .5) * 3, 1.5 + Math.random() * 2, (Math.random() - .5) * 3] }); } }
 function pop(x, y, s, c) { v3.set(x, 1.1, y).project(cam); const b = document.createElement('b'); b.textContent = s; b.style.cssText = `left:${(v3.x + 1) * 50}%;top:${(1 - v3.y) * 50}%;color:${c}`; $('pops').append(b); setTimeout(() => b.remove(), 800); }
 const arcs = [];
 function slash(g) { // 武器の軌跡
@@ -369,7 +369,7 @@ async function act(a) {
   busy = 1; turnN++; let stop = true;
   try {
     const ev = Core.act(S, a); if (!S.test) { watchCave(ev); trialCave(ev); } if (ev.some(e => e.t === 'floor')) $('go').hidden = true;
-    if (!S.test) for (const e of ev) if (e.t === 'die' && MOBS[e.k]) { D.foe = D.foe || {}; if (!D.foe[e.k]) setTimeout(() => say(`${MOBS[e.k].n}の戦い方を、覚え書きに書いた`), 900); D.foe[e.k] = (D.foe[e.k] || 0) + 1; relDrop(e.k, e.b); }
+    if (!S.test) for (const e of ev) if (e.t === 'die' && MOBS[e.k]) { D.foe = D.foe || {}; if (!D.foe[e.k]) setTimeout(() => say(`${MOBS[e.k].n}の戦い方を、覚え書きに書いた`), 900); D.foe[e.k] = (D.foe[e.k] || 0) + 1; relDrop(e.k, e.b, e.id); }
     D.run = S; save();
     stop = await play(ev);
     if (!ev.some(e => e.t === 'atk')) await wait(a.a === 'move' ? 95 : 40);
@@ -548,7 +548,7 @@ function frame(now) {
     g.flash = Math.max(0, (g.flash || 0) - dt * 6); if (g.flash) b.scale.multiplyScalar(1 + g.flash * .2);
     b.rotation.x = g.fallen ? -1.4 : 0; if (g.fallen) b.position.y = .15; if (g.big) b.scale.multiplyScalar(g.big); if (g.k && !g.hide) actFrame(g, b, dt, t, l); if (g.pal) palFrame(g, b, dt, t, l);
   };
-  move(hero); for (const g of mobs.values()) if (g.visible) move(g); ptFrame(dt, t, move);
+  move(hero); if (CH.c) move(CH.c); for (const g of mobs.values()) if (g.visible) move(g); ptFrame(dt, t, move);
   for (let i = fxs.length - 1; i >= 0; i--) { const q = fxs[i]; q.t += dt * 4; q.g.scale.setScalar(Math.max(.01, 1 - q.t)); if (q.t >= 1) { actors.remove(q.g); fxs.splice(i, 1); } }
   for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.t += dt * 1.8; q.v[1] -= dt * 7; q.m.position.x += q.v[0] * dt; q.m.position.y = Math.max(.03, q.m.position.y + q.v[1] * dt); q.m.position.z += q.v[2] * dt; q.m.scale.multiplyScalar(1 - dt * 2.4); if (q.t >= 1) { fx.remove(q.m); q.m.material.dispose(); parts.splice(i, 1); } }
   for (let i = arcs.length - 1; i >= 0; i--) { const q = arcs[i]; q.t += dt * 5; q.m.material.opacity = .75 * (1 - q.t); if (q.t >= 1) { fx.remove(q.o); arcs.splice(i, 1); } }

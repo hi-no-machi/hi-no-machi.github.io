@@ -39,6 +39,10 @@ async def main():
     if SHOT: await a.screenshot(path='/tmp/p4.png')
     WALK="async n=>{for(let i=0;i<n;i++){const p=ptPos(),f=F();const d=[0,1,2,3,4,5,6,7].filter(d=>Core.canStep(f,p.x,p.y,p.x+DIRS[d][0],p.y+DIRS[d][1]));await act({a:'move',d:d[Math.random()*d.length|0]})}return S.turn}"
     r=await asyncio.gather(a.evaluate(WALK,14),f.evaluate(WALK,14)); ck('それぞれ歩ける',min(r)>=8,r); await same('歩いたあと')
+    # 友達になる子。呼んだ側（親）と、来た側（子）の、どちらが灯を分けても、両方の体力がそろう
+    for n,x in (('親',a),('子',f)):
+      h=await x.evaluate("()=>{const s=S.p;D.palq=D.palq||'moss';chScene();return s.hp}"); await x.click('[data-chq=give]',timeout=8000); await x.wait_for_timeout(900)
+      q=await x.evaluate("[S.p.hp,D.pal.length,D.palq||'']"); ck(n+'が灯を分ける',q[0]<h and q[1]==1 and q[2]=='',[h,q]); await same(n+'が灯を分けたあと')
     # 物を渡す：置いて、相棒が拾う
     n0=await a.evaluate("S.ps.map(q=>q.p.inv.length).join()"); it=await a.evaluate("async()=>{const i=S.p.inv.find(i=>i.k==='yakuso');await act({a:'drop',id:i.id});return i.id}")
     await a.evaluate("([id])=>{const o=F().items.find(q=>q.it.id===id),z=S.ps[1].p,t=DIRS.map(([x,y])=>({x:o.x+x,y:o.y+y})).find(q=>Core.canStep(F(),o.x,o.y,q.x,q.y)&&!(q.x===S.p.x&&q.y===S.p.y)&&!F().mobs.some(m=>m.x===q.x&&m.y===q.y));z.x=t.x;z.y=t.y;const u=[...F().t.keys()].map(k=>({x:k%W,y:k/W|0})).find(q=>F().t[at(q.x,q.y)]===1&&Core.cheb(q,t)>2&&!F().mobs.some(m=>m.x===q.x&&m.y===q.y)&&!F().traps.some(m=>m.x===q.x&&m.y===q.y));S.p.x=u.x;S.p.y=u.y;S.vn++;ptSend()}",[it]); await same('置いたあと')

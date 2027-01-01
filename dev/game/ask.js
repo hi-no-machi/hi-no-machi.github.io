@@ -12,6 +12,7 @@ const NXI = [
   ['live', 2, '釣り堀のタヌ吉', '今日の1回目は、ただだよ。のんびり、釣っていかないかい。', '池で釣りをする', 'fish', () => fishD().free !== today()],
   ['live', 2, '街の子ハル', '今ある物で、おいしい物が作れそうだよ。', '台所で料理する', 'cook', () => COOK.some(([, n]) => enough(n))],
   ['live', 1, '街の子ハル', '掲示板、見た？ みんな何か困ってるよ。', '頼みごとを見る', 'board', () => openOrders().length && !openOrders().some(o => enough(ORDERS[o.i][1]))],
+  ['live', 3, '街の子ハル', '丘のおうちの前に、だれか来てるよ。こわい子じゃ、なさそうだよ。', '家の前を、見に行く', 'lot', () => !!D.home && chWait().length > 0],
   ['live', 1, '家具屋のナラ', '家に、何か1つ足してみない？ 南の通りで、待ってるよ。', '家具屋をのぞく', 'furni', () => !!D.home],
   ['live', 1, '商人のトト', 'いらない物を売って、好きな家具を買うニャ。見るだけでも、いいニャ。', 'よろず屋をのぞく', 'store', () => true],
   ['live', 1, '冒険者のミナ', '灯が2つあれば、混ぜて遊べるよ。何色になるかな。', '灯の祠で、灯を混ぜる', 'mix', () => Object.keys(D.lights || {}).length > 1],
@@ -54,6 +55,6 @@ function nxAim() { // 選んだ行き先。丘と街をまたぐときは、先�
 }
 function nxUse(n) { // 行き先でボタンを押したら、案内は終わり
   const a = NX.go?.at, p = n.t === 'plot' ? D.plots[n.i] : null; if (!a) return;
-  if (a === n.t || a === 'mina' && (n.t === 'cave' || n.t === 'talk' && n.g.who === 'mina') || n.t === 'plot' && (a === 'empty' && !p || a === 'ripe' && p && grown(p) >= 1)) { NX.go = null; stepHud(); }
+  if (a === n.t || a === 'lot' && n.t === 'chumw' || a === 'mina' && (n.t === 'cave' || n.t === 'talk' && n.g.who === 'mina') || n.t === 'plot' && (a === 'empty' && !p || a === 'ripe' && p && grown(p) >= 1)) { NX.go = null; stepHud(); }
 }
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'h' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !$('step').hidden) $('step').click(); });
