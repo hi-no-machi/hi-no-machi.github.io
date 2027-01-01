@@ -176,6 +176,10 @@ function gateGo(p, vz) { // 街の南の門をくぐったら、そのまま丘�
   if (vz <= 0 || p.z < 17.3 || Math.abs(p.x) > 2.6 || HM.wait || HM.going || NG.on) return;
   HM.going = true; setTimeout(() => { HM.going = false; if (!HM.on && !S && !NG.on && !DU.on && $('sheet').hidden) toHill(); }, 0);
 }
+function bridgeGo(p, vz) { // 丘の北の橋へ向かって歩いたら、そのまま街へ。ボタンでも行ける
+  if (vz >= 0 || p.z > HC[1] - 22.9 || Math.abs(p.x - HC[0]) > 1.6 || RM || HM.deep != null || HM.going) return;
+  HM.going = true; setTimeout(() => { HM.going = false; if (HM.on && !RM && !BM.on && !S && !DU.on && $('sheet').hidden) toTown(); }, 0);
+}
 function toTown() { roomOff(); HM.on = false; HM.wait = true; TS.remove(HM.group); me.position.set(0, 0, 15.4); me.ang = Math.PI; goal = null; camT.copy(me.position); buildTown(); townHud(); tell(true); SFX.floor(); }
 
 // ----- 家の中を歩く -----
