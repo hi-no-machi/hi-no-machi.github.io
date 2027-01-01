@@ -69,7 +69,7 @@ const HOUR = () => D.sky === 1 ? 12 : D.sky === 2 ? 22 : new Date().getHours();
 const SKY = h => h >= 7 && h < 16 ? { n: '昼', bg: 0xa9d8dc, a: 0xfff8ea, b: 0xa89a70, i: 1.7, s: 0xfff0cf, si: 2.1 } : h >= 16 && h < 19 ? { n: '夕方', bg: 0xf4b48a, a: 0xffe0c4, b: 0x9a6a6a, i: 1.45, s: 0xffb070, si: 2.1 } : h >= 5 && h < 7 ? { n: '朝', bg: 0xf6d2c0, a: 0xfff0ea, b: 0x8a8a78, i: 1.5, s: 0xffd6b0, si: 1.7 } : { n: '夜', bg: 0x1c2a4c, a: 0x9db4ff, b: 0x3a4a5c, i: 1.05, s: 0xa9bfff, si: .75, night: 1 };
 function sign(text, x, y, z) { // 場所の名札
   const c = document.createElement('canvas'), g = c.getContext('2d'), f = '700 40px "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif'; g.font = f; const w = g.measureText(text).width + 44; c.width = w; c.height = 64; g.font = f; g.fillStyle = 'rgba(38,48,44,.86)'; g.beginPath(); g.roundRect(0, 0, w, 64, 24); g.fill(); g.fillStyle = '#fff6e6'; g.textBaseline = 'middle'; g.fillText(text, 22, 34);
-  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false, fog: false })); s.position.set(x, y, z); s.scale.set(w / 64 * .44, .44, 1); s.renderOrder = 9; s.layers.set(1); TS.add(s); return s;
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false, fog: false })); s.position.set(x, y, z); s.scale.set(w / 64 * .44, .44, 1); s.renderOrder = 9; s.layers.set(1); s.sgn = true; TS.add(s); return s;
 }
 function buildTown() {
   stepM = null;  const keep = me ? me.position.clone() : null, B = Object.fromEntries(['well', 'forge', 'lamp', 'fountain'].map(k => [k, built(k)])), sky = SKY(HOUR()), night = sky.night;
@@ -210,7 +210,7 @@ function townFrame(dt, t) {
   nightStep(dt, t); if (NG.on) g.hidden = true;
   camT.lerp(RM ? roomEye(p) : p, 1 - Math.pow(.004, dt)); const tall = innerWidth < innerHeight, k = (tall ? 1.7 : 1.2) * PZ.z; const kk = hillCam(HM.inside ? k * .72 : k); camK += (kk - camK) * Math.min(1, dt * (PZ.on ? 16 : 5)); cam.position.set(camT.x, camT.y + (HM.on ? 6.6 : 5.35) * camK, camT.z + (HM.on ? 6.6 : 7.7) * camK); cam.lookAt(camT.x, camT.y + .8, camT.z);
   if (tall) cam.setViewOffset(innerWidth, innerHeight, 0, innerHeight * .05, innerWidth, innerHeight); else cam.clearViewOffset();
-  const hr = HOUR(), low = hr >= 16 && hr < 19 || hr < 7; tsun.position.set(camT.x - (low ? 11 : 9), low ? 7 : 11, camT.z + 5.5); tsun.target.position.copy(camT); TS.fog.near = 16 * k; TS.fog.far = 38 * k; forestStep(dt, t); R.render(TS, cam);
+  const hr = HOUR(), low = hr >= 16 && hr < 19 || hr < 7; tsun.position.set(camT.x - (low ? 11 : 9), low ? 7 : 11, camT.z + 5.5); tsun.target.position.copy(camT); TS.fog.near = 16 * k; TS.fog.far = RM ? 38 * k : 16 * k + 50; forestStep(dt, t); farStep(dt, t); R.render(TS, cam); farDone();
 }
 let camK = 1.5;
 const pf = [];

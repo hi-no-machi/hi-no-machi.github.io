@@ -146,10 +146,10 @@ function buildFrame(dt, t) {
   if (BM.film) return filmStep(dt, t);
   BM.held?.(); rotSay(); digStep(dt); fxStep(dt); if (walkB()) walkStep(dt, t); else hopStep(dt, t); deepStep(); armStep(dt); othersStep(dt, t, (g, on) => { turnTo(g, dt * .7); const w = on ? Math.sin(t * 13) * .8 : 0; g.legs[0].rotation.x = w; g.legs[1].rotation.x = -w; });
   const tall = innerWidth < innerHeight, view = () => cam.setViewOffset(innerWidth, innerHeight, 0, innerHeight * (tall ? .1 : .09), innerWidth, innerHeight);
-  if (walkB()) { cam.clearViewOffset(); cam.updateMatrixWorld(); walkCam(dt); view(); if (BM.shake) { cam.position.y += (Math.random() - .5) * BM.shake; BM.shake = BM.shake > .004 ? BM.shake * .8 : 0; } cam.updateMatrixWorld(); const l = me.position; tsun.position.set(l.x - 6, 12, l.z + 5); tsun.target.position.copy(l); TS.fog.near = 30; TS.fog.far = 80; R.render(TS, cam); tell(); return; }
+  if (walkB()) { cam.clearViewOffset(); cam.updateMatrixWorld(); walkCam(dt); view(); if (BM.shake) { cam.position.y += (Math.random() - .5) * BM.shake; BM.shake = BM.shake > .004 ? BM.shake * .8 : 0; } cam.updateMatrixWorld(); const l = me.position; tsun.position.set(l.x - 6, 12, l.z + 5); tsun.target.position.copy(l); TS.fog.near = 30; TS.fog.far = 80; farAt(0); R.render(TS, cam); tell(); return; }
   const [x, z] = BM.lot, l = BM.look; me.visible = true; if (keys.size) { const d = keyDir(); if (d >= 0) { const [a, b] = DIRS[d], s = Math.sin(BM.yaw), c = Math.cos(BM.yaw), v = dt * 5; l.x += (a * c + b * s) * v; l.z += (-a * s + b * c) * v; } } { const e = BM.rm ? 3 : BM.cut <= 0 ? 4 : 0; l.x = Math.min(x + 8 + e, Math.max(x - e, l.x)); l.z = Math.min(z + 8 + e, Math.max(z - e, l.z)); l.y = Math.min(6, Math.max(e && !BM.rm ? BM.cut * HB : 0, l.y)); }
   const q = Math.cos(BM.pit) * BM.dist; cam.position.set(l.x + Math.sin(BM.yaw) * q, l.y + Math.sin(BM.pit) * BM.dist, l.z + Math.cos(BM.yaw) * q); cam.clearViewOffset(); cam.lookAt(l); view(); cam.updateMatrixWorld();
-  tsun.position.set(l.x - 6, 12, l.z + 5); tsun.target.position.copy(l); TS.fog.near = 40; TS.fog.far = 90; R.render(TS, cam); tell();
+  tsun.position.set(l.x - 6, 12, l.z + 5); tsun.target.position.copy(l); TS.fog.near = 40; TS.fog.far = 90; farAt(0); R.render(TS, cam); tell();
 }
 { // 指とマウス：短く押すと置く、なぞると回る、2本指で拡大と移動
   const P = new Map(), v = $('view'); let start = null, pinch = null; const two = () => { const [a, b] = [...P.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };

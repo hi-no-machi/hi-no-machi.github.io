@@ -11,7 +11,7 @@ function townEdge(p) { // 街のふちと、森の小道のふち
   if (e > 1) { p.x /= e; p.z = CZ + (p.z - CZ) / e; }
 }
 function forest(A, wall, night) {
-  for (const m of FR.trash || []) { m.isInstancedMesh && m.dispose(); if (m.own) m.geometry.dispose(); } FR.trash = []; const keep = (m, own) => { m.own = own; FR.trash.push(m); return m; };
+  for (const m of FR.trash || []) { m.isInstancedMesh && m.dispose(); if (m.own) m.geometry.dispose(); } FR.trash = []; FR.sg = null; const keep = (m, own) => { m.own = own; FR.trash.push(m); return m; };
   const g = FR.g = grp(), rnd = k => { const v = Math.sin(k * 91.7 + 3.1) * 43758.5; return v - Math.floor(v); }; TS.add(g); FR.fly = []; FR.base = { bg: TS.background.getHex(), hi: themi.intensity, si: tsun.intensity, night };
   const soil = new T.Mesh(new T.CylinderGeometry(1, 1, 1, 40), mat(0x6d9a4e)); soil.scale.set(12.5, .6, 13.5); soil.position.set(0, -.312, -19.8); soil.receiveShadow = true; g.add(keep(soil, 1)); add(g, 'cyl', 0x7d5b3e, 0, -1.31, -19.8, 12, 1.4, 13);
   // 小道
@@ -34,13 +34,16 @@ function forest(A, wall, night) {
   const q = FR.cave = grp(); q.position.set(0, 0, CVZ); q.scale.setScalar(1.3); g.add(q);
   for (let i = 0; i < 26; i++) { const t = i / 25, x = -5.4 + t * 10.8, up = Math.sin(t * Math.PI), gap = Math.abs(x) < 1, ht = gap ? 1 : 1.3 + up * 2.2 + (i % 3) * .3, z = -up * .5 - (i % 2) * .22; add(q, 'hex', i % 3 ? 0x7f8078 : 0x92938a, x, gap ? 2.75 : ht / 2, z, .5 + (i % 3) * .06, ht, .62, 0, (i % 2) * .5); if (!gap) add(q, 'hex', i % 2 ? 0x6f7068 : 0x888a80, x + (i % 2 - .5) * .3, ht * .28, .6 - up * .3, .36, ht * .56, .4, 0, i % 3); if (i % 3 === 0) add(q, 'ball', 0x5f8f4a, x, gap ? 3.3 : ht + .05, z, .46, .13, .52); }
   add(q, 'box', glow(0x080b18), 0, 1.05, 0, 1.9, 2.1, .3); halo(q, 0x46f0e0, 0, .9, .45, night ? 3.8 : 3); for (const k of [-1, 1]) { add(q, 'box', 0x5f5f66, k * 1.02, 1.05, .5, .3, 2.2, .3); add(q, 'tor', glow(0x5fffd8), k * 1.02, 1.5, .67, .09, .09, .08); for (let i = 0; i < 3; i++) add(q, 'cyl', 0x5a4636, k * (1.15 + i * .5), 2.1 - i * .5, .5, .07, 1.3, .07, 0, 0, k * (.5 + i * .25)); } add(q, 'box', 0x6c6c74, 0, 2.2, .5, 2.6, .28, .34); for (let i = 0; i < 6; i++) add(q, 'cyl', 0x4f7f42, -1 + i * .4, 1.95 - (i % 3) * .1, .7, .018, .4 + (i % 3) * .2, .018); for (let i = 0; i < 2; i++) add(q, 'box', i ? 0x8a8a84 : 0x9c9c94, 0, .05 + i * .07, 1.0 - i * .28, 2.3 - i * .3, .1, .34);
+  // 動かない物は、まとめて1つの形にする。森は遠くからも見えるので、描く回数をへらす
+  const one = (from, to) => { const f = grp(); f.body = grp(); f.add(f.body); f.legs = []; for (const o of [...from.children]) if (o.isMesh && !o.isInstancedMesh && o !== soil) f.body.add(o); for (const o of [...bake(f).body.children]) to.add(keep(o, 1)); }; one(g, g); one(q, q); farRock(g, keep);
   for (let i = 0; i < 9; i++) { const m = new T.Mesh(G.ball, glow(i % 3 ? 0xd8ff8a : 0x8afff0)); m.scale.setScalar(.035); g.add(m); FR.fly.push([m, rnd(i) * 9, -11 - i * 1.5]); }
   sign('洞窟への森', 0, 4.15, -8.8);
   // 広場の道しるべ
   { const s = grp(); s.position.set(-1.35, 0, -3.5); TS.add(s); wall(-1.35, -3.5, .22); add(s, 'cyl', 0x7a4f32, 0, .75, 0, .07, 1.5, .07); add(s, 'box', 0xc08a52, .1, 1.28, .06, .95, .26, .07, 0, .5); add(s, 'box', 0xa9743f, -.1, .92, .06, .85, .24, .07, 0, -.35); sign('↑ 洞窟への森', -1.35, 1.95, -3.5).scale.multiplyScalar(.82); }
 }
 function forestStep(dt, t) { // 奥へ進むほど、空が木に隠れて暗くなる
-  if (!FR.g || HM.on || NG.on || HM.dark) return; const p = me.position; FR.g.visible = p.z < 11; FR.cave.visible = p.z < 0; const k = smooth(-8, -19, p.z); if (Math.abs(k - FR.k) > .002 || FR.k && !k) { FR.k = k; const c = blend(FR.base.bg, FR.base.night ? 0x0c1a2a : 0x2f5a5c, k * .92); TS.background.set(c); TS.fog.color.set(c); themi.intensity = FR.base.hi * (1 - k * .42); tsun.intensity = FR.base.si * (1 - k * .75); }
+  if (!FR.g || HM.on || NG.on || HM.dark) return; const p = me.position; FR.sg = FR.sg || TS.children.filter(o => o.sgn && o.position.z < -8); for (const o of FR.sg) o.visible = Math.hypot(o.position.x - p.x, o.position.z - p.z) < 11; // 森の名札は、近くだけ。遠くの洞窟にかぶらないように
+  const k = smooth(-8, -19, p.z); if (Math.abs(k - FR.k) > .002 || FR.k && !k) { FR.k = k; const c = blend(FR.base.bg, FR.base.night ? 0x0c1a2a : 0x2f5a5c, k * .92); TS.background.set(c); TS.fog.color.set(c); themi.intensity = FR.base.hi * (1 - k * .42); tsun.intensity = FR.base.si * (1 - k * .75); }
   if (k) { TS.fog.near *= 1 - k * .25; TS.fog.far *= 1 - k * .3; } if (!calm && p.z < 2) for (const [m, s, z] of FR.fly) m.position.set(fcx(z) + Math.sin(t * .5 + s) * 2.4, .9 + Math.sin(t * .9 + s * 2) * .45, z + Math.cos(t * .4 + s) * 1.2);
 }
 const forestOff = () => { if (FR.base && FR.k) { TS.background.set(FR.base.bg); TS.fog.color.set(FR.base.bg); themi.intensity = FR.base.hi; tsun.intensity = FR.base.si; FR.k = 0; } GD.on = 0; };
