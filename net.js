@@ -50,7 +50,7 @@ function hear(list) {
   const seen = new Set(), fresh = Date.now() - NET.first < 4000;
   for (const q of list) {
     if (q.sameTab || q.kind !== 'viewer') continue; const r = q.presence; if (!r || typeof r !== 'object' || !r.a) continue; seen.add(q.peer);
-    relay(r.q); let o = NET.others.get(q.peer); const name = cleanName(r.n) + (q.isMe ? '（別の端末）' : ''), ava = cleanAva(r.a), look = JSON.stringify([name, ava]), s = pickN(r.s, 101, 0);
+    relay(r.q); let o = NET.others.get(q.peer); const name = twName(r.i, cleanName(r.n)) + (q.isMe ? '（別の端末）' : ''), ava = cleanAva(r.a), look = JSON.stringify([name, ava]), s = pickN(r.s, 101, 0);
     if (!o) { o = { name, s, x: 0, z: 0, e: r.e?.t, w: r.w?.t }; NET.others.set(q.peer, o); if (!fresh && !S) say(`${name}が街に来た`, 'good'); }
     if (o.look !== look) { dropBody(o); o.look = look; o.name = name; o.ava = ava; }
     const h = pickN(r.h, 500, 0), moved = o.h !== h; if (moved) { o.h = h; o.jump = true; } nrHear(o, r, moved); o.seenAt = Math.max(o.seenAt || 0, q.updatedAt); o.pid = idOk(r.i) ? r.i : null; o.du = cleanDuel(r.g); nightHear(o, r.l);

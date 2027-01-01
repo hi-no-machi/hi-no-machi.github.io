@@ -53,7 +53,7 @@ function coTidy() { // 記録を1枚にまとめる。古い順に消すので�
 }
 
 // ----- 行き来と画面 -----
-function toSite() { HM.on = true; HM.page = COP; for (const v of HM.view.values()) { HM.group.remove(v.g); wipe(v.g); } HM.view.clear(); solid = []; const [x, z] = lotAt(5); me.position.set(x + 9.5, 0, z + 9.6); me.ang = Math.PI; goal = null; camT.copy(me.position); buildTown(); townHud(); tell(true); SFX.floor(); if (!tipSpot('site')) say('みんなの現場。何人でも一緒に、1つの建物を作れる', 'good'); }
+function toSite() { if (OPENT) return say('ゲン「ここの現場は、杭を打ったばかりだ。もう少し待ちな」'); /* だれでも来られる街では、こわされるのを防ぐため、共同の建築はまだ開かない */ HM.on = true; HM.page = COP; for (const v of HM.view.values()) { HM.group.remove(v.g); wipe(v.g); } HM.view.clear(); solid = []; const [x, z] = lotAt(5); me.position.set(x + 9.5, 0, z + 9.6); me.ang = Math.PI; goal = null; camT.copy(me.position); buildTown(); townHud(); tell(true); SFX.floor(); if (!tipSpot('site')) say('みんなの現場。何人でも一緒に、1つの建物を作れる', 'good'); }
 const SUP = { wood: 2, stone: 2 }; // 毎日もらえる分は少しだけ。残りは街で働くか、洞窟で集める
 function coView(i) {
   const s = CO.s[i], on = SH.state === 'on', l = Object.values(s.w).sort((a, b) => b[1] - a[1]), n = s.a.subarray(0, GND).reduce((t, v) => t + (v ? 1 : 0), 0) + s.p.length, near = [...NET.others.values()].filter(o => o.h === COP + 1 && !o.s).map(o => o.name); CO.at = i;

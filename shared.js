@@ -38,7 +38,7 @@ async function applyJob(q) {
   if (q.o === 'p') { if (SH.shelf.some(s => s.id === q.i)) return; await SH.db.doc(`shelf/${q.i}`).set({ k: q.k, n: q.n, p: q.p, t: Date.now(), ...(q.x ? { shop: 1, y: q.x.y } : {}) }); }
   if (q.o === 'h') await SH.db.doc(`homes/${q.p}`).set({ n: q.n, ...q.d, p: JSON.stringify(q.d.p) });
   if (q.o === 'c') await SH.db.doc(`duels/${q.p}`).set({ n: q.n, h: q.x.h, a: JSON.stringify(q.x.a), t: q.x.t });
-  if (q.o === 'v') { if (!SH.replies.some(r => r.id === q.i)) await SH.db.doc(`replies/${q.i}`).set({ n: q.n, to: q.to, ...q.x, t: Date.now() }); }
+  if (q.o === 'v') { if (!SH.replies.some(r => r.id === q.i)) await SH.db.doc(`replies/${q.i}`).set({ n: q.n, p: q.p, to: q.to, ...q.x, t: Date.now() }); }
   if (q.o === 'r') await SH.db.doc(`replies/${q.s}`).delete();
   if (q.o === 'l') { // 街で最初に灯した人だけを記録する
     if (SH.lights.has(q.s)) return; const doc = SH.db.doc(`lights/${q.s}`), l = await doc.acquire({ holder: `${D.pid}-${q.i}`, ttlMs: 4000 }); if (!l.acquired) throw { code: 'unavailable' };
@@ -57,12 +57,12 @@ async function applyJob(q) {
 }
 function run(q, mine) { // 1つずつ順番に保存する
   if (SH.did.has(q.i)) return; SH.did.add(q.i);
-  SH.busy = SH.busy.then(() => applyJob(q)).then(() => { SH.write = true; }, e => { if (e?.code === 'invalid_argument') { if (SH.write !== true) { SH.write = false; tell(true); } } else setTimeout(() => { SH.did.delete(q.i); if (mine) flush(); }, 3000 + Math.random() * 2000); });
+  SH.busy = SH.busy.then(() => applyJob(q)).then(() => { SH.write = true; }, e => { if (e?.code === 'invalid_argument') { twDenied(q); if (SH.write !== true) { SH.write = false; tell(true); } } else setTimeout(() => { SH.did.delete(q.i); if (mine) flush(); }, 3000 + Math.random() * 2000); });
 }
 function flush() { if (SH.state !== 'on') return; if (SH.write === false) return tell(true); for (const q of [...D.pend]) { const j = jobs({ ...q, d: q.o === 'h' ? D.home : undefined, c: q.n, n: q.npc ? FOLK[q.npc]?.n : D.ava?.name, p: D.pid }); if (j) run(j, true); else D.pend = D.pend.filter(x => x !== q); } }
 function ask(q) { D.pend.push({ i: newId(), ...q }); save(); flush(); townHud(); }
 const errands = () => SH.write === false ? D.pend.slice(0, 6).filter(q => q.o !== 'h' || JSON.stringify(D.home).length < (NG.on ? 900 : 2000)).map(q => ({ d: q.o === 'h' ? D.home : undefined, i: q.i, o: q.o, b: q.b, k: q.k, c: q.n, s: q.s, x: q.x, to: q.to, n: q.npc ? FOLK[q.npc]?.n : D.ava?.name, p: D.pid })) : null; // 代わりに保存してほしい物
-function relay(list) { if (SH.state !== 'on' || !SH.write || !Array.isArray(list)) return; for (const x of list.slice(0, 6)) { const q = jobs(x); if (q) run(q, false); } }
+function relay(list) { if (OPENT) return; /* 知らない人の代わりに保存することはしない */ if (SH.state !== 'on' || !SH.write || !Array.isArray(list)) return; for (const x of list.slice(0, 6)) { const q = jobs(x); if (q) run(q, false); } }
 
 // ----- 届いた内容を反映する -----
 const rows = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -71,7 +71,7 @@ function onGifts(s) {
   SH.gifts = rows(s).filter(g => Object.hasOwn(JOINT, String(g.b)) && Object.hasOwn(JOINT[g.b].need, String(g.k))).map(g => ({ id: g.id, b: g.b, k: g.k, n: num(Math.floor(g.c), 1, 20, 1), by: cleanName(g.n), p: String(g.p), t: num(g.t, 0, 1e14) }));
   if (s.metadata.fromCache && first) return; SH.ready |= 1; ready();
   if (!first) { const m = {}; SH.gifts.filter(g => !old.has(g.id) && g.p !== D.pid).forEach(g => { const k = `${g.by}が「${JOINT[g.b].s}」に${RES[g.k]}`; m[k] = (m[k] || 0) + g.n; }); Object.entries(m).slice(0, 3).forEach(([k, n]) => { if (!S) say(`${k} ${n}を出した`, 'good'); }); }
-  D.pend = D.pend.filter(q => q.o !== 'g' || !SH.gifts.some(g => g.id === q.i));
+  if (!s.metadata.fromCache) D.pend = D.pend.filter(q => q.o !== 'g' || !SH.gifts.some(g => g.id === q.i)); // まだ街に届いていない分は、手もとの記録を消さない（ここで閉じても、次に届け直せる）
   const now = {}; for (const b in JOINT) if (Object.keys(JOINT[b].need).every(k => given(b, k) >= JOINT[b].need[k])) now[b] = 1;
   const add = Object.keys(now).filter(b => !D.shared?.[b]), had = !!D.shared; D.shared = now; save();
   if (add.length && had) { add.forEach(b => { say(`${first ? '留守の間に' : 'みんなの力で'}「${JOINT[b].s}」が完成した！`, 'good'); }); if (!S && !MK.on && !BM.on) { buildTown(); if (!first) { [0, .16, .32].forEach(w => beep(180, .09, 'square', .07, 90, w)); setTimeout(() => SFX.lv(), 520); add.forEach(b => { const a = SITE[b]; puff(a[0], a[1], 0xf4e3c1, 30, .8); }); } } }
@@ -82,7 +82,7 @@ function onShelf(s) {
   const first = !(SH.ready & 2); if (s.metadata.fromCache && first) return; SH.ready |= 2; ready();
   const old = new Set(SH.shelf.map(x => x.id)); SH.shelf = rows(s).filter(x => Object.hasOwn(ITEMS, String(x.k))).map(x => ({ id: x.id, k: x.k, by: cleanName(x.n), p: String(x.p), t: num(x.t, 0, 1e14), shop: !!x.shop, y: x.shop && Object.hasOwn(WISH, String(x.y)) ? x.y : '', w: x.w && typeof x.w === 'object' ? { n: cleanName(x.w.n), p: String(x.w.p), i: String(x.w.i) } : null })).sort((a, b) => a.t - b.t);
   if (!first) for (const x of SH.shelf) if (!old.has(x.id) && x.p !== D.pid && !S) say(x.shop ? `${x.by}が、よろず屋に${ITEMS[x.k].n}を預けた` : `${x.by}が、棚に${ITEMS[x.k].n}を置いた`);
-  const done = new Set(); for (const q of D.pend) {
+  const done = new Set(); if (!s.metadata.fromCache) for (const q of D.pend) { // 街に届いたと分かってから片づける。先に消すと、電波が切れたまま閉じたときに物が消える
     if (q.o === 'p' && SH.shelf.some(x => x.id === q.i)) done.add(q.i); if (q.o === 'd' && !SH.shelf.some(x => x.id === q.s)) done.add(q.i);
     if (q.o === 't') { const x = SH.shelf.find(v => v.id === q.s); if (!x) { done.add(q.i); if (q.y) D.amb += q.y; } else if (x.w) { done.add(q.i); if (x.w.i === q.i && q.npc) npcTook(q, x); else if (x.w.i !== q.i && q.y) { D.amb += q.y; say('ひと足先に、誰かが買っていった。代金は返ってきた'); } else if (x.w.i === q.i) { gain(x.k, 1); SFX.get(); say(x.p === D.pid ? `${ITEMS[x.k].n}を倉庫に戻した` : `${x.by}さんの${ITEMS[x.k].n}を${q.y ? `${q.y}こはくで買った` : 'もらった'}`, 'good'); } else say('ひと足先に、誰かが持っていった'); } }
   }
@@ -97,10 +97,10 @@ function ready() {
   save(); setTimeout(flush, 300); if (!S && !MK.on && !BM.on) { buildTown(); townHud(); }
 }
 async function openTown() {
-  let db = null; try { db = await window.claude?.use?.('db'); } catch (e) {} if (!db) { SH.state = 'solo'; redraw(); return; }
+  let db = null; try { db = await window.claude?.use?.('db'); } catch (e) {} if (!db) { SH.state = 'solo'; redraw(); if (OPENT && FB.ok) say('この街に、うまく入れませんでした。別の端末から移ってきた人は、「別の端末で続ける」のリンクで開いてください', 'bad'); return; }
   try { const u = await window.claude.use('user'), c = await u?.can('data.write'); if (c === false) SH.write = false; if (c === true) SH.write = true; } catch (e) {}
   SH.db = db; SH.timer = setTimeout(() => { if (SH.state === 'wait') { SH.state = 'slow'; redraw(); } }, 10000); const off = () => { SH.state = 'lost'; clearTimeout(SH.timer); redraw(); };
-  db.collection('yard').onSnapshot(onYard, () => {}); db.collection('yops').onSnapshot(onYops, () => {}); db.collection('hurt').onSnapshot(onHurt, () => {}); db.collection('homes').onSnapshot(onHomes, off); db.collection('duels').onSnapshot(onDuels, off); db.collection('replies').onSnapshot(onReplies, off); db.collection('lights').onSnapshot(onLights, off); db.collection('gifts').onSnapshot(onGifts, off); db.collection('shelf').onSnapshot(s => { onShelf(s); onParcel(s); }, off);
+  twWatch(); if (!OPENT) { db.collection('yard').onSnapshot(onYard, () => {}); db.collection('yops').onSnapshot(onYops, () => {}); } db.collection('hurt').onSnapshot(onHurt, () => {}); db.collection('homes').onSnapshot(onHomes, off); db.collection('duels').onSnapshot(onDuels, off); db.collection('replies').onSnapshot(onReplies, off); db.collection('lights').onSnapshot(onLights, off); db.collection('gifts').onSnapshot(onGifts, off); db.collection('shelf').onSnapshot(s => { onShelf(s); onParcel(s); }, off);
 }
 
 // ----- 画面 -----

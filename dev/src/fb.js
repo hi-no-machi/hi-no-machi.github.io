@@ -1,14 +1,29 @@
 // ===== Firebase とのつなぎ役 =====
 // ゲーム本体は window.claude.use('room' | 'db' | 'user') だけを使う。同じ形の道具を Firebase Realtime Database で用意する
 // worlds/{合言葉}/room = 今いる人、db = みんなの街の記録、lock = 同時書きこみの順番、saves = 自分のデータの控え
-const FB = { db: null, uid: '', W: '', pend: 0, subs: new Set(), ok: false, ready: null };
+const FB = { db: null, uid: '', W: '', pend: 0, subs: new Set(), ok: false, ready: null, open: false, gate: null, mask: null };
 const fbClean = v => JSON.parse(JSON.stringify(v)); // undefined は保存できないので落とす
 const fbErr = e => { throw { code: /permission/i.test(`${e?.code} ${e?.message}`) || /invalid|failed/i.test(String(e?.message)) ? 'invalid_argument' : 'unavailable', message: String(e?.message || e) }; };
-FB.start = (conf, world) => FB.ready = (async () => {
-  if (!conf?.databaseURL || !world || !window.firebase) return false; firebase.initializeApp(conf); FB.db = firebase.database(); FB.W = `worlds/${world}`;
-  if (conf.test) FB.uid = conf.test; else { const a = firebase.auth(); await new Promise(r => { const off = a.onAuthStateChanged(() => { off(); r(); }); }); if (!a.currentUser) await a.signInAnonymously(); FB.uid = a.currentUser.uid; }
+// 街は2つあり、つなぎ先のFirebaseも別々。name は、端末の中でログインを分けて覚えるための名前（家族の街は、前からの名前のまま）
+async function fbJoin(conf, name) {
+  const app = name ? firebase.initializeApp(conf, name) : firebase.initializeApp(conf), db = app.database(); if (conf.test) return { db, uid: conf.test };
+  const a = app.auth(); await new Promise(r => { const off = a.onAuthStateChanged(() => { off(); r(); }); }); if (!a.currentUser) await a.signInAnonymously(); return { db, uid: a.currentUser.uid };
+}
+const fbCan = (conf, world) => !!(conf?.databaseURL && world && window.firebase);
+FB.start = (conf, world, open) => FB.ready = (async () => {
+  if (!fbCan(conf, world)) return false; const { db, uid } = await fbJoin(conf, open ? 'open' : ''); FB.db = db; FB.uid = uid; FB.W = `worlds/${world}`; FB.open = !!open;
   FB.db.ref('.info/connected').on('value', s => { FB.ok = !!s.val(); }); return true;
 })().catch(e => { console.warn('firebase', e?.code || e?.message); return false; });
+// だれでも来られる街では、「この持ち主の番号（pid）は、この端末の物」と先に届け出る。自分専用の鍵を知っている端末だけが通る
+FB.claim = () => FB.claimed ||= (async () => {
+  if (!FB.open) return true; const h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`open/${BT.me}`))), b => b.toString(16).padStart(2, '0')).join(''), at = p => FB.db.ref(`${FB.W}/${p}`);
+  try { await at(`mem/${D.pid}/${FB.uid}`).set(h); return true; } catch (e) {} // もう届け出てあれば、これだけで通る
+  try { await at(`keys/${D.pid}`).set(h); await at(`mem/${D.pid}/${FB.uid}`).set(h); return true; } catch (e) { console.warn('claim', e?.message); return false; }
+})();
+const FBQ = { // だれでも来られる街では、記録がいくら増えても、読むのは新しい分と自分に関わる分だけにする
+  homes: r => [r.orderByChild('v').limitToLast(60), [D.pid]], duels: r => [r.orderByChild('t').limitToLast(40), [D.pid]],
+  shelf: r => [r.orderByChild('t').limitToLast(200), r.orderByChild('p').equalTo(D.pid), r.orderByChild('to').equalTo(D.pid)], replies: r => [r.orderByChild('to').equalTo(D.pid), r.orderByChild('p').equalTo(D.pid)]
+};
 
 function fbDb() {
   const ref = p => FB.db.ref(`${FB.W}/${p}`), write = async f => { FB.pend++; try { return await f(); } catch (e) { fbErr(e); } finally { if (!--FB.pend) FB.subs.forEach(s => s()); } };
@@ -19,8 +34,10 @@ function fbDb() {
     acquire: ({ holder, ttlMs }) => write(async () => { const now = Date.now(), r = await ref(`lock/${p.replaceAll('/', '~')}`).transaction(c => c && c.h !== holder && c.x > now && c.x < now + 6e4 ? undefined : { h: holder, x: now + ttlMs }, undefined, false); return { acquired: r.committed }; })
   });
   return { doc, collection: c => ({ onSnapshot(f, bad) { // まだ届いていない自分の書きこみがある間は fromCache とする
-    let last = null; const emit = () => { if (last) f({ metadata: { fromCache: FB.pend > 0 }, docs: last }); }; FB.subs.add(emit);
-    const r = ref(`db/${c}`), cb = r.on('value', s => { const v = s.val() || {}; last = Object.keys(v).filter(k => v[k] && typeof v[k] === 'object').map(k => ({ id: k, data: () => v[k] })); emit(); }, e => { FB.subs.delete(emit); bad?.(e); }); return () => { r.off('value', cb); FB.subs.delete(emit); }; } }) };
+    let last = null; const mask = d => FB.mask ? d.map(x => { const v = FB.mask(c, x.id, x.data()); return { id: x.id, data: () => v }; }) : d, emit = () => { if (last) f({ metadata: { fromCache: FB.pend > 0 }, docs: mask(last) }); }; FB.subs.add(emit);
+    const r = ref(`db/${c}`), no = e => { FB.subs.delete(emit); bad?.(e); }, put = v => { last = Object.keys(v).filter(k => v[k] && typeof v[k] === 'object').map(k => ({ id: k, data: () => v[k] })); emit(); };
+    if (FB.open && FBQ[c]) { const l = FBQ[c](r), got = l.map(() => null), offs = l.map((q, i) => { const one = Array.isArray(q), t = one ? r.child(q[0]) : q, cb = t.on('value', s => { got[i] = one ? { [q[0]]: s.val() } : s.val() || {}; if (got.every(Boolean)) put(Object.assign({}, ...got)); }, no); return () => t.off('value', cb); }); return () => { offs.forEach(o => o()); FB.subs.delete(emit); }; }
+    const cb = r.on('value', s => put(s.val() || {}), no); return () => { r.off('value', cb); FB.subs.delete(emit); }; } }) };
 }
 
 function fbRoom() { // 自分の様子は、変わった項目だけを送る。通信量をおさえるため、1秒に6回まで
@@ -49,4 +66,4 @@ function fbDuo() { // 2人で潜る洞窟。worlds/{合言葉}/duo/{その回だ
     }
   };
 }
-window.claude = { use: async n => { if (!await FB.ready) return null; return n === 'db' ? FB.d ||= fbDb() : n === 'room' ? FB.r ||= fbRoom() : n === 'duo' ? FB.o ||= fbDuo() : n === 'user' ? { can: async () => true } : null; } };
+window.claude = { use: async n => { if (!await FB.ready) return null; if (FB.open) { await FB.gate; if (!await FB.claim()) return null; } return n === 'db' ? FB.d ||= fbDb() : n === 'room' ? FB.r ||= fbRoom() : n === 'duo' ? FB.o ||= fbDuo() : n === 'user' ? { can: async () => true } : null; } };
