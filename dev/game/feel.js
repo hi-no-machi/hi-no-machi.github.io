@@ -62,7 +62,7 @@ function toolMesh(k) {
   g.traverse(o => { o.castShadow = true; }); return g;
 }
 function hold(k) { if (FX.hand === k && me.hand.children.length) return; FX.hand = k; me.hand.clear(); if (k[0] === '#') { const m = unitBlock(+k.slice(1)); m.scale.setScalar(.42); m.position.set(.1, -.02, 0); me.hand.add(m); } else me.hand.add(toolMesh(k)); }
-const holdSel = () => { const s = BM.sel; hold(BM.mode === 'del' ? 'pick' : s[1] === ':' ? 'hammer' : `#${BID.get(s)}`); };
+const holdSel = () => { const s = BM.sel; hold(BM.mode === 'del' ? 'pick' : BM.mode === 'ink' ? `#${BID.get(INK.k)}` : s[1] === ':' ? 'hammer' : `#${BID.get(s)}`); };
 const swing = (len = .3) => { me.sw = 0; me.swl = len; };
 function armStep(dt) { // 振り上げて、勢いよく下ろす
   let r = 0, lean = 0; if (me.sw !== undefined && me.sw < 1) { me.sw = Math.min(1, me.sw + dt / me.swl); const q = me.sw; r = q < .3 ? -1.15 * (q / .3) : q < .55 ? -1.15 + 1.95 * ((q - .3) / .25) : .8 * (1 - (q - .55) / .45); lean = q > .3 && q < .8 ? Math.sin((q - .3) / .5 * Math.PI) * .16 : 0; } me.arm.rotation.x = r; me.body.rotation.x = lean;
