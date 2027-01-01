@@ -42,6 +42,7 @@
 | pair.js | 2人で潜る洞窟の、誘い、通信、相棒の姿（下の「2人で潜る洞窟」） |
 | foes.js | 敵62種の姿と動き、覚え書き、底なしの洞窟 |
 | pals.js | 浅い階の10体の、磨いた姿、顔、くせ（foes.js のあとに読む）。形と色は前のまま、面を少し細かくして質感を付けた。見た目だけで、強さや当たりにはさわらない。1体足すときは、`palOn`（姿）、`PAL`（くせ）、`PALT`（覚え書きの一言）の3つ。部品は動く所ごとに1つにまとめるので、細かくても描く回数は前より少ない |
+| palmore.js | 残りの52種を磨く（pals.js のあとに読む）。姿は foes.js と view.js のもとの作り方のまま組み立て、`palUp`（種類, 切り分けと顔, 質感）が、動く所を `palCut` で切り分けて顔を付けかえる。くせと覚え書きの一言は `palAct`。形を変えたいときは、もとの foes.js を直す（部品の位置で切り分けているので、動かしたら `palCut` の条件も見る）。大きくてこわい敵は、こわいまま、おかしみだけ足す |
 | relics.js | 敵の落とし物62種 |
 | chars.js / maker.js | キャラクターの形と、着替え |
 | town.js / forest.js / out.js | 街、北の森とミナの案内、街の外れ |
@@ -94,7 +95,7 @@ Chrome、`pip install playwright`、`npm install` が必要。
 - `cd dev && NODE_PATH=$(npm root -g) node tests/game/wall.js`：丘の家。外を歩いても中が透けないか、中に入ると上が消えるか
 - `cd dev && NODE_PATH=$(npm root -g) node tests/game/room.js`：広い部屋。入る、飾る、保存、外の家が変わらないか。2つ目に前の版のgameフォルダを付けると、前の版で開いても部屋が残るかも見る。2人で見るのは `bash dev/test.sh room.py`
 - `cd dev && NODE_PATH=$(npm root -g) node tests/game/aim.js`：建てるときのねらい。見えている物と選ばれる物が同じか、指とマウスで置く、こわす、まとめて、2本指。`/tmp/aim 前の版のgameフォルダ` を付けると、前の版のずれも数える
-- `cd dev && NODE_PATH=$(npm root -g) node tests/game/pals.js`：敵62種の姿と、10体の顔とくせ。数秒。写真と動きのコマは `node tools/pals.js`、重さの見くらべは `node tools/pals-cost.js <前のgame> <今のgame>`
+- `cd dev && NODE_PATH=$(npm root -g) node tests/game/pals.js`：敵62種の姿、顔、くせ。数秒。写真と動きのコマは `node tools/pals.js`、重さの見くらべは `node tools/pals-cost.js <前のgame> <今のgame>`
 - `tut.py`：はじめての案内（新しい人をスマホとパソコンで、もう遊んでいる人も）。引数 `p` `w` `old` で1つだけにできる
 - `ask.py`：「次は何をしよう？」。聞く、選ぶ、矢印、着いたら消える、丘と街の行き来、もう遊んでいる人
 - `log.py`：左上の知らせ。続けて拾ったときに1行にまとまること、危ない知らせが残ること（下の「画面ごと」と同じ動かし方）

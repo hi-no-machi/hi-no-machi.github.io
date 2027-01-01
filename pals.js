@@ -9,36 +9,36 @@ const GFINE = (() => { const hash = (x, y, z) => { const v = Math.sin(Math.round
   const r = new T.DodecahedronGeometry(1, 1), a = r.attributes.position; for (let i = 0; i < a.count; i++) { const [x, y, z] = [a.getX(i), a.getY(i), a.getZ(i)], k = .93 + hash(x, y, z) * .12; a.setXYZ(i, x * k, y * k, z * k); } r.computeVertexNormals(); // 手で割ったような石
   return { ball: new T.SphereGeometry(1, 16, 11), cone: new T.ConeGeometry(1, 1, 13, 2), cyl: new T.CylinderGeometry(1, 1, 1, 16), tor: new T.TorusGeometry(1, .18, 6, 20), rock: r, hex: new T.CylinderGeometry(.9, 1, 1, 12) }; })();
 const GSMALL = { ball: [new T.SphereGeometry(1, 9, 6), new T.SphereGeometry(1, 6, 4)], cone: [new T.ConeGeometry(1, 1, 7), new T.ConeGeometry(1, 1, 5)], cyl: [new T.CylinderGeometry(1, 1, 1, 9), new T.CylinderGeometry(1, 1, 1, 6)], rock: [new T.DodecahedronGeometry(1, 0), new T.IcosahedronGeometry(1, 0)], tor: [new T.TorusGeometry(1, .18, 4, 14), new T.TorusGeometry(1, .18, 3, 10)] };
-const palGeo = o => { const g = o.geometry, s = Math.max(o.scale.x, o.scale.y, o.scale.z), q = g.parameters; for (const k in GSMALL) if (g === GFINE[k]) return s < .05 ? GSMALL[k][1] : s < .125 ? GSMALL[k][0] : g; return g.type === 'CapsuleGeometry' ? new T.CapsuleGeometry(q.radius, q.length, q.radius < .03 ? 1 : 2, q.radius < .015 ? 4 : 7) : g; }; // 小さな部品は、あらい形で足りる
-const PGEO = {}, palRim = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * pow(1. - saturate(dot(normal, normalize(vViewPosition))), 2.5) * .5;\n#include <opaque_fragment>'); }; // ふちに、やわらかい光
-function palCoat(root, key, { grain = .05, shine = 8, spec = 0x0a0a0a } = {}) { // 動く所（グループ）ごとに、部品を1つの形にまとめ、面ごとに少しだけ色をゆらす。まとめた形は使い回す
+const palGeo = o => { const g = o.geometry, s = Math.max(o.scale.x, o.scale.y, o.scale.z), q = g.parameters; for (const k in GSMALL) if (g === GFINE[k] || g === GOLD[k]) return s < .05 ? GSMALL[k][1] : s < .125 ? GSMALL[k][0] : GFINE[k]; return g.type === 'CapsuleGeometry' ? new T.CapsuleGeometry(q.radius, q.length, q.radius < .03 ? 1 : 2, q.radius < .015 ? 4 : 7) : g; }; // 小さな部品は、あらい形で足りる
+const GOLD = { ...G }, PGEO = {}, palRim = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * pow(1. - saturate(dot(normal, normalize(vViewPosition))), 2.5) * .5;\n#include <opaque_fragment>'); }; // ふちに、やわらかい光
+function palCoat(root, key, { grain = .05, shine = 8, spec = 0x0a0a0a, shade = true } = {}) { // 動く所（グループ）ごとに、部品を1つの形にまとめ、面ごとに少しだけ色をゆらす。まとめた形は使い回す
   const gs = []; root.traverse(o => { if (o.isGroup) gs.push(o); });
-  gs.forEach((g, gi) => { const sets = new Map(); for (const o of [...g.children]) { if (!o.isMesh) continue; const m = o.material, basic = m.isMeshBasicMaterial, n = [basic ? 'b' : 'l', m.transparent ? m.opacity : 1, m.emissive ? m.emissive.getHex() : 0].join(); if (!sets.has(n)) sets.set(n, []); sets.get(n).push(o); }
+  gs.forEach((g, gi) => { const sets = new Map(); for (const o of [...g.children]) { if (!o.isMesh) continue; const m = o.material, basic = m.isMeshBasicMaterial, n = [basic ? 'b' : 'l', m.transparent ? m.opacity : 1, m.emissive ? m.emissive.getHex() : 0, m.side].join(); if (!sets.has(n)) sets.set(n, []); sets.get(n).push(o); }
     for (const [n, l] of sets) { const K = `${key}/${gi}/${n}`, m0 = l[0].material, basic = m0.isMeshBasicMaterial; let geo = PGEO[K]; if (!geo) { const P = [], N = [], C3 = [], v = new T.Vector3(), nm = new T.Matrix3(), c = new T.Color(); let seed = gi * 97 + 7;
         for (const o of l) { o.updateMatrix(); nm.getNormalMatrix(o.matrix); const o0 = palGeo(o), q = o0.index ? o0.toNonIndexed() : o0, a = q.attributes.position, b = q.attributes.normal; for (let i = 0; i < a.count; i += 3) { seed = seed * 16807 % 2147483647; const f = 1 + (seed / 2147483647 - .5) * 2 * grain; for (let j = i; j < i + 3; j++) { v.fromBufferAttribute(b, j).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); c.copy(o.material.color); if (!basic) c.multiplyScalar(f * (1 + v.y * .09)); C3.push(c.r, c.g, c.b); v.fromBufferAttribute(a, j).applyMatrix4(o.matrix); P.push(v.x, v.y, v.z); } } if (q !== o0) q.dispose(); }
-        geo = PGEO[K] = new T.BufferGeometry(); [['position', P], ['normal', N], ['color', C3]].forEach(([k, d]) => geo.setAttribute(k, new T.Float32BufferAttribute(d, 3))); }
-      const o = { vertexColors: true, transparent: m0.transparent, opacity: m0.opacity, depthWrite: m0.depthWrite }; let m; if (basic) m = new T.MeshBasicMaterial(o); else { m = new T.MeshPhongMaterial({ ...o, flatShading: true, shininess: shine, specular: spec, emissive: m0.emissive }); m.onBeforeCompile = palRim; }
-      for (const q of l) g.remove(q); const M = new T.Mesh(geo, m); M.castShadow = M.receiveShadow = !basic; M.coat = M; /* pair.js の meld に、もうまとめてあると知らせる */ g.add(M); } });
+        geo = PGEO[K] = new T.BufferGeometry(); [['position', P], ['normal', N], ['color', C3]].forEach(([k, d]) => geo.setAttribute(k, new T.Float32BufferAttribute(d, 3))); if (m0.transparent) { geo.computeBoundingBox(); const q = geo.mid = geo.boundingBox.getCenter(new T.Vector3()); geo.translate(-q.x, -q.y, -q.z); } } // すける物は、真ん中を中心にして、後ろの光と正しい順に重ねる
+      const o = { vertexColors: true, transparent: m0.transparent, opacity: m0.opacity, depthWrite: m0.depthWrite, side: m0.side }; let m; if (basic) m = new T.MeshBasicMaterial(o); else { m = new T.MeshPhongMaterial({ ...o, flatShading: true, shininess: shine, specular: spec, emissive: m0.emissive }); m.onBeforeCompile = palRim; }
+      for (const q of l) g.remove(q); const M = new T.Mesh(geo, m); if (geo.mid) M.position.copy(geo.mid); M.castShadow = M.receiveShadow = shade && !basic; M.coat = M; /* pair.js の meld に、もうまとめてあると知らせる */ g.add(M); } });
 }
 function palOn(k, make, coat) { delete MARK[k]; FOE3[k] = (b, g) => { const o = { ...G }; Object.assign(G, GFINE); try { make(b, g, Math.min(3, S ? S.depth : 1) - 1); } finally { Object.assign(G, o); } palCoat(b, k + Math.min(3, S ? S.depth : 1), coat); }; }
 // ----- 顔 -----
 // w 目の間、s 目の大きさ、m 口（w ふたつの丸 / o まる / v にっこり / t 八重歯 / n なし）、ck ほお。hole を付けると、くぼみの奥で光る目（ink が光の色）になる
-function palFace(p, y, z, { w = .1, s = .05, m = 'v', ck = PINK, cx = w * 1.8, cy = -.07, cz = -.015, my = -.075, ink = INKE, hole = 0, lift = 0, tilt = 0, brow = ink } = {}) {
+function palFace(p, y, z, { w = .1, s = .05, m = 'v', ck = PINK, cx = w * 1.8, cy = -.07, cz = -.015, my = -.075, ink = INKE, hole = 0, dot = 0, lift = 0, ms = 1, tilt = 0, brow = ink } = {}) {
   const f = at3(p, 0, y, z, tilt), o = { f, eyes: [], on: '' }, set = n => o[n] = at3(f, 0, 0, 0), q = hole ? s * .62 : s * .95, zf = s * (hole ? .5 : .34) + lift;
   if (hole) lr(k => add(f, 'ball', glow(hole), k * w, 0, 0, s, s * 1.15, s * .5));
   const arcs = (g, up) => lr(k => put3(g, arc, glow(ink), k * w, (up ? -.4 : .4) * q, zf, q, q * .85, q * .9, 0, 0, up ? 0 : Math.PI));
-  set('open'); lr(k => { const e = at3(o.open, k * w, 0, 0); if (hole) add(e, 'ball', glow(ink), 0, 0, s * .34, s * .52, s * .62, s * .3); else { add(e, 'ball', glow(ink), 0, 0, 0, s, s * 1.3, s * .6); add(e, 'ball', glow(0xffffff), s * .3, s * .45, s * .5, s * .32); add(e, 'ball', glow(0xffc86a), -s * .2, -s * .55, s * .46, s * .26, s * .2, s * .16); } o.eyes.push(e); }); // 目の下に、小さな灯が映っている
+  set('open'); lr(k => { const e = at3(o.open, k * w, 0, 0); if (hole) add(e, 'ball', glow(ink), 0, 0, s * .34, s * .52, s * .62, s * .3); else if (dot) add(e, 'ball', glow(ink), 0, 0, 0, s, s * dot, s * .6); else { add(e, 'ball', glow(ink), 0, 0, 0, s, s * 1.3, s * .6); add(e, 'ball', glow(0xffffff), s * .3, s * .45, s * .5, s * .32); add(e, 'ball', glow(0xffc86a), -s * .2, -s * .55, s * .46, s * .26, s * .2, s * .16); } o.eyes.push(e); }); // 目の下に、小さな灯が映っている
   set('shut'); arcs(o.shut, false); set('joy'); arcs(o.joy, true);
   set('hurt'); lr(k => { for (const u of [-1, 1]) add(o.hurt, 'box', glow(ink), k * w, u * q * .36, zf, q * 1.4, q * .34, q * .3, 0, 0, k * u * .5); });
   set('mad'); if (brow) lr(k => add(o.mad, 'box', typeof brow === 'number' && hole ? brow : glow(brow), k * w, s * 1.5, s * .5, s * 1.9, s * .46, s * .5, 0, 0, k * .45));
-  set('m0'); const r = s * .42; if (m === 'w') lr(k => put3(o.m0, arc, glow(ink), k * r, my, s * .4, r, r, r, 0, 0, Math.PI)); if (m === 'v' || m === 't') put3(o.m0, arc, glow(ink), 0, my, s * .4, r * 1.3, r * 1.1, r, 0, 0, Math.PI); if (m === 't') add(o.m0, 'cone', glow(0xffffff), r * .7, my - r * .9, s * .5, r * .42, r * 1.1, r * .4, Math.PI); if (m === 'o') add(o.m0, 'ball', glow(ink), 0, my, s * .3, r * .55, r * .65, r * .4);
+  set('m0'); const r = s * .42 * ms; if (m === 'w') lr(k => put3(o.m0, arc, glow(ink), k * r, my, s * .4, r, r, r, 0, 0, Math.PI)); if (m === 'v' || m === 't') put3(o.m0, arc, glow(ink), 0, my, s * .4, r * 1.3, r * 1.1, r, 0, 0, Math.PI); if (m === 't') add(o.m0, 'cone', glow(0xffffff), r * .7, my - r * .9, s * .5, r * .42, r * 1.1, r * .4, Math.PI); if (m === 'o') add(o.m0, 'ball', glow(ink), 0, my, s * .3, r * .55, r * .65, r * .4);
   set('m1'); if (m !== 'n') { add(o.m1, 'ball', glow(0x8a2f3a), 0, my - s * .1, s * .25, s * .62, s * .7, s * .4); add(o.m1, 'ball', glow(0xff9a8e), 0, my - s * .44, s * .4, s * .4, s * .28, s * .34); }
   if (ck) lr(k => add(f, 'ball', glow(ck), k * cx, cy, cz, .035, .023, .02));
   palLook(o, 'open'); return o;
 }
 function palLook(o, k, mouth) { o.on = k; const op = mouth ?? (k === 'mad' || k === 'hurt'); o.op = op; if (o.look) return o.look(k, op); for (const n of ['open', 'shut', 'joy', 'hurt']) o[n].visible = n === (k === 'mad' ? 'open' : k); o.mad.visible = k === 'mad'; o.m1.visible = op; o.m0.visible = !op; }
 const palArm = (g, p, k, x, y, z) => { const a = at3(p, x * k, y, z); (g.arms ||= []).push(a); return a; };
-const palSet = (g, f, p) => { const hold = new Set([...(g.arms || []), ...(g.fists || [])]); g.pal = { f, p, r: Object.values(p).map(o => [o, o.position.clone(), o.quaternion.clone(), o.scale.clone(), hold.has(o)]), cut: 0, blink: 1 + Math.random() * 3, next: 1.5 + Math.random() * 4, qt: 0, ow: 0, hey: 0, aft: 0 }; };
+const palSet = (g, f, p) => { const hold = new Set([...(g.arms || []), ...(g.fists || []), ...(g.jaw ? [g.jaw] : [])]); g.pal = { f, p, hd: Object.values(p).includes(f.f.parent), r: Object.values(p).map(o => [o, o.position.clone(), o.quaternion.clone(), o.scale.clone(), hold.has(o)]), cut: 0, blink: 1 + Math.random() * 3, next: 1.5 + Math.random() * 4, qt: 0, ow: 0, hey: 0, aft: 0 }; };
 // ----- 姿 -----
 const WET = { grain: .035, shine: 60, spec: 0x8a8a8a }, leafy = (q, c, d, x, y, rz, l = .17, w = .1) => { add(q, 'ball', c, x, y, 0, l, .03, w, 0, 0, rz); add(q, 'ball', d, x, y + .018, 0, l * .8, .018, .018, 0, 0, rz); }; // 葉脈のある葉
 palOn('slime', (b, g, d) => {
@@ -135,7 +135,7 @@ const PAL = {
     idle: (p, t) => { p.e0.rotation.z += Math.max(0, Math.sin(t * 1.7)) ** 12 * .5; p.e1.rotation.z -= Math.max(0, Math.sin(t * 1.3)) ** 12 * .5; p.bag.scale.y *= 1 + Math.sin(t * 3) * .02; },
     hey: (p, k) => { p.e0.rotation.z -= k * .6; p.e1.rotation.z += k * .6; p.jaw.scale.y *= 1 + k * 1.6; },
     aft: (p, k, t, b) => { b.rotation.z += Math.sin(k * 19) * .13 * (1 - k); p.jaw.scale.y *= 1.5; return 'joy'; } }, // 小おどり
-  golem: { d: 5, // 肩の小さな花をのぞきこんで、指先でそっとなでる
+  golem: { d: 5, at: 1.5, // 肩の小さな花をのぞきこんで、指先でそっとなでる
     q: (p, k, t) => { const a = hump(k, 0, .2, .85, 1), h = hump(k, .22, .4, .74, .9), w = k > .4 && k < .74 ? Math.sin(t * 6) : 0; p.head.rotation.y -= a * .65; p.head.rotation.z += a * .2; p.f0.rotation.x = -h * 2.5 + w * .08 * h; p.f0.rotation.z -= h * .34; p.flo.rotation.z += w * .3 * h; p.pet.scale.multiplyScalar(1 + h * .35); p.heart.scale.multiplyScalar(1 + a * .25); return a > .8 ? 'joy' : 'open'; },
     idle: (p, t) => { p.head.position.y += Math.sin(t * 1.5) * .012; p.flo.rotation.z += Math.sin(t * 1.8) * .15; p.heart.scale.setScalar(1 + Math.sin(t * 2.4) * .07); p.f0.rotation.z += Math.sin(t * 1.5) * .025; p.f1.rotation.z -= Math.sin(t * 1.5) * .025; },
     hey: (p, k) => { p.head.position.y += k * .07; p.head.rotation.x -= k * .12; p.heart.scale.multiplyScalar(1 + k * .5); },
@@ -165,8 +165,8 @@ const PALT = { slime: 'ひまになると、だらーんと溶ける。気づく
 function palFrame(g, b, dt, t, l) { // view.js の毎コマから。体の位置や大きさが決まったあとに、上から少しだけ足す
   const P = g.pal, K = PAL[g.k], f = P.f, p = P.p; for (const [o, x, q, s, h] of P.r) { o.position.copy(x); o.scale.copy(s); if (h) { const r = o.rotation.x; o.quaternion.copy(q); o.rotation.x = r; } else o.quaternion.copy(q); }
   const busy = g.act || g.warn; if (g.flash > (P.fl || 0)) P.ow = .5; P.fl = g.flash; if (P.was && !g.nap || g.al && !P.al) P.hey = P.was === undefined ? 0 : .7; P.was = !!g.nap; P.al = !!g.al; if (P.act && !g.act) P.aft = 1; P.act = !!g.act;
-  P.ow = Math.max(0, P.ow - dt); P.hey = Math.max(0, P.hey - dt); P.aft = Math.max(0, P.aft - dt / (g.k === 'golem' ? 1.5 : 1)); let look = 'open', open;
-  if (g.nap) { look = 'shut'; P.qt = 0; if (!calm && f.f !== b && f.f.parent !== b) f.f.parent.rotation.x += .1 + Math.sin(t * 2) * .03; }
+  P.ow = Math.max(0, P.ow - dt); P.hey = Math.max(0, P.hey - dt); P.aft = Math.max(0, P.aft - dt / (K.at || 1)); let look = 'open', open;
+  if (g.nap) { look = 'shut'; P.qt = 0; if (!calm && P.hd) f.f.parent.rotation.x += .1 + Math.sin(t * 2) * .03; }
   else if (busy) { look = 'mad'; P.qt = P.aft = 0; }
   else if (!calm) { K.idle(p, t, b, g);
     if (P.hey) { const k = P.hey / .7, h = Math.sin(Math.min(1, (1 - k) * 1.25) * Math.PI); K.hey(p, h, b); b.position.y += Math.max(0, h) * .1; open = true; P.qt = 0; }
@@ -175,7 +175,7 @@ function palFrame(g, b, dt, t, l) { // view.js の毎コマから。体の位置
     else if (l < .06 && (P.next -= dt) < 0) { P.qt = .001; P.cut = 0; } }
   if (P.ow) { look = 'hurt'; open = undefined; }
   if (f.on !== look || f.op !== (open ?? (look === 'mad' || look === 'hurt'))) palLook(f, look, open);
-  P.blink -= dt; if (P.blink < 0) P.blink = 1.8 + Math.random() * 3.6; const bl = P.blink < .13 && look === 'open' ? .12 : 1, big = P.hey ? 1.22 : 1; for (const e of f.eyes) e.scale.set(big, big * bl, 1);
+  P.blink -= dt; if (P.blink < 0) P.blink = 1.8 + Math.random() * 3.6; const bl = P.blink < .13 && look === 'open' ? .12 : 1, big = P.hey ? 1.22 : 1; if (f.look && f.w !== bl < 1) { f.w = bl < 1; f.look(f.w ? 'shut' : look, f.op); } for (const e of f.eyes) e.scale.set(big, big * bl, 1);
 }
 function palDie(g) { if (g.pal) palLook(g.pal.f, 'hurt'); }
 function palStill(g) { const out = []; g.traverse(o => { if (!o.visible) out.push(o); }); out.forEach(o => o.removeFromParent()); return g; } // 動かさない所（置物、覚え書きの絵）では、使わない顔を外して軽くする
