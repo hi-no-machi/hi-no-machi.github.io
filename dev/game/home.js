@@ -59,7 +59,7 @@ SH.homes = []; const HM = { page: 0, on: false, view: new Map(), group: grp(), i
 const myHome = () => D.home && ({ id: D.pid, by: D.ava?.name || AVA0.name, hn: D.home.hn, b: D.home.b, u: D.home.u || '', p: cleanProps(D.home.p), t: D.home.t, v: D.home.v, r: D.home.r });
 const homes = () => { const m = myHome(), l = SH.homes.filter(h => h.id !== D.pid); if (m) { const s = SH.homes.find(h => h.id === D.pid); l.push(s ? { ...m, t: s.t } : m); } l.push(...npcHomes()); return l.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)); }; // 先に建てた人から順に区画が決まる
 const rankOf = id => homes().findIndex(h => h.id === id), lotAt = i => { const k = i % PER; return [HC[0] + (k % 4 - 1.5) * LOTX - 4, HC[1] + (Math.floor(k / 4) - 1) * LOTZ - 4]; };
-function onHomes(s) { SH.homes = rows(s).filter(x => idOk(x.id)).map(x => cleanHome(x.id, x)); if (s.metadata.fromCache) return; const m = SH.homes.find(h => h.id === D.pid); twHome(m); D.pend = D.pend.filter(q => q.o !== 'h' || !(m && D.home && m.v >= D.home.v)); homeMend(m); save(); if (!S && !MK.on && !BM.on) refreshHill(); }
+function onHomes(s) { SH.homes = rows(s).filter(x => idOk(x.id)).map(x => cleanHome(x.id, x)); if (s.metadata.fromCache) return; const m = SH.homes.find(h => h.id === D.pid); D.pend = D.pend.filter(q => q.o !== 'h' || !(m && D.home && m.v >= D.home.v)); homeMend(m); save(); if (!S && !MK.on && !BM.on) refreshHill(); }
 function homeMend(m) { // 街にある自分の家から、形や部屋が抜けていたら、手もとの家を1度だけ送り直す（前の版の端末が保存したときや、色をぬった家が空で保存されていたとき）
   if (HM.mend || !m || !D.home || D.pend.some(q => q.o === 'h') || !(D.home.b && !m.b || D.home.u && !m.u || D.home.r && !m.r)) return; HM.mend = true; sendHome();
 }
