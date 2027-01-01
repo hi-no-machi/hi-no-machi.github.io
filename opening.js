@@ -50,7 +50,7 @@ addEventListener('keydown', e => { if (!OP.on) return; e.stopImmediatePropagatio
 
 // ----- 遊び方 -----
 const HOW = [
-  ['aim', '目的', `<p class="lead">忘れられて闇に沈んだ街に、<b>灯を取りもどす</b>ゲームです。</p><p>誰かの役に立つ、何かを作る、知らない場所を見つける。そのたびに、違う色の<b>灯</b>が見つかります。灯が増えるほど、題名の画面の街にも、明かりが戻っていきます。</p><p>しめきりも、負けもありません。次の3つから、好きなことを好きなだけ楽しめます。</p><div class="how3"><div>${'{wheat}'}<b>暮らす</b><small>畑、料理、頼みごと、売り買い</small></div><div>${'{wood}'}<b>建てる</b><small>自分の家、みんなの現場</small></div><div>${'{sword}'}<b>もぐる</b><small>入るたびに形が変わる洞窟</small></div></div>`],
+  ['aim', '目的', `<p class="lead">忘れられて闇に沈んだ街に、<b>灯を取りもどす</b>ゲームです。</p><p>誰かの役に立つ、何かを作る、知らない場所を見つける。そのたびに、違う色の<b>灯</b>が見つかります。灯が増えるほど、題名の画面の街にも、明かりが戻っていきます。</p><p>しめきりも、負けもありません。次の3つから、好きなことを好きなだけ楽しめます。迷ったら、街で左上の札を押すと、今できることを、街の人が教えてくれます。</p><div class="how3"><div>${'{wheat}'}<b>暮らす</b><small>畑、料理、頼みごと、売り買い</small></div><div>${'{wood}'}<b>建てる</b><small>自分の家、みんなの現場</small></div><div>${'{sword}'}<b>もぐる</b><small>入るたびに形が変わる洞窟</small></div></div>`],
   ['live', '暮らす', '<h3>畑と台所</h3><p>畑に種をまくと、数分で育ちます。置いておいても枯れません。小麦を台所へ持っていくと、パンが焼けます。</p><h3>掲示板</h3><p>住人の頼みごとです。かなえると、お金の「こはく」と灯がもらえます。</p><h3>よろず屋</h3><p>拾った物を売ったり、預けて高く売ったりできます。家具も買えます。</p><h3>釣り</h3><p>街の西の池で釣れます。うきがしずんだら、ボタンを押すだけ。毎日、最初の1回は無料です。釣った魚は、となりの釣り堀で売れます。昼と夜で、いる魚が変わります。</p><h3>落とし物</h3><p>街の外れに、1日2回、いろいろな物が落ちています。</p>'],
   ['build', '建てる', '<h3>みんなの丘</h3><p>街の南の門をくぐると、丘に着きます。そこに、自分の土地を持てます。はじめはテントです。工務店に頼めば家を建ててもらえ、あとから自分でブロックを足せます。</p><h3>材料を集める</h3><p>どのブロックにも、材料がいります。木材は北の森の「まき場」、石材は北西のはずれの「石切り場」、土は南東の「土取り場」、水は池の「水くみ場」で、毎日少しずつ取れます。頼みごとのお礼や、落とし物にもあります。洞窟なら、深い階ほどたくさん拾えます。</p><p>しっくいは石材から、草と砂は土から、雪は水から作ります。こわしたブロックは、手もとに戻ります。</p><h3>みんなの現場</h3><p>何人でも同時に、1つの建物を作れます。木材と石材が、1日1回、少しもらえます。</p><h3>飾る</h3><p>見つけた宝や灯、買った家具を、家に並べられます。</p>'],
   ['dive', 'もぐる', '<h3>洞窟のきまり</h3><p>あなたが1歩動くと、敵も1歩動きます。急がなくて大丈夫。困ったら、立ち止まって持ち物を見ましょう。</p><p>レベルは、入るたびに1から。持ち帰った武器や盾は、次も使えます。</p><h3>倒れたら</h3><p>拾った物は失いますが、持ってきた物が1つ残ります。家や街の物はなくなりません。</p><h3>引き返すのも、うまいやり方</h3><p>地下1階なら、はじめの階段から帰れます。その先は、下りるだけ。落ちている「帰り火」を拾って使うと、街へ帰れます。地下2階と、宝のある3階、10階、20階には、必ずあります。</p>'],
@@ -71,22 +71,22 @@ const STEPS = [
 const stepNow = () => D.fs ? STEPS.findIndex((_, i) => !D.fs.includes(i)) : -1;
 const stepCard = () => { const n = stepNow(); return n < 0 ? '' : `<div class="card fsteps"><b>はじめの一歩</b>${STEPS.map(([a, b], i) => `<p class="${D.fs.includes(i) ? 'ok' : i === n ? 'now' : ''}"><i>${D.fs.includes(i) ? '済' : i + 1}</i><span>${a}${i === n ? `<small>${b}</small>` : ''}</span></p>`).join('')}</div>`; };
 function stepAim() { // 次の一歩の行き先。丘にいるときに街の用事なら、街への出口
-  const n = stepNow(); if (n < 0 || D.tip.all || NG.on || HM.dark) return null; if (HM.on && (n !== 3 || HM.page === COP)) return spotsT.find(s => s.id === 'back') || null; if (n === 1 && have('wheat') < 2) return PLOT(0); return STEPS[n][3]() || null;
+  if (NG.on || HM.dark) return null; if (NX.go) { const g = nxAim(); if (g || NX.go) return g || null; } const n = stepNow(); if (n < 0 || D.tip.all) return null; if (HM.on && (n !== 3 || HM.page === COP)) return spotsT.find(s => s.id === 'back') || null; if (n === 1 && have('wheat') < 2) return PLOT(0); return STEPS[n][3]() || null;
 }
 const STEPD = { near: ['種をまく', '料理する', '頼みごとを見る', '案内板を見る', '洞窟へ潜る'] };
 function stepText(n, d) { // 近づいたら、押すボタンの名前を教える
   if (n === 1 && have('wheat') < 2) return '小麦が育ったら、収穫しよう'; const w = HM.on && (n !== 3 || HM.page === COP) ? '街へ戻る' : n === 3 && !HM.on ? 'みんなの丘へ' : n === 4 && me.position.z > FZ0 && !GD.on ? '話す' : STEPD.near[n];
   return d < 2.2 ? `「${w}」を押そう` : `あと${Math.max(1, Math.round(d))}歩くらい`;
 }
-function stepHud() {
-  const n = D.tip.all ? -1 : stepNow(), b = $('step'); b.hidden = n < 0 || !!S; document.body.classList.toggle('hasstep', n >= 0); if (n < 0 || S || !me) return;
-  const q = stepAim(), p = me.position, d = q ? Math.hypot(q.x - p.x, q.z - p.z) : 0, h = `<svg viewBox="0 0 32 32" aria-hidden="true"${q ? '' : ' hidden'}><path d="M16 2L28 27L16 21L4 27Z"/></svg><span>${STEPS[n][0]}<small>${q ? stepText(n, d) : `はじめの一歩 ${n + 1}/${STEPS.length}`}</small></span>`; if (b.h !== h) { b.h = h; b.innerHTML = h; document.body.style.setProperty('--logy', `${b.offsetTop + b.offsetHeight + 18}px`); }
+function stepHud() { // 左上の札。行き先があれば矢印、なければ「次は何をしよう？」。押すと、街の人に聞ける（ask.js）
+  const g = NX.go, n = g || D.tip.all ? -1 : stepNow(), b = $('step'), idle = !g && n < 0; b.hidden = !!S; document.body.classList.toggle('hasstep', !S); if (S || !me) return;
+  const q = stepAim(), p = me.position, d = q ? Math.hypot(q.x - p.x, q.z - p.z) : 0, sub = idle ? '押すと、街の人に聞ける' : q ? g ? d < 2.2 ? `「${q.lb}」を押そう` : `あと${Math.max(1, Math.round(d))}歩くらい` : stepText(n, d) : g ? '外へ出たら、案内します' : `はじめの一歩 ${n + 1}/${STEPS.length}`, h = `<svg viewBox="0 0 32 32" aria-hidden="true"${q ? '' : ' hidden'}><path d="M16 2L28 27L16 21L4 27Z"/></svg><span>${idle ? '次は何をしよう？' : g ? g.t : STEPS[n][0]}<small>${sub}</small></span><i aria-hidden="true">？</i>`; if (b.h !== h) { b.h = h; b.innerHTML = h; b.classList.toggle('idle', idle); document.body.style.setProperty('--logy', `${b.offsetTop + b.offsetHeight + 18}px`); }
   if (q) b.firstChild.style.transform = d < 1 ? 'rotate(180deg)' : `rotate(${Math.atan2(q.x - p.x, p.z - q.z)}rad)`;
 }
-$('step').onclick = () => { if (!S) guideView('aim'); };
+$('step').onclick = () => { if (!S && !NG.on && !OP.on && !MK.on && !BM.on && !DU.on && $('sheet').hidden) nxView(); };
 let stepT = 0, stepH = 0, stepM = null;
 function stepStep(dt, t) { // 街にいる間、できたことを確かめ、次の場所に目印を出す
-  const n = stepNow(); if ((stepH -= dt) < 0 && n >= 0) { stepH = .12; stepHud(); } if (n < 0) { if (stepM) { stepM.removeFromParent(); stepM = null; } return; }
-  if ((stepT -= dt) < 0 && $('sheet').hidden) { stepT = .6; const got = STEPS.map((_, i) => i).filter(i => !D.fs.includes(i) && STEPS[i][2]()); if (got.length) { D.fs.push(...got); earn(SPAY * got.length, true); save(); townHud(); const m = stepNow(); say(`「${STEPS[got[0]][0]}」ができた！ ${SPAY * got.length}こはくをもらった`, 'good'); if (D.tip.all) ; else if (m < 0) tipCard(['街の子ハル', 'もう、ひとりで大丈夫だね。あとは、好きなことをしていいんだよ。迷ったら、掲示板をのぞいてみて。']); else if (m !== n && LEAD[m] && !HM.on) tipCard(LEAD[m]); } }
+  const n = stepNow(); if ((stepH -= dt) < 0) { stepH = .12; stepHud(); } if (n < 0 && !NX.go) { if (stepM) { stepM.removeFromParent(); stepM = null; } return; }
+  if (n >= 0 && (stepT -= dt) < 0 && $('sheet').hidden) { stepT = .6; const got = STEPS.map((_, i) => i).filter(i => !D.fs.includes(i) && STEPS[i][2]()); if (got.length) { D.fs.push(...got); earn(SPAY * got.length, true); save(); townHud(); const m = stepNow(); say(`「${STEPS[got[0]][0]}」ができた！ ${SPAY * got.length}こはくをもらった`, 'good'); if (D.tip.all) ; else if (m < 0) tipCard(['街の子ハル', 'もう、ひとりで大丈夫だね。あとは、好きなことをしていいんだよ。迷ったら、左上の「次は何をしよう？」を押して。みんなが教えてくれるよ。']); else if (m !== n && LEAD[m] && !HM.on) tipCard(LEAD[m]); } }
   const p = $('sheet').hidden ? stepAim() : null; if (!stepM || stepM.parent !== TS) { stepM = grp(); add(stepM, 'cone', glow(0xffc24a), 0, 0, 0, .3, .62, .3, Math.PI); halo(stepM, 0xffc24a, 0, 0, 0, 1.8); TS.add(stepM); } stepM.visible = !!p; if (p) { stepM.position.set(p.x, 1.15 + (HM.on ? me.position.y : 0) + (calm ? 0 : Math.abs(Math.sin(t * 3)) * .22), p.z); stepM.rotation.y = t * 1.5; }
 }
