@@ -11,7 +11,8 @@ function coClean(x) { // 届いた記録の形を確かめる
   if (!x || typeof x !== 'object' || !Number.isInteger(x.c) || x.c < 0 || x.c >= COSLOT.length) return null; const a = parse(x.a), r = parse(x.r);
   return { c: x.c, d: typeof x.d === 'string' && x.d.length <= 4400 && /^(?:[0-9a-z]{3}[A-Za-z.])*$/.test(x.d) ? x.d : '', a: cleanProps(a).filter(p => coProp(p[0]) && p[2] >= 0), r: (Array.isArray(r) ? r : []).filter(n => Number.isInteger(n) && n >= 0 && n < GND).slice(0, 90), h: homeName(x.h) };
 }
-function coApply(s, q) { // 1つの記録を重ねる
+const coApply = (s, q) => flat(() => coApply0(s, q));
+function coApply0(s, q) { // 1つの記録を重ねる
   let n = 0; for (const m of q.d.matchAll(/([0-9a-z]{3})([A-Za-z.])/g)) { const i = parseInt(m[1], 36), v = m[2] === '.' ? 0 : BID.get(m[2]); if (i >= GND || v === undefined) continue; s.a[i] = v; if (v) n++; }
   if (q.r.length) s.p = s.p.filter(p => !q.r.includes(cellI(p[1], p[2], p[3]))); for (const p of q.a) if (s.p.length < 90 && !s.p.some(o => o[1] === p[1] && o[2] === p[2] && o[3] === p[3])) { s.p.push(p); n++; } if (q.h) s.name = q.h; if (n) { const w = s.w[q.p] || [q.n, 0]; s.w[q.p] = [q.n, w[1] + n]; }
 }
@@ -27,7 +28,8 @@ function onYops(sn) {
   if (!first && BM.co == null && !S && Date.now() - CO.said > 9e4) { const o = CO.ops.find(o => !old.has(o.id) && o.p !== D.pid && Date.now() - o.t < 6e4); if (o) { CO.said = Date.now(); say(`${o.n}が「${CO.s[o.c].name}」で建てている。手伝いに行ける`, 'good'); } } coTidy();
 }
 const pkey = p => JSON.stringify(p.slice(0, 5));
-function coSync() { // 届いた変化を、見えている建物に反映する。自分がいじっている途中のマスは守る
+const coSync = () => flat(coSync0);
+function coSync0() { // 届いた変化を、見えている建物に反映する。自分がいじっている途中のマスは守る
   if (!CO.cache) D.pend = D.pend.filter(q => q.o !== 'y' || !coHas(q.i)); let seen = false;
   for (let i = 0; i < COSLOT.length; i++) {
     const old = CO.s[i], s = coState(i), diff = []; for (let k = 0; k < GND; k++) if (old.a[k] !== s.a[k]) diff.push(k); const o = new Map(old.p.map(p => [pkey(p), p])), n = new Map(s.p.map(p => [pkey(p), p])), gone = [...o.keys()].filter(k => !n.has(k)), add = [...n.keys()].filter(k => !o.has(k)), ch = diff.length || gone.length || add.length || old.name !== s.name; s.rev = old.rev + (ch ? 1 : 0); CO.s[i] = s; if (!ch) continue; seen = true;
@@ -68,7 +70,7 @@ async function coBack(k) {
 }
 
 // ----- 行き来と画面 -----
-function toSite() { HM.on = true; HM.page = COP; for (const v of HM.view.values()) { HM.group.remove(v.g); wipe(v.g); } HM.view.clear(); solid = []; const [x, z] = lotAt(5); me.position.set(x + 9.5, 0, z + 9.6); me.ang = Math.PI; goal = null; camT.copy(me.position); buildTown(); townHud(); tell(true); SFX.floor(); if (!tipSpot('site')) say('みんなの現場。何人でも一緒に、1つの建物を作れる', 'good'); }
+function toSite() { roomOff(); HM.on = true; HM.page = COP; for (const v of HM.view.values()) { HM.group.remove(v.g); wipe(v.g); } HM.view.clear(); solid = []; const [x, z] = lotAt(5); me.position.set(x + 9.5, 0, z + 9.6); me.ang = Math.PI; goal = null; camT.copy(me.position); buildTown(); townHud(); tell(true); SFX.floor(); if (!tipSpot('site')) say('みんなの現場。何人でも一緒に、1つの建物を作れる', 'good'); }
 const SUP = { wood: 2, stone: 2 }; // 毎日もらえる分は少しだけ。残りは街で働くか、洞窟で集める
 function coView(i) {
   const s = CO.s[i], on = SH.state === 'on', l = Object.values(s.w).sort((a, b) => b[1] - a[1]), n = s.a.subarray(0, GND).reduce((t, v) => t + (v ? 1 : 0), 0) + s.p.length, near = [...NET.others.values()].filter(o => o.h === COP + 1 && !o.s).map(o => o.name); CO.at = i;

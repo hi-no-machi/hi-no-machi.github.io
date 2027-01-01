@@ -67,7 +67,7 @@ function othersBack() { for (const o of NET.others.values()) { if (o.g) TS.add(o
 function othersStep(dt, t, step) {
   const p = me.position; let made = 0; nrStep();
   for (const o of [...NET.others.values()].sort((a, b) => Math.hypot(a.tx - p.x, a.tz - p.z) - Math.hypot(b.tx - p.x, b.tz - p.z)).map((o, i) => (o.near = i < 30, o))) { // 近い30人までを描く
-    const show = !o.s && o.near && o.h === (HM.on ? HM.page + 1 : 0) && o.d === (HM.on && HM.deep != null ? HM.deep + 1 : 0); if (!show) { if (o.g) o.g.visible = o.tag.visible = false; if (o.bub) o.bub.visible = false; continue; }
+    const show = !o.s && o.near && o.h === (HM.on ? HM.page + 1 : 0) && o.d === deepN(); if (!show) { if (o.g) o.g.visible = o.tag.visible = false; if (o.bub) o.bub.visible = false; continue; }
     if (!o.g) { if (made++) continue; o.g = bake(heroMesh(o.ava)); o.g.scale.setScalar(1.2); o.g.position.set(o.tx, o.ty, o.tz); o.g.rotation.y = o.g.ang = o.ta; o.tag = sign(o.name, 0, 0, 0); o.tag.scale.multiplyScalar(.72); TS.add(o.g); }
     const g = o.g; g.visible = o.tag.visible = true; g.position.y += (o.ty - g.position.y) * Math.min(1, dt * 10); if (o.jump) { g.position.set(o.tx, o.ty, o.tz); o.jump = false; }
     const dx = o.tx - g.position.x, dz = o.tz - g.position.z, l = Math.hypot(dx, dz), on = l > (o.vx || o.vz || o.old ? .06 : .5); g.run = l > (g.run ? .7 : 1.05); if (l > (o.fine || o.old ? 5 : 14)) g.position.set(o.tx, o.ty, o.tz); else if (l > .004) { const k = Math.min(1, dt * Math.max(4.6 / l, 5)); g.position.x += dx * k; g.position.z += dz * k; }
@@ -79,7 +79,7 @@ function othersStep(dt, t, step) {
 const crowd = () => NET.on ? NET.others.size + 1 : 0;
 function people() { // みんなの一覧とスタンプ
   const l = [...NET.others.values()];
-  sheet(`<div class="h"><h2>スタンプ</h2><button class="x" data-close>閉じる</button></div>${window.FBUI ? '<div class="row"><button data-fbui>家族や友だちを招く</button></div>' : ''}<div class="stamps">${STAMPS.map((s, i) => `<button data-stamp="${i}">${s}</button>`).join('')}</div>${gpButton()}<h2>いま遊んでいる人（${l.length + 1}）</h2><div class="list">${[[`${D.ava?.name || ''}（あなた）`, 0], ...l.map(o => [o.name, o.s, Date.now() - o.seenAt > 90000, o.h])].map(([n, s, z, h]) => `<div class="it"><span>${esc(n)}<small>${s ? `洞窟の地下${s}階` : z ? '街でひと休み中' : h ? h === COP + 1 ? "みんなの現場" : `丘の${h}丁目` : '街にいる'}</small></span></div>`).join('')}</div>${l.length ? '' : '<p class="how">今は他に誰もいません。別の端末でもこのページを開くと、もう1人の自分が街に現れます。</p>'}`);
+  sheet(`<div class="h"><h2>スタンプ</h2><button class="x" data-close>閉じる</button></div>${window.FBUI ? '<div class="row"><button data-fbui>家族や友だちを招く</button></div>' : ''}<div class="stamps">${STAMPS.map((s, i) => `<button data-stamp="${i}">${s}</button>`).join('')}</div>${gpButton()}<h2>いま遊んでいる人（${l.length + 1}）</h2><div class="list">${[[`${D.ava?.name || ''}（あなた）`, 0], ...l.map(o => [o.name, o.s, Date.now() - o.seenAt > 90000, o.h])].map(([n, s, z, h]) => `<div class="it"><span>${esc(n)}<small>${s ? `洞窟の地下${s}階` : z ? '街でひと休み中' : h ? h === COP + 1 ? "みんなの現場" : h > COP ? "だれかの部屋" : `丘の${h}丁目` : '街にいる'}</small></span></div>`).join('')}</div>${l.length ? '' : '<p class="how">今は他に誰もいません。別の端末でもこのページを開くと、もう1人の自分が街に現れます。</p>'}`);
 }
 $('sheet').addEventListener('click', e => { const b = e.target.closest('[data-stamp]'); if (b && !S) { sheet(''); stamp(+b.dataset.stamp); } });
 $('people').onclick = () => { if (!S) people(); };

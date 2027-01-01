@@ -45,7 +45,7 @@ $('sheet').addEventListener('click', e => {
 });
 function nxAim() { // 選んだ行き先。丘と街をまたぐときは、先に出入口へ
   const g = NX.go; if (!g) return null; const hill = g.at === 'lot' || g.at === 'guide', plot = g.at === 'ripe' || g.at === 'empty', spot = id => { const s = spotsT.find(s => s.id === id); return s && { x: s.x, z: s.z, lb: LABEL[id] }; };
-  if (HM.on && (!hill || HM.page === COP)) return spot('back'); if (hill && !HM.on) return spot('hill'); if (g.at === 'lot') return spot('lot') || spot('guide');
+  if (RM) return spot('rout'); if (HM.on && (!hill || HM.page === COP)) return spot('back'); if (hill && !HM.on) return spot('hill'); if (g.at === 'lot') return spot('lot') || spot('guide');
   if (plot) { const i = nxPlot(g.at === 'ripe'); if (i >= 0) return { ...PLOT(i), lb: g.at === 'ripe' ? '収穫する' : '種をまく' }; NX.go = null; return null; }
   if (g.at === 'fish' && FS.on) { NX.go = null; return null; }
   if (g.at === 'mina') { const m = folk.find(f => f.who === 'mina'); return GD.on || me.position.z < FZ0 - 3 ? spot('cave') : m && { x: m.position.x, z: m.position.z, lb: '話す' }; }

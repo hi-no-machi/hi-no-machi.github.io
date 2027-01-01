@@ -159,7 +159,7 @@ function plots(force) { // 作物の姿。育ちぐあいが変わったとき�
 
 // ----- 街での動き -----
 function townHud() {
-  const sky = SKY(HOUR()); $('where').textContent = `${HM.on ? HM.page === COP ? 'みんなの現場' : `みんなの丘 ${HM.page + 1}丁目` : `${sky.n}の街`}${crowd() > 1 ? `　${crowd()}人` : ''}`; $('cam').textContent = '昼と夜'; $('bag').textContent = '倉庫';
+  const sky = SKY(HOUR()); $('where').textContent = `${RM ? `${roomOwner()?.hn || '家'}の中` : HM.on ? HM.page === COP ? 'みんなの現場' : `みんなの丘 ${HM.page + 1}丁目` : `${sky.n}の街`}${crowd() > 1 ? `　${crowd()}人` : ''}`; $('cam').textContent = '昼と夜'; $('bag').textContent = '倉庫';
   stepHud(); $('state').innerHTML = `<div class="chips"><span title="こはく" class="ambc">${ICON('amb')}${(D.amb || 0).toLocaleString()}</span>${RESV.map(k => `<span title="${RES[k]}">${ICON(k)}${D.res[k]}</span>`).join('')}</div>`;
 }
 function findNear() {
@@ -167,7 +167,7 @@ function findNear() {
   for (const s of spotsT) { const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < s.r && d < bd) { bd = d; b = { t: s.id, h: s.h }; } }
   for (const g of folk) { const d = Math.hypot(g.position.x - p.x, g.position.z - p.z); if (d < 1.15 && d < bd) { bd = d; b = { t: 'talk', g }; } }
   { const w = walkNear(p, bd); if (w) { bd = w.d; b = { t: 'walk', w: w.w }; } }
-  if (HM.on) { const o = nearProp(); if (o) return o; if (HM.dark) return { t: 'up' }; }
+  if (HM.on) { const o = nearProp(); if (o) return o; if (HM.dark) return { t: 'up' }; if (!b && (b = roomNear())) return b; }
   for (let i = 0; i < plotN() && !HM.on; i++) { const q = PLOT(i), d = Math.hypot(q.x - p.x, q.z - p.z); if (d < 1.05 && d < bd) { bd = d; b = { t: 'plot', i }; } }
   if (!b) for (const o of NET.others.values()) if (o.g?.visible) { const d = Math.hypot(o.g.position.x - p.x, o.g.position.z - p.z); if (d < 1.4 && d < bd) { bd = d; b = { t: 'hi', o }; } }
   return b;
@@ -208,7 +208,7 @@ function townFrame(dt, t) {
   if ((tick += dt) > .25) { tick = 0; plots(); watchTown(); const n = openOrders().length; if (n !== townFrame.n) { if (townFrame.n !== undefined && n > townFrame.n && !NG.on) { say('掲示板に新しい頼みごとが貼られた', 'good'); buildTown(); } townFrame.n = n; } }
   near = findNear(); const g = $('go'); g.hidden = !near || open; if (near) { const q = D.plots[near.i]; g.textContent = near.t === 'plot' ? !q ? '種をまく' : grown(q) >= 1 ? '収穫する' : left(q) : near.t === 'talk' ? '話す' : LABEL[near.t]; }
   nightStep(dt, t); if (NG.on) g.hidden = true;
-  camT.lerp(p, 1 - Math.pow(.004, dt)); const tall = innerWidth < innerHeight, k = (tall ? 1.7 : 1.2) * PZ.z; const kk = hillCam(HM.inside ? k * .72 : k); camK += (kk - camK) * Math.min(1, dt * (PZ.on ? 16 : 5)); cam.position.set(camT.x, camT.y + (HM.on ? 6.6 : 5.35) * camK, camT.z + (HM.on ? 6.6 : 7.7) * camK); cam.lookAt(camT.x, camT.y + .8, camT.z);
+  camT.lerp(RM ? roomEye(p) : p, 1 - Math.pow(.004, dt)); const tall = innerWidth < innerHeight, k = (tall ? 1.7 : 1.2) * PZ.z; const kk = hillCam(HM.inside ? k * .72 : k); camK += (kk - camK) * Math.min(1, dt * (PZ.on ? 16 : 5)); cam.position.set(camT.x, camT.y + (HM.on ? 6.6 : 5.35) * camK, camT.z + (HM.on ? 6.6 : 7.7) * camK); cam.lookAt(camT.x, camT.y + .8, camT.z);
   if (tall) cam.setViewOffset(innerWidth, innerHeight, 0, innerHeight * .05, innerWidth, innerHeight); else cam.clearViewOffset();
   const hr = HOUR(), low = hr >= 16 && hr < 19 || hr < 7; tsun.position.set(camT.x - (low ? 11 : 9), low ? 7 : 11, camT.z + 5.5); tsun.target.position.copy(camT); TS.fog.near = 16 * k; TS.fog.far = 38 * k; forestStep(dt, t); R.render(TS, cam);
 }
@@ -254,7 +254,7 @@ function useNear() {
   else if (n.t === 'walk') walkTalk(n.w);
   else if (tipSheet(n.t), n.t === 'cook') V.make(COOK, '台所', '小麦と洞窟の素材で料理を作ります。作った物は倉庫に入ります。');
   else if (n.t === 'forge') forgeView();
-  else if (n.t === 'up') { const [x, z] = lotAt(HM.deep); me.position.set(x + 4, 0, z + 9.2); HM.deep = null; goal = null; camT.copy(me.position); SFX.floor(); } else if (n.t === 'hill') toHill(); else if (n.t === 'back') toTown(); else if (n.t === 'lot') openBuild(); else if (n.t === 'site') toSite(); else if (n.t === 'co') coView(n.h.co); else if (n.t === 'stall') shopView(n.h); else if (n.t === 'case') caseView(n.q, n.h); else if (n.t === 'orn') { say(ornText(n.q, n.h)); beep(520, .07); }
+  else if (n.t === 'up') { const [x, z] = lotAt(HM.deep); me.position.set(x + 4, 0, z + 9.2); HM.deep = null; goal = null; camT.copy(me.position); SFX.floor(); } else if (n.t === 'hill') toHill(); else if (n.t === 'back') toTown(); else if (n.t === 'lot') openBuild(); else if (n.t === 'site') toSite(); else if (n.t === 'room') toRoom(n.h.id); else if (n.t === 'rout') leaveRoom(); else if (n.t === 'rmake') openBuild('room'); else if (n.t === 'co') coView(n.h.co); else if (n.t === 'stall') shopView(n.h); else if (n.t === 'case') caseView(n.q, n.h); else if (n.t === 'orn') { say(ornText(n.q, n.h)); beep(520, .07); }
   else if (n.t === 'home') storage(); else if (n.t === 'mix') { MX.a = MX.b = null; mixView(); } else if (n.t === 'build' && (joint() || SH.state !== 'solo')) VS.joint(); else (VS[n.t] || V[n.t])();
 }
 $('sheet').addEventListener('click', e => {

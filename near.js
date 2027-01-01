@@ -6,7 +6,7 @@
 const NR = { key: null, now: null, at: 0, mv: null, p: null, sent: 0, stop: 0, tick: 0, by: 99 }; // by は、いちばん近い人までの距離。遠ければ、ずれが目立たないので粗くする
 const NRIN = 18, NROUT = 23, NRSEE = 32, NRMAX = 30, NRCAP = 3500; // 受け取りはじめる距離、やめる距離、送る側が「近くに人がいる」と見る距離、細かく見る人数、予想を続ける長さ
 const r1 = v => Math.round(v * 10) / 10 || 0, r2 = v => Math.round(v * 100) / 100 || 0;
-const nrArea = () => `${HM.on ? HM.page + 1 : 0}/${HM.on && HM.deep != null ? HM.deep + 1 : 0}`;
+const deepN = () => !HM.on ? 0 : RM ? RM.d : HM.deep != null ? HM.deep + 1 : 0, nrArea = () => `${HM.on ? HM.page + 1 : 0}/${deepN()}`; // 2つ目は、だれの地下か、だれの部屋か
 const nrGuess = (q, now) => { const s = Math.min(now - q.t, NRCAP) / 1e3; return [q.x + q.vx * s, q.z + q.vz * s]; }; // 送った物から、相手が今どこだと思っているか
 
 function nrLook(now) { // 自分の動きをはかる

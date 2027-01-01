@@ -23,7 +23,7 @@ const idOk = s => typeof s === 'string' && /^[a-z0-9-]{3,60}$/.test(s);
 const jobs = q => { // 他の人から頼まれた内容も、ここで形を確かめる
   if (!q || typeof q !== 'object' || !idOk(q.i) || !idOk(q.p)) return null; const base = { i: q.i, p: q.p, n: cleanName(q.n) };
   if (q.o === 'g' && Object.hasOwn(JOINT, String(q.b)) && Object.hasOwn(JOINT[q.b].need, String(q.k))) return { ...base, o: 'g', b: q.b, k: q.k, c: num(Math.floor(q.c), 1, 20, 1) };
-  if (q.o === 'h' && q.d && typeof q.d === 'object') return { ...base, o: 'h', d: { hn: homeName(q.d.hn), b: typeof q.d.b === 'string' && /^[A-Za-z0-9.!#$%()*+,/-]{0,14000}$/.test(q.d.b) ? q.d.b : '', u: typeof q.d.u === 'string' && /^[A-Za-z0-9._!#$%()*+,/-]{0,14000}$/.test(q.d.u) ? q.d.u : '', p: cleanProps(q.d.p), t: num(q.d.t, 0, 1e14), v: num(q.d.v, 0, 1e14) } };
+  if (q.o === 'h' && q.d && typeof q.d === 'object') return { ...base, o: 'h', d: { hn: homeName(q.d.hn), b: typeof q.d.b === 'string' && /^[A-Za-z0-9.!#$%()*+,\/-]{0,14000}$/.test(q.d.b) ? q.d.b : '', u: typeof q.d.u === 'string' && /^[A-Za-z0-9._!#$%()*+,\/-]{0,14000}$/.test(q.d.u) ? q.d.u : '', p: cleanProps(q.d.p), t: num(q.d.t, 0, 1e14), v: num(q.d.v, 0, 1e14), r: packRoom(q.d.r) || undefined } };
   if (q.o === 'c' && q.x && handOk(q.x.h)) return { ...base, o: 'c', x: { h: q.x.h, t: num(q.x.t, 0, 1e14), a: cleanAva(q.x.a) } };
   if (q.o === 'v' && idOk(q.to) && q.x) return { ...base, o: 'v', to: q.to, x: { w: q.x.w === 1 ? 1 : q.x.w === -1 ? -1 : 0, g: typeof q.x.g === 'string' && light(q.x.g) ? q.x.g : '' } }; if (q.o === 'r' && idOk(q.s)) return { ...base, o: 'r', s: q.s };
   if (q.o === 'y') { const x = coClean(q.x); return x ? { ...base, o: 'y', x } : null; }

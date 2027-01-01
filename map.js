@@ -9,7 +9,7 @@ function mapDraw(c, big) { // 小さい地図は印だけ。大きい地図に�
   const oval = (col, x, z, rx, rz) => { g.fillStyle = col; g.beginPath(); g.ellipse(X(x), Z(z), rx * k, rz * k, 0, 0, 7); g.fill(); }, dot = (col, x, z, r) => { g.fillStyle = col; g.beginPath(); g.arc(X(x), Z(z), r, 0, 7); g.fill(); };
   const u = big ? c.width / 340 : 2, pin = (col, x, z, r = big ? 5 : 3) => { r *= u; g.fillStyle = col; g.strokeStyle = '#2a1826'; g.lineWidth = u; g.beginPath(); g.roundRect(X(x) - r, Z(z) - r, r * 2, r * 2, r * .5); g.fill(); g.stroke(); };
   const word = (s, x, z, to = 'c') => { if (!big) return; const d = 9 * u; g.font = `700 ${12 * u}px "Zen Maru Gothic",sans-serif`; g.textAlign = to === 'l' ? 'right' : to === 'r' ? 'left' : 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 3.5 * u; g.strokeStyle = '#2a1826'; g.fillStyle = '#fff6e6'; const p = [s, X(x) + (to === 'l' ? -d : to === 'r' ? d : 0), Z(z) + (to === 'd' ? 13 * u : to === 'u' ? -12 * u : 0)]; g.strokeText(...p); g.fillText(...p); };
-  g.clearRect(0, 0, c.width, c.height);
+  g.clearRect(0, 0, c.width, c.height); if (RM) return roomMap(c, g, u);
   if (HM.on) {
     oval('#86a955', a.x, a.z, 31, 27); const names = [];
     for (let i = 0; i < PER; i++) { const h = HM.view.get(i)?.h, [x, z] = lotAt(i), mine = h && h.id === D.pid; g.fillStyle = mine ? '#ffcf5c' : h ? '#e9dcc2' : '#6f9147'; g.beginPath(); g.roundRect(X(x), Z(z), 8 * k, 8 * k, k); g.fill(); if (mine) names.push(['自分の家', x + 4, z + 4]); }
