@@ -47,7 +47,7 @@ const FOLK = {
   sora: { n: '農家のソラ', x: 4.9, z: 1.5, look: { type: 'human', skin: 1, hair: 'bob', hairc: 3, wear: 'overall', c1: 3, c2: 8, c3: 1, head: 'straw', neck: 'none', back: 'none', glass: 'freckle' }, say: ['畑は逃げないよ。何日か放っておいても大丈夫。', '小麦と薬草の種は、いつでも分けてあげる。', '洞窟の菌は、ここの土でもよく育つの。', 'ミナなら、北の森の入口にいるよ。いつも誰かを待ってるの。'] },
   mina: { n: '冒険者のミナ', x: 1.75, z: -6.9, look: { type: 'animal', kind: 'cat', wear: 'cape', c1: 5, c2: 9, c3: 5, head: 'witch', neck: 'none', back: 'quiver', eyec: 1 }, say: ['引き返すのも腕のうち。物資だけ持って帰る日もあるよ。', 'スライムはパンに弱いの。投げてみて。', '宝を取ると、地下が騒ぎだす。帰り火は、早めに拾っておいて。'] },
   toto: { n: '商人のトト', x: 1.55, z: 5.4, look: { type: 'animal', kind: 'cat', fur: 1, wear: 'apron', c1: 2, c2: 8, c3: 1, head: 'beret', neck: 'none', back: 'none', eyec: 2 }, say: ['家具は毎日入れ替わるニャ。', '売りすぎると、その日は安くなるニャ。'] },
-  haru: { n: '街の子ハル', x: -.6, z: 3.9, s: .78, look: { type: 'human', skin: 0, hair: 'twin', hairc: 1, wear: 'dress', c1: 6, c2: 8, c3: 2, head: 'bow', neck: 'none', back: 'none', eye: 'smile' }, say: ['洞窟の奥って、星空みたいなんだって。', '掲示板、見た？ みんな何か困ってるよ。', '大きくなったら冒険者になるんだ。', 'ミナがね、森の奥で、変な帽子をかぶった影を見たんだって。', '北の森って、きのこが光るんだよ。ほんとだよ。'] }
+  haru: { n: '街の子ハル', x: -.6, z: 3.9, s: .78, look: { type: 'human', skin: 0, hair: 'twin', hairc: 1, wear: 'dress', c1: 6, c2: 8, c3: 2, head: 'bow', neck: 'none', back: 'none', eye: 'smile' }, say: ['洞窟の奥って、星空みたいなんだって。', '掲示板、見た？ みんな何か困ってるよ。', '大きくなったら冒険者になるんだ。', 'ミナがね、森の奥で、変な帽子をかぶった影を見たんだって。', '北の森って、きのこが光るんだよ。ほんとだよ。', '洞窟の子たちってね、ほんとは、灯を見てみたいだけの子も、いるんじゃないかな。'] }
 };
 
 // ----- 畑と頼みごとの状態 -----
@@ -168,16 +168,16 @@ function findNear() {
   for (const s of spotsT) { const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < s.r && d < bd) { bd = d; b = { t: s.id, h: s.h }; } }
   for (const g of folk) { const d = Math.hypot(g.position.x - p.x, g.position.z - p.z); if (d < 1.15 && d < bd) { bd = d; b = { t: 'talk', g }; } }
   { const w = walkNear(p, bd); if (w) { bd = w.d; b = { t: 'walk', w: w.w }; } }
-  if (HM.on) { const o = nearProp(); if (o) return o; if (HM.dark) return { t: 'up' }; if (!b && (b = roomNear())) return b; }
+  if (HM.on) { const c = chNear(p, bd); if (c) return c; const o = nearProp(); if (o) return o; if (HM.dark) return { t: 'up' }; if (!b && (b = roomNear())) return b; }
   for (let i = 0; i < plotN() && !HM.on; i++) { const q = PLOT(i), d = Math.hypot(q.x - p.x, q.z - p.z); if (d < 1.05 && d < bd) { bd = d; b = { t: 'plot', i }; } }
   if (!b) for (const o of NET.others.values()) if (o.g?.visible) { const d = Math.hypot(o.g.position.x - p.x, o.g.position.z - p.z); if (d < 1.4 && d < bd) { bd = d; b = { t: 'hi', o }; } }
   return b;
 }
-const LABEL = { furni: '家具屋に入る', lamp: '灯りの道具屋に入る', fish: '釣りをする', fishya: '釣り堀を見る', walk: '話す', site: 'みんなの現場へ', co: '現場を見る', store: 'よろず屋に入る', stall: 'お店を見る', up: '地上へ出る', hill: 'みんなの丘へ', back: '街へ戻る', guide: '案内板を見る', lot: '建てる', visit: '家の様子', orn: 'よく見る', case: 'ケースを開ける', hi: 'あいさつ', cave: '洞窟へ潜る', cook: '料理する', build: '工務店に入る', board: '頼みごとを見る', home: '倉庫を開く', mix: '灯の祠を開く', shelf: '棚を見る', forge: '武器を作る' };
+const LABEL = { chum: 'なでる', chumw: '声をかける', rpal: '友達の名札を見る', furni: '家具屋に入る', lamp: '灯りの道具屋に入る', fish: '釣りをする', fishya: '釣り堀を見る', walk: '話す', site: 'みんなの現場へ', co: '現場を見る', store: 'よろず屋に入る', stall: 'お店を見る', up: '地上へ出る', hill: 'みんなの丘へ', back: '街へ戻る', guide: '案内板を見る', lot: '建てる', visit: '家の様子', orn: 'よく見る', case: 'ケースを開ける', hi: 'あいさつ', cave: '洞窟へ潜る', cook: '料理する', build: '工務店に入る', board: '頼みごとを見る', home: '倉庫を開く', mix: '灯の祠を開く', shelf: '棚を見る', forge: '武器を作る' };
 const STK = { on: false, x: 0, y: 0, run: false }, RUNP = 1.75; let shiftOn = false; for (const n of ['keydown', 'keyup']) addEventListener(n, e => { shiftOn = e.shiftKey; }); addEventListener('blur', () => { shiftOn = false; });
 function townFrame(dt, t) {
   if (MK.on) return makerFrame(dt, t);
-  if (BM.on) return buildFrame(dt, t);
+  if (BM.on) { chHide(); return buildFrame(dt, t); }
   const p = me.position; let vx = 0, vz = 0; const open = !$('sheet').hidden || DU.on;
   if (!open) {
     if (keys.size) { const d = keyDir(); if (d >= 0) [vx, vz] = DIRS[d]; goal = null; } else if (STK.on) { vx = STK.x; vz = STK.y; goal = null; } else if (held !== null) { [vx, vz] = DIRS[held]; goal = null; }
@@ -194,7 +194,7 @@ function townFrame(dt, t) {
   }
   if (!run) me.run = HM.wait = false; if (me.run && !calm && (me.dust = (me.dust || 0) + dt) > .2) { me.dust = 0; if (!HM.on || p.y < .1) puff(p.x, p.z, 0xe8d8b0, 2, .06); }
   const step = (g, on) => { turnTo(g, dt * .7); const R2 = on && g.run, w = on ? Math.sin(t * (R2 ? 20 : 13)) * (R2 ? 1.15 : .8) : 0; g.body.rotation.x = R2 ? .2 : 0; g.legs[0].rotation.x = w; g.legs[1].rotation.x = -w; g.body.position.y = on ? Math.abs(Math.sin(t * (R2 ? 20 : 13))) * (R2 ? .1 : .06) : 0; g.body.scale.y = on ? 1 : 1 + Math.sin(t * 2.6 + g.position.x) * .015; };
-  hillStep(dt); wareStep(dt); wareSway(t); step(me, run); me.tag.position.set(p.x, p.y + 1.92, p.z);
+  hillStep(dt); wareStep(dt); chStep(dt, t); wareSway(t); step(me, run); me.tag.position.set(p.x, p.y + 1.92, p.z);
   for (const g of folk) {
     if (NG.on) { folkNight(g, dt, t, step); continue; }
     if (g.who === 'mina' && minaStep(g, dt, step)) continue;
@@ -240,7 +240,7 @@ $('sheet').addEventListener('click', e => { const b = e.target.closest('[data-tm
 const growSec = k => Math.round(CROPS[k].sec / (built('well') ? 1.5 : 1));
 function storage() {
   const c = {}; D.store.forEach(k => c[k] = (c[k] || 0) + 1); const sd = Object.entries(D.seeds).filter(([, n]) => n), tr = {}; D.tre.forEach(k => tr[k] = (tr[k] || 0) + 1);
-  sheet(`${head(`${esc(D.ava?.name || '')}の倉庫`)}${window.FBUI ? '<div class="row"><button data-fbui>招待とデータ</button></div>' : ''}${Object.keys(D.foe || {}).length ? '<div class="row"><button data-foes>敵の覚え書き</button><button data-rels>落とし物</button></div>' : ''}<div class="chips">${Object.keys(RES).map(k => `<span>${ICON(k)}${RES[k]} ${D.res[k]}</span>`).join('')}${sd.map(([k, n]) => `<span>${ICON('s_' + k)}${MATS['s_' + k]} ${n}</span>`).join('')}</div>${Object.keys(c).length ? `<div class="list">${Object.entries(c).map(([k, n]) => `<div class="it">${ICON(k)}<span>${ITEMS[k].n} ×${n}<small>${ITEMS[k].d}</small></span></div>`).join('')}</div>` : '<p>道具はまだない。</p>'}${D.gear.length ? `<h3>鍛えた武器と盾（${D.gear.length}/30）</h3><div class="list">${D.gear.map(g => `<div class="it">${ICON(g.k)}<span>${gname(g)}<small>${gstat(g)}</small></span></div>`).join('')}</div>` : ''}<p class="how">${D.rec.dive}回潜って、${D.rec.win}回帰ってきた。${D.rec.deep ? `いちばん深くて地下${D.rec.deep}階。` : ''}頼みごとは${D.done || 0}件かなえた。棚の品が${D.thx}回役に立った。${D.tre.length ? '持ち帰った宝：' + Object.entries(tr).map(([k, n]) => k + (n > 1 ? `×${n}` : '')).join('、') : '宝はまだ持ち帰っていない。'}</p>${window.FBUI ? '' : moveCard()}`);
+  sheet(`${head(`${esc(D.ava?.name || '')}の倉庫`)}${window.FBUI ? '<div class="row"><button data-fbui>招待とデータ</button></div>' : ''}${Object.keys(D.foe || {}).length ? `<div class="row"><button data-foes>敵の覚え書き</button><button data-rels>落とし物</button>${chHome().length ? '<button data-chv>友達</button>' : ''}</div>` : ''}<div class="chips">${Object.keys(RES).map(k => `<span>${ICON(k)}${RES[k]} ${D.res[k]}</span>`).join('')}${sd.map(([k, n]) => `<span>${ICON('s_' + k)}${MATS['s_' + k]} ${n}</span>`).join('')}</div>${Object.keys(c).length ? `<div class="list">${Object.entries(c).map(([k, n]) => `<div class="it">${ICON(k)}<span>${ITEMS[k].n} ×${n}<small>${ITEMS[k].d}</small></span></div>`).join('')}</div>` : '<p>道具はまだない。</p>'}${D.gear.length ? `<h3>鍛えた武器と盾（${D.gear.length}/30）</h3><div class="list">${D.gear.map(g => `<div class="it">${ICON(g.k)}<span>${gname(g)}<small>${gstat(g)}</small></span></div>`).join('')}</div>` : ''}<p class="how">${D.rec.dive}回潜って、${D.rec.win}回帰ってきた。${D.rec.deep ? `いちばん深くて地下${D.rec.deep}階。` : ''}頼みごとは${D.done || 0}件かなえた。棚の品が${D.thx}回役に立った。${D.tre.length ? '持ち帰った宝：' + Object.entries(tr).map(([k, n]) => k + (n > 1 ? `×${n}` : '')).join('、') : '宝はまだ持ち帰っていない。'}</p>${window.FBUI ? '' : moveCard()}`);
 }
 function harvest() {
   const got = {}; for (let i = 0; i < plotN(); i++) { const p = D.plots[i]; if (p && grown(p) >= 1) { spark({ mugi: 'wheat', yakuso: 'herb' }[p.k] || p.k, `畑で${CROPS[p.k].n}を収穫した`); const [k, n0] = CROPS[p.k].get, big = Math.random() < (lifeLv('farm') - 1) * .05, n = n0 * (big ? 2 : 1); life('farm', n0); if (big) say('大豊作！ 2倍とれた', 'good'); gain(k, n); got[k] = (got[k] || 0) + n; D.plots[i] = null; const q = PLOT(i); puff(q.x, q.z, CROPS[p.k].c, 10); } }

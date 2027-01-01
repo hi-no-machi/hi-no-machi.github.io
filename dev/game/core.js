@@ -544,6 +544,8 @@ const Core = (() => {
       const it = p.inv.find(i => i.id === a.id); spent = false; if (!it || !f.shop?.in) return ev; const g = Math.round(price(it) * .4 / 5) * 5; lose(it); S.bag = S.bag || {}; S.bag.amb = (S.bag.amb || 0) + g; ev.push({ t:'get' }); log(`${name(it)}を${g}こはくで売った`, 'good');
     } else if (a.a === 'rest') {
       spent = false; if (!f.rest || f.rest.used) return ev; f.rest.used = 1; heal(9999); p.poi = p.conf = p.seal = 0; eat(50); log('踊り場の灯で、ゆっくり休んだ', 'good');
+    } else if (a.a === 'warm') { // 倒れかけた子に、灯を分ける（chum.js）。体力が減るだけで、番は進まない。これで倒れることはない
+      spent = false; if (p.hp > 1) { const n = Math.max(1, p.hp >> 2); p.hp -= n; log(`自分の灯が、少し小さくなった（HP-${n}）`); }
     } else if (a.a === 'bless') {
       spent = false; if (!f.altar || f.altar.used) return ev; f.altar.used = 1; each(() => { const p = S.p; ev.push({ t:'lv', hp: p.hp, s: '祝福' });
       if (a.n === 0) { p.mhp += 10; heal(999); log('沈んだ祠の灯が、体にしみこんだ。最大HPが10増えた', 'good'); }
@@ -631,7 +633,7 @@ const Core = (() => {
   const wrap = now => { if (!S.over) { link(); round(now); const a = S.at; for (const i of [0, 1]) if (here(i)) { use(i); look(); rooms(); S.p.si = !!F().shop?.in; } use(a); } if (S.over) S.ln = 0; S.vn++; use(S.at); };
   const valid = a => { // 相手から届いた動きは、できることだけを通す
     const p = S.p, it = p.inv.find(i => i.id === a.id), dir = Number.isInteger(a.d) && a.d >= 0 && a.d < 8, K = it && ITEMS[it.k];
-    return { move: dir, wait: true, stairs: true, buy: true, use: !!it && !!(K.food || K.c === 'herb' || K.c === 'tool'), equip: !!it && gear(it), throw: !!it && dir, drop: !!it, sell: !!it, bless: [0, 1, 2].includes(a.n) && !!F().altar && F().altar.x === p.x && F().altar.y === p.y }[a.a] === true;
+    return { move: dir, wait: true, warm: true, stairs: true, buy: true, use: !!it && !!(K.food || K.c === 'herb' || K.c === 'tool'), equip: !!it && gear(it), throw: !!it && dir, drop: !!it, sell: !!it, bless: [0, 1, 2].includes(a.n) && !!F().altar && F().altar.x === p.x && F().altar.y === p.y }[a.a] === true;
   };
   const co = {
     LIM,

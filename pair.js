@@ -145,7 +145,7 @@ async function ptAct(a) {
 // ----- 起きたことを画面に出す -----
 function ptRun() { return PT.run ||= (async () => { await null;
   try { while (PT.q.length && S?.ps) {
-    const ev = PT.q.shift(), me = PT.seat, own = ev.filter(e => e.w === me); if (own.length) { watchCave(own); trialCave(own); for (const e of own) if (e.t === 'die' && MOBS[e.k]) { D.foe = D.foe || {}; if (!D.foe[e.k]) setTimeout(() => say(`${MOBS[e.k].n}の戦い方を、覚え書きに書いた`), 900); D.foe[e.k] = (D.foe[e.k] || 0) + 1; relDrop(e.k, e.b); } } ptSave(!!S.over || ev.some(e => e.t === 'floor' || e.t === 'get'));
+    const ev = PT.q.shift(), me = PT.seat, own = ev.filter(e => e.w === me); if (own.length) { watchCave(own); trialCave(own); for (const e of own) if (e.t === 'die' && MOBS[e.k]) { D.foe = D.foe || {}; if (!D.foe[e.k]) setTimeout(() => say(`${MOBS[e.k].n}の戦い方を、覚え書きに書いた`), 900); D.foe[e.k] = (D.foe[e.k] || 0) + 1; relDrop(e.k, e.b, e.id); } } ptSave(!!S.over || ev.some(e => e.t === 'floor' || e.t === 'get'));
     if (PT.fl !== S.depth && !own.some(e => e.t === 'floor')) { own.forEach(e => e.t === 'log' && say(e.m, e.c, e.g)); loadFloor(); continue; } if (PT.fl === S.depth) ptShow(ev.filter(e => e.w !== me));
     if (own.some(e => e.t === 'floor')) $('go').hidden = true; if (own.length) { if (await play(own)) { PT.stop = true; held = null; auto = null; pend = null; } } else if (S?.ps) sync(false);
     if (relQ.length && !busy) setTimeout(relShow, 450);

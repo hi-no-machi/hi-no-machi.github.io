@@ -7,7 +7,7 @@ const roomSize = k => { const [w, d, h] = ROOMZ[k]; return { x0: 8 - w / 2, x1: 
 const roomProp = k => k !== 'stall'; // 店の台は外の家だけ。お店の品の数え方が、外の家を見ているため
 function cleanRoom(r) { // 形を確かめる。おかしければ null
   if (typeof r === 'string') { if (r.length >= 30000) return null; try { r = JSON.parse(r); } catch (e) { return null; } } if (!r || typeof r !== 'object' || Array.isArray(r)) return null; const k = pickN(r.k, ROOMZ.length, 0), s = roomSize(k);
-  return { b: typeof r.b === 'string' && r.b.length <= 14000 ? r.b : '', p: cleanProps(r.p, (x, y, z) => inRoom(s, x, y, z)).filter(p => roomProp(p[0])), f: RFLOOR.includes(r.f) ? r.f : 'g', w: RWALL.includes(r.w) ? r.w : 'c', k };
+  return { b: typeof r.b === 'string' && r.b.length <= 14000 ? r.b : '', p: cleanProps(r.p, (x, y, z) => inRoom(s, x, y, z)).filter(p => roomProp(p[0])), f: RFLOOR.includes(r.f) ? r.f : 'g', w: RWALL.includes(r.w) ? r.w : 'c', k, ...(cleanChums(r.m).length ? { m: cleanChums(r.m) } : {}) }; // m：部屋で暮らす友達（chum.js）
 }
 const packRoom = r => { const q = cleanRoom(r), s = q ? JSON.stringify(q) : ''; return s.length < 30000 ? s : ''; }; // 街に送る形
 const roomP = () => cleanRoom(D.home?.r)?.p || [], homeP = () => cleanProps(D.home?.p);
@@ -23,7 +23,7 @@ function hillClear() { for (const v of HM.view.values()) { HM.group.remove(v.g);
 const roomDoor = () => { const [x, z] = lotAt(ROOMI); return [x + 4, z + RM.z1 * HB - .75]; };
 function toRoom(id) {
   const mine = id === D.pid, first = mine && D.home && !D.home.r; if (!mine && !roomCan(SH.homes.find(h => h.id === id)) || mine && !D.home) return;
-  if (mine) { const r = cleanRoom(D.home.r) || { b: '', p: [], f: 'g', w: 'c', k: 0 }; if (!D.home.r || rankN() > r.k) { r.k = Math.max(r.k, Math.min(rankN(), ROOMZ.length - 1)); D.home.r = r; D.home.v = Date.now(); save(); sendHome(); } }
+  if (mine) { const r = cleanRoom(D.home.r) || { b: '', p: [], f: 'g', w: 'c', k: 0 }; if (!D.home.r || rankN() > r.k) { r.k = Math.max(r.k, Math.min(rankN(), ROOMZ.length - 1)); D.home.r = r; D.home.v = Date.now(); save(); sendHome(); } chSync(); }
   const r = cleanRoom(mine ? D.home.r : SH.homes.find(h => h.id === id).r); if (!r) return; HM.on = true; hillClear(); setRoom(id, r.k); const [x, z] = roomDoor(); me.position.set(x, 0, z - .3); me.ang = Math.PI; camT.copy(roomEye(me.position)); buildTown(); me.rotation.y = me.ang; townHud(); tell(true); SFX.floor();
   if (first) say('灯をかざすと、壁が遠のいていく。灯のとどくところまでが、この家の中だ', 'good');
 }
@@ -34,7 +34,7 @@ function roomRefresh() { // 持ち主が模様がえをしたら、中にいる�
   const h = roomHome(); if (!h) { const id = RM.id; roomOff(); return rankOf(id) < 0 ? toTown() : toHill(id); } if (h.rm.k !== RM.k0) { Object.assign(RM, roomSize(h.rm.k), { k0: h.rm.k }); } drawHome(h, ROOMI); HM.inside = HM.inIdx = null; hillSpots();
 }
 function roomSpots() {
-  const [x, z] = roomDoor(), mine = RM.id === D.pid; spotsT = [{ id: 'rout', x, z: z + .2, r: 1 }]; HM.signs.push(sign('外へ', x, .55, z + .75)); if (mine) { const dx = Math.min(2.2, (RM.x1 - RM.x0) * HB / 2 - .8); spotsT.push({ id: 'rmake', x: x - dx, z: z + .1, r: 1 }); HM.signs.push(sign('模様がえ', x - dx, .55, z + .75)); }
+  const [x, z] = roomDoor(), mine = RM.id === D.pid; spotsT = [{ id: 'rout', x, z: z + .2, r: 1 }]; HM.signs.push(sign('外へ', x, .55, z + .75)); if (mine) { const dx = Math.min(2.2, (RM.x1 - RM.x0) * HB / 2 - .8); spotsT.push({ id: 'rmake', x: x - dx, z: z + .1, r: 1 }); HM.signs.push(sign('模様がえ', x - dx, .55, z + .75)); if (chHome().length) { spotsT.push({ id: 'rpal', x: x + dx, z: z + .1, r: 1 }); HM.signs.push(sign('友達の名札', x + dx, .55, z + .75)); } }
 }
 function roomLight() { TS.background.set(0x1a1220); TS.fog.color.set(0x1a1220); themi.color.set(0xfff0dc); themi.groundColor.set(0x9a7a64); themi.intensity = 1.35; tsun.color.set(0xffe0b0); tsun.intensity = 1.5; } // いつでも灯のともった色。昼と夜は、窓だけが変わる
 function roomNear() { return HM.on && !RM && HM.page < COP && HM.inside && roomCan(HM.inside.h) ? { t: 'room', h: HM.inside.h } : null; }

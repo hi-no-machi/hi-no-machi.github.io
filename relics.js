@@ -83,13 +83,13 @@ const relRate = (k, n) => MOBS[k].big ? Math.min(.12, .03 + n * .006) : Math.min
 const RELM = [[5, 'r1', '拾いものの灯', [0x6fd0b0, 0xffe0a0], ['ku', 'mi'], '「これ、落としましたよ」と言える相手を、さがしている。'], [20, 'r2', '形見の灯', [0xd0a070, 0xfff0d0], ['ka', 'yo'], '持ち主の名前は消えても、持ち方のくせは残っている。'], [40, 'r3', '蔵の灯', [0x7a90d8, 0xffd070], ['ku', 'ka'], '捨てられなかったものは、忘れられなかったもの。'], [62, 'r4', '持ち主たちの灯', [0x5fffd8, 0xffffff], ['yo', 'hi'], '全部そろった夜、広場に、知らない人たちの笑い声がした。']];
 RELM.forEach(([, k, n, c, e, st]) => { TRIL[k] = { n, c, e, st }; });
 const relQ = [];
-function relDrop(k, boss) { // 敵を倒したとき
+function relDrop(k, boss, id) { // 敵を倒したとき
   if (wareDrop(k, boss)) return true; // 家に置く、洞窟の飾り（wares.js）
-  if (!RL[k] || D.rel?.[k] || Math.random() >= relRate(k, D.foe?.[k] || 1) * (boss ? 5 : 1)) return false;
+  if (!RL[k] || D.rel?.[k] || Math.random() >= relRate(k, D.foe?.[k] || 1) * (boss ? 5 : 1)) return chDrop(k, boss, id); // 友達になる子（chum.js）
   (D.rel ||= {})[k] = Date.now(); relQ.push(k); return true;
 }
 function relShow() { // 動きが終わってから見せる
-  const k = relQ.shift(); if (!k) return; if (k.startsWith('w:')) return wareShow(k.slice(2)); const r = RL[k]; auto = held = null; SFX.win(); say(`${MOBS[k].n}が「${r.n}」を落とした！`, 'good'); if (hero && !calm) for (let i = 0; i < 3; i++) setTimeout(() => S && burst(hero.position.x, hero.position.z, i % 2 ? 0xffe08a : TEAL, 14, .7), i * 160);
+  const k = relQ.shift(); if (!k) return; if (k.startsWith('w:')) return wareShow(k.slice(2)); if (k.startsWith('p:')) return chScene(); const r = RL[k]; auto = held = null; SFX.win(); say(`${MOBS[k].n}が「${r.n}」を落とした！`, 'good'); if (hero && !calm) for (let i = 0; i < 3; i++) setTimeout(() => S && burst(hero.position.x, hero.position.z, i % 2 ? 0xffe08a : TEAL, 14, .7), i * 160);
   for (const [n, id] of RELM) if (relN() >= n) gainLight(`t.${id}`, `落とし物を${n}こ集めた`); save(); news('rel', r.n); if (S && S.over) return toastRel(k); relSheet(k, 1);
 }
 const toastRel = k => setTimeout(() => say(`「${RL[k].n}」は、着替えで身につけられる`, 'good'), 600);
