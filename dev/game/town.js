@@ -200,7 +200,7 @@ function townFrame(dt, t) {
   }
   if (!run) me.run = HM.wait = false; if (me.run && !calm && (me.dust = (me.dust || 0) + dt) > .2) { me.dust = 0; if (!HM.on || p.y < .1) puff(p.x, p.z, 0xe8d8b0, 2, .06); }
   const step = (g, on) => { turnTo(g, dt * .7); const R2 = on && g.run, w = on ? Math.sin(t * (R2 ? 20 : 13)) * (R2 ? 1.15 : .8) : 0; g.body.rotation.x = R2 ? .2 : 0; g.legs[0].rotation.x = w; g.legs[1].rotation.x = -w; g.body.position.y = on ? Math.abs(Math.sin(t * (R2 ? 20 : 13))) * (R2 ? .1 : .06) : 0; g.body.scale.y = on ? 1 : 1 + Math.sin(t * 2.6 + g.position.x) * .015; };
-  hillStep(dt); wareStep(dt); chStep(dt, t); wareSway(t); step(me, run); stPose(run); me.tag.position.set(p.x, p.y + 1.92, p.z);
+  hillStep(dt); if (HM.on) roomGo(vz, run); wareStep(dt); chStep(dt, t); wareSway(t); step(me, run); stPose(run); me.tag.position.set(p.x, p.y + 1.92, p.z);
   for (const g of folk) {
     if (NG.on) { folkNight(g, dt, t, step); continue; }
     if (g.who === 'mina' && minaStep(g, dt, step)) continue;
@@ -261,7 +261,7 @@ function useNear() {
   else if (n.t === 'walk') walkTalk(n.w);
   else if (tipSheet(n.t), n.t === 'cook') V.make(COOK, '台所', '小麦と洞窟の素材で料理を作ります。作った物は倉庫に入ります。');
   else if (n.t === 'forge') forgeView();
-  else if (n.t === 'up') { const [x, z] = lotAt(HM.deep); me.position.set(x + 4, 0, z + 9.2); HM.deep = null; goal = null; camT.copy(me.position); SFX.floor(); } else if (n.t === 'view' || n.t === 'rest') stUse(n.t); else if (n.t === 'hill') toHill(); else if (n.t === 'back') toTown(); else if (n.t === 'lot') openBuild(); else if (n.t === 'site') toSite(); else if (n.t === 'room') toRoom(n.h.id); else if (n.t === 'rout') leaveRoom(); else if (n.t === 'rmake') openBuild('room'); else if (n.t === 'co') coView(n.h.co); else if (n.t === 'stall') shopView(n.h); else if (n.t === 'case') caseView(n.q, n.h); else if (n.t === 'ware') wareUse(n.q, n.h); else if (n.t === 'orn') { say(ornText(n.q, n.h)); beep(520, .07); }
+  else if (n.t === 'up') { const [x, z] = lotAt(HM.deep); me.position.set(x + 4, 0, z + 9.2); HM.deep = null; goal = null; camT.copy(me.position); SFX.floor(); } else if (n.t === 'view' || n.t === 'rest') stUse(n.t); else if (n.t === 'hill') toHill(); else if (n.t === 'back') toTown(); else if (n.t === 'lot') openBuild(); else if (n.t === 'site') toSite(); else if (n.t === 'room') toRoom(n.h.id); else if (n.t === 'rup' || n.t === 'rdn') roomWay(n.t.slice(1)); else if (n.t === 'rmake') openBuild('room'); else if (n.t === 'co') coView(n.h.co); else if (n.t === 'stall') shopView(n.h); else if (n.t === 'case') caseView(n.q, n.h); else if (n.t === 'ware') wareUse(n.q, n.h); else if (n.t === 'orn') { say(ornText(n.q, n.h)); beep(520, .07); }
   else if (n.t === 'home') storage(); else if (n.t === 'mix') { MX.a = MX.b = null; mixView(); } else if (n.t === 'build' && (joint() || SH.state !== 'solo')) VS.joint(); else (VS[n.t] || V[n.t])();
 }
 $('sheet').addEventListener('click', e => {
