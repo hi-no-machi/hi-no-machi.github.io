@@ -310,7 +310,7 @@ const Core = (() => {
       if (MOBS[m.k].gift && Math.random() < MOBS[m.k].gift) dropItem(f, m.x, m.y, newItem(pick(['yakuso', 'yakuso', 'nemuri', 'hi', 'warp']))); else if (m.k === 'golem') { dropItem(f, m.x, m.y, newItem('stone')); if (Math.random() < .5) dropItem(f, m.x, m.y, newItem('crystal')); }
       else if (m.k === 'rat' && S.depth > 1 && Math.random() < .4) dropItem(f, m.x, m.y, newItem('crystal'));
       else if (Math.random() < (m.k === 'dragon' ? 1 : S.depth > 3 ? .16 : .12)) { genD = eff(S.depth); dropItem(f, m.x, m.y, found(randomKind(m.k === 'dragon'), genD)); }
-      const e = eff(S.depth), K = MOBS[m.k]; const n = Math.round((K.g ? K.g[2] * (6 + e * 3.2) : K.exp * (1 + Math.max(0, e - 3) * .12)) * (m.boss ? 6 : 1)); if (S.ps) each(() => gain(Math.round(n * .7))); else gain(n);
+      const e = eff(S.depth), K = MOBS[m.k]; const n = Math.round((K.g ? K.g[2] * (6 + e * 3.2) : K.exp * (1 + Math.max(0, e - 3) * .12)) * (m.boss ? 6 : 1)); if (S.ps) each(() => gain(here(0) && here(1) ? Math.round(n * .7) : n)); else gain(n);
     } else if ((m.k === 'slime' || MOBS[m.k].split) && !m.boss && by !== 'fire' && m.hp >= 2 && f.mobs.length < 12 && Math.random() < .28) {
       const c = DIRS.map(([dx, dy]) => [m.x + dx, m.y + dy]).filter(([x, y]) => canStep(f, m.x, m.y, x, y) && !mobAt(f, x, y) && !mate(x, y) && !(S.p.x === x && S.p.y === y));
       if (c.length) {
@@ -598,7 +598,7 @@ const Core = (() => {
     const f = F(), q = S.ps[1 - i].p, p = S.ps[i].p, d = flow(f, q), a = S.at; use(i); let b = null, v = 99; d.forEach((n, k) => { const x = k % W, y = k / W | 0; if (n > 0 && n < v && !mobAt(f, x, y) && !f.traps.some(t => t.x === x && t.y === y) && !(f.house && !f.house.on && f.rm[k] === f.house.c)) { v = n; b = { x, y }; } }); if (b) { p.x = b.x; p.y = b.y; } use(a);
   }
   function more() { // 2人なので、敵を増やし、食べ物と薬草も少し足す
-    const f = F(); if (f.co) return; f.co = 1; const n = Math.round(Math.min(8, 3 + S.depth) * .6);
+    const f = F(); if (f.co || !here(0) || !here(1)) return; f.co = 1; const n = Math.round(Math.min(8, 3 + S.depth) * .6);
     for (let i = 0; i < n; i++) { const q = freeSpot(f, true); if (q && !(f.shop && f.rm[at(q.x, q.y)] === f.shop.c)) addMob(f, S.depth, q, Math.random() < .55); }
     for (const k of ['maru', 'yakuso', ...(Math.random() < .5 ? [pick(['maru', 'yakuso', 'hi', 'nemuri'])] : [])]) { const q = freeSpot(f, true); if (q) dropItem(f, q.x, q.y, newItem(k)); }
     f.mobs.forEach(m => { if (m.boss) { m.hp = m.mhp = Math.round(m.mhp * 1.5); } });
@@ -661,6 +661,10 @@ const Core = (() => {
       use(a); wrap(now); return l;
     },
     use(s, i) { S = s; events(); use(i); return s; }, live: s => { S = s; return live(); },
+    part(s) { // 相棒がもう戻らない、1人の続き。今いる階の敵を、1人用の数と強さに戻す。減らすのは、見えない所で眠っている敵だけ。落とし物を持つ敵は残す
+      S = s; const f = F(); if (S.ps || !f.co) return s; delete f.co; f.mobs.forEach(m => { if (m.boss) { m.hp = Math.max(1, Math.round(m.hp / 1.5)); m.mhp = Math.max(m.hp, Math.round(m.mhp / 1.5)); } });
+      const l = f.mobs.filter(m => m.nap && !m.boss && !m.loot && !m.hide && !visible(f, S.p, m.x, m.y)); for (let n = Math.round(f.mobs.length * .375); n > 0 && l.length; n--) { const m = l.splice(Math.random() * l.length | 0, 1)[0]; f.mobs.splice(f.mobs.indexOf(m), 1); } return s;
+    },
     solo(s) { // 1人用の続きとしてそのまま使える形。保存は、いつもこの形にする
       const { ps, at, gone, pd, ln, tn, dl, vn, e, u, n, ask, ...r } = s, p = { ...s.p }; if (p.dn) { p.dn = 0; p.hp = Math.ceil(p.mhp / 2); p.food = Math.max(10, p.food); } delete p.idl; delete p.si; r.v = 1; r.p = p; return r;
     }

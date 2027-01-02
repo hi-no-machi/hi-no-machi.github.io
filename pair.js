@@ -1,7 +1,7 @@
 // ===== 2人で潜る洞窟：つなぎ役と画面（ルールは core.js の co）=====
 // 1台（host）がルールを動かし、様子を配る。もう1台（guest）は、したい動きだけを送る。host がいなくなったら、guest が続きを引きつぐ
 // 保存（D.run）は、いつも「1人用の続き」の形。だから、画面を閉じても、通信が切れても、自分の持ち物のまま1人で続けられる
-const PT = { api: null, ok: null, on: false, role: '', ch: null, code: '', me: '', mate: '', seat: 0, name: '', ava: null, pack: null, q: [], out: [], n: 0, evs: [], seen: 0, run: null, stop: false, fl: 0, lost: 0, at: 0, k: 0, fin: 0, g: null, ver: () => String(window.GAME_V || 'dev') };
+const PT = { api: null, ok: null, on: false, role: '', ch: null, code: '', me: '', mate: '', seat: 0, name: '', pid: '', ava: null, pack: null, q: [], out: [], n: 0, evs: [], seen: 0, run: null, stop: false, fl: 0, lost: 0, at: 0, k: 0, fin: 0, g: null, ver: () => String(window.GAME_V || 'dev') };
 const ptCode = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''), ptCodeOk = c => typeof c === 'string' && /^[a-z0-9]{16}$/.test(c);
 const ptOther = () => S.ps[1 - PT.seat].p, ptAlone = () => !!S.gone[1 - PT.seat];
 
@@ -64,7 +64,7 @@ function ptRow() { // 洞窟の画面に出すボタン。使えないときは�
 }
 const ptCall = () => PT.ok && NET.on && !V.deep ? ptInvites().map(([, o]) => `<div class="card"><b>${esc(o.name)}が、相棒を待っています</b><p>持っていく物を選んだら、下の「${esc(o.name)}と一緒に潜る」を押してください。</p></div>`).join('') : '';
 const ptSheet = (t, m) => sheet(`<div class="h" id="ptw"><h2>${t}</h2></div><p>${m}</p><button class="big" data-pt="stop">やめる</button>`);
-function ptHello() { const l = V.pk.map(x => V.list[x]).filter(Boolean); PT.pack = l.map(([k, free, g]) => ({ k, free, g })); return { v: PT.ver(), n: D.ava?.name || '', a: { ...D.ava, lit: D.lit }, k: l.map(([k, , g]) => g ? { k: g.k, p: g.p || 0, s: g.s || [] } : k), h: built('fountain') ? 5 : 0, c: built('camp') ? 1 : 0 }; }
+function ptHello() { const l = V.pk.map(x => V.list[x]).filter(Boolean); PT.pack = l.map(([k, free, g]) => ({ k, free, g })); return { v: PT.ver(), i: D.pid, n: D.ava?.name || '', a: { ...D.ava, lit: D.lit }, k: l.map(([k, , g]) => g ? { k: g.k, p: g.p || 0, s: g.s || [] } : k), h: built('fountain') ? 5 : 0, c: built('camp') ? 1 : 0 }; }
 function ptJoin(code, role) { ptDrop(); const h = ptHello(); Object.assign(PT, { role, code, mate: '', q: [], out: [], n: 0, evs: [], seen: 0, lost: 0, k: 0, fin: 0, stop: false, t0: Date.now() }); PT.ch = PT.api.join(code, ptHear, () => ptFail('つなげませんでした。少しあとで、もう一度ためしてください。')); PT.me = PT.ch.id; PT.ch.send({ j: h }); ptBeat(); }
 function ptDrop() { if (PT.ch) PT.ch.leave(); Object.assign(PT, { ch: null, role: '', code: '', mate: '' }); }
 function ptFail(m) { if (PT.on) return; ptDrop(); tell(true); if ($('ptw')) sheet(`${head('2人で潜る')}<p>${m}</p><button class="big" data-pt="back">洞窟の画面へ</button>`); }
@@ -92,20 +92,24 @@ function ptHear() {
     const old = a[3] !== S.depth || S.ln && a[2] < S.tn && b.a === 'move', ev = old ? null : Core.co.act(S, o, b, Date.now()); Core.co.use(S, PT.seat); if (ev) ptOut(ev); else { S.vn++; ptSend(); } ptRun(); if (S.over) break;
   }
 }
-function ptWho(h) { PT.name = cleanName(h?.n); PT.ava = cleanAva(h?.a); }
+function ptWho(h) { PT.pid = idOk(h?.i) ? h.i : ''; PT.name = cleanName(h?.n); PT.ava = cleanAva(h?.a); }
 function ptOpen(id, h) { // host：相棒が来たので始める
   const my = PT.ch.mine().j; ptWho(h); PT.mate = id; PT.seat = 0; PT.role = 'host'; const s = Core.co.start([ptPack(my.k), ptPack(h.k)], { camp: my.c, hp: [my.h, h.h ? 5 : 0] }); s.w = [PT.me, id]; ptBegin(s); ptSend(); tell(true);
 }
 function ptBegin(s) { // ここで初めて、持っていく物を倉庫から出す。1回の保存で、洞窟の続きと一緒に書く
   for (const { k, free, g } of PT.pack || []) { if (free) continue; if (g) { const i = D.gear.findIndex(q => q === g || q.k === g.k && (q.p || 0) === (g.p || 0) && String(q.s) === String(g.s)); if (i >= 0) D.gear.splice(i, 1); } else { const i = D.store.indexOf(k); if (i >= 0) D.store.splice(i, 1); } } PT.pack = null;
-  D.rec.dive++; S = s; PT.on = true; ptSave(true); V.pk = null; logs.length = 0; sheet(''); $('cam').textContent = '視点'; padC('待つ'); $('state').textContent = ''; $('keys').textContent = KEYT[1]; document.body.classList.remove('intown'); document.body.classList.add('pair'); $('hud').hidden = false; $('mate').hidden = false; ptLights(true); loadFloor(); resize(); say(`${PT.name}と一緒に、地下1階。宝は地下3階にあるらしい`, 'good'); SFX.floor(); tell(true);
+  D.rec.dive++; S = s; PT.on = true; ptSave(true); if (PT.role === 'guest') ptAsk(); /* まだ1歩も動いていなくても、離れて戻ったときに合流できるように */ V.pk = null; logs.length = 0; sheet(''); $('cam').textContent = '視点'; padC('待つ'); $('state').textContent = ''; $('keys').textContent = KEYT[1]; document.body.classList.remove('intown'); document.body.classList.add('pair'); $('hud').hidden = false; $('mate').hidden = false; ptLights(true); loadFloor(); resize(); say(`${PT.name}と一緒に、地下1階。宝は地下3階にあるらしい`, 'good'); SFX.floor(); tell(true);
 }
 function ptFollow(q) { // guest：届いた様子に合わせる
   const m = ptMeta(q.a); if (!m || !PT.force && (m.e < S.e || m.e === S.e && m.v <= S.vn)) return; if (m.w.indexOf(PT.me) < 0) return; if (m.o && m.g[m.w.indexOf(PT.me)]) return ptSplit(); const s = ptRead(q); if (!s) return; PT.force = 0; const { tr, cv } = S, d0 = S.depth; if (tr) s.tr = tr; if (cv) s.cv = cv; PT.out = PT.out.filter(a => a[0] > s.n[PT.seat]); S = s; PT.lost = 0;
   const l = []; for (const b of Array.isArray(q.i) ? q.i.slice(-6) : []) if (Array.isArray(b) && Number.isInteger(b[0]) && b[0] > PT.seen && Array.isArray(b[1])) l.push(...b[1].slice(0, 120).map(ptEv).filter(Boolean)); PT.seen = s.vn; if (l.length || d0 !== S.depth) PT.q.push(l); else if (!PT.run) sync(false); ptSave(!!S.over || d0 !== S.depth); ptRun();
 }
-function ptSplit() { // 離れているあいだに、どちらも進んでいた。それぞれの続きを守るため、ここからは1人ずつ
-  if (!S?.ps) return; S = Core.co.solo(S); ptEnd(); D.run = S; save(); if (S.over) return finish(); say('相棒と、はぐれてしまった。ここからは1人で進もう', 'bad'); PT.g = null; loadFloor();
+function ptSplit(left) { // 離れているあいだに、どちらも進んでいた。それぞれの続きを守るため、ここからは1人ずつ。left：相棒が洞窟を出て、もう戻らない
+  if (!S?.ps) return; S = Core.co.solo(S); if (!S.over) Core.co.part(S); ptEnd(); D.run = S; save(); if (S.over) return finish(); say(left ? `${PT.name}は、洞窟の外へ出た。ここからは1人で進もう` : '相棒と、はぐれてしまった。ここからは1人で進もう', 'bad'); loadFloor(); hud(); tell(true);
+}
+const PTWAIT = 18e4; // つながりが消えた相棒を待つ時間
+function ptLeft(q, now) { // 相棒は、もう戻らないか。街のほかの所（街の中、1人の洞窟）にいるとわかれば、すぐ。どこにもいなければ、しばらく待ってから
+  if (!PT.lost || ptAliveQ(q)) return false; const l = PT.pid ? [...NET.others.values()].filter(o => o.pid === PT.pid) : []; if (l.some(o => o.duo === PT.code)) return false; return l.length > 0 || !q && now - PT.lost > PTWAIT;
 }
 function ptEnd() { // 洞窟から出たとき。相手に最後の様子が届くように、少しだけつないでおく
   const ch = PT.ch; PT.ch = null; PT.on = false; PT.role = ''; PT.code = ''; PT.q = []; PT.out = []; document.body.classList.remove('pair'); $('mate').hidden = true; ptLights(false); if (ch) setTimeout(() => ch.leave(), 10000);
@@ -113,8 +117,8 @@ function ptEnd() { // 洞窟から出たとき。相手に最後の様子が届�
 setInterval(() => {
   const now = Date.now(); if (!PT.ch) return; if (now - PT.at > 3000) { PT.at = now; ptBeat(); }
   if (PT.role === 'wait' || PT.role === 'ask') { if (S || !$('ptw')) { ptDrop(); tell(true); return; } if (PT.role === 'ask' && now - PT.t0 > 12000) return ptFail('相手が見つかりませんでした。もう一度ためしてください。'); ptHear(); return; }
-  if (!PT.on || !S?.ps) return; if (PT.dirty) ptSave(); if (S.over) return; const o = 1 - PT.seat, q = PT.ch.peers().get(PT.mate), al = ptAliveQ(q); if (al) PT.lost = 0; else PT.lost ||= now; const lost = PT.lost && now - PT.lost > (q?.x ? 0 : 1800);
-  if (PT.role === 'guest') { if (lost) { PT.role = 'host'; PT.out = []; S.e++; S.u = 0; S.dl = 0; const ev = Core.co.gone(S, o, 1, now); PT.evs = []; PT.ch.send({ l: null }); if (ev) { ptOut(ev); ptRun(); } else ptSend(); } return; } // host がいなくなった。続きを引きつぐ
+  if (!PT.on || !S?.ps) return; if (PT.dirty) ptSave(); if (S.over) return; const o = 1 - PT.seat, q = PT.ch.peers().get(PT.mate), al = ptAliveQ(q); if (al) PT.lost = 0; else PT.lost ||= now; const lost = PT.lost && now - PT.lost > (q?.x ? 0 : 1800); if (lost && !busy && !PT.run && !PT.q.length && ptLeft(q, now)) return ptSplit(1);
+  if (PT.role === 'guest') { if (lost) { PT.role = 'host'; PT.out = []; S.e++; S.u = 0; S.dl = 0; S.gone[PT.seat] = 0; /* 自分が休んでいる印のまま引きつぐと、動けなくなる */ const ev = Core.co.gone(S, o, 1, now); PT.evs = []; PT.ch.send({ l: null }); if (ev) { ptOut(ev); ptRun(); } else ptSend(); } return; } // host がいなくなった。続きを引きつぐ
   if (lost && !S.gone[o]) { S.u = 0; ptGone(o, 1); } if (al && S.gone[o] && !q.a && q.l?.to === PT.me) { S.u = 0; ptGone(o, 0); }
   const ev = Core.co.tick(S, now - (S.pd[PT.seat] ? 250 : 0)); if (ev) { ptOut(ev); ptRun(); }
 }, 120);
@@ -176,7 +180,7 @@ function meld(root) { // 細かい部品を、動く所ごとに1つの形にま
   return root;
 }
 const ptMeld = g => PT.on ? meld(g) : g; let ptLamp = null, ptRing = null;
-function ptLights(on) { if (on && !ptLamp) { ptLamp = new T.PointLight(0xffc07a, 8, 7, 1.6); sc.add(ptLamp); ptRing = new T.Mesh(new T.RingGeometry(.97, 1, 64).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0, depthWrite: false })); ptRing.position.y = .04; sc.add(ptRing); } if (!on && ptLamp) { sc.remove(ptLamp, ptRing); ptRing.geometry.dispose(); ptRing.material.dispose(); ptLamp = ptRing = null; } if (!on) PT.g = null; }
+function ptLights(on) { if (on && !ptLamp) { ptLamp = new T.PointLight(0xffc07a, 8, 7, 1.6); sc.add(ptLamp); ptRing = new T.Mesh(new T.RingGeometry(.97, 1, 64).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0, depthWrite: false })); ptRing.position.y = .04; sc.add(ptRing); } if (!on && ptLamp) { sc.remove(ptLamp, ptRing); ptRing.geometry.dispose(); ptRing.material.dispose(); ptLamp = ptRing = null; } if (!on) { if (PT.g?.tag) { sc.remove(PT.g.tag); PT.g.tag.material.map.dispose(); PT.g.tag.material.dispose(); } PT.g = null; } }
 function ptTag(text) { const c = document.createElement('canvas'), g = c.getContext('2d'), f = '700 34px "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif'; g.font = f; const w = Math.ceil(g.measureText(text).width) + 30; c.width = w; c.height = 50; g.font = f; g.fillStyle = '#1b0f19b0'; g.beginPath(); g.roundRect(0, 0, w, 50, 18); g.fill(); g.fillStyle = '#ffe9c4'; g.textBaseline = 'middle'; g.fillText(text, 15, 27); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const s = new T.Sprite(new T.SpriteMaterial({ map: t, fog: false, depthTest: false })); s.scale.set(w / 50 * .3, .3, 1); s.renderOrder = 8; return s; }
 function ptMesh() {
   const g = meld(heroMesh(PT.ava)), r = new T.Mesh(new T.RingGeometry(.4, .49, 36).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffa94a, transparent: true, opacity: .8, depthWrite: false })); r.position.y = .03; g.add(r); g.ring = r; const l = grp(); add(l, 'cone', glow(0xffb84a), 0, .4, 0, .16, .5, .16); add(l, 'cone', glow(0xfff2c0), 0, .33, .04, .08, .28, .08); halo(l, 0xffc060, 0, .4, 0, 2.2); l.visible = false; g.add(l); g.lt = l; g.tag = ptTag(PT.name); sc.add(g.tag); if (PT.g?.tag) { sc.remove(PT.g.tag); PT.g.tag.material.map.dispose(); PT.g.tag.material.dispose(); } return g;
