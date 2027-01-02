@@ -3,8 +3,8 @@
 const fs = require('fs'), http = require('http'), path = require('path'), D0 = path.join(__dirname, '../../'), OUT = process.argv[2] || '/tmp/nest'; fs.mkdirSync(OUT, { recursive: true }); let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'NG  ', n, x); };
 {
   const C = new Function(fs.readFileSync(D0 + 'game/core.js', 'utf8') + ';return Core')(), e = { block: 0, far: 0, few: 0, trap: 0, none: 0, where: 0, wake: 0, early: 0 }; let n = 0, free = 99, rare = 0, all = 0; const inN = (f, o) => f.rm[C.at(o.x, o.y)] === f.house.c;
-  for (const deep of [0, 1]) for (let g = 0; g < (deep ? 6 : 40); g++) { const S = C.start([], { deep }), last = deep ? 100 : 20; S.opt.nest = 1;
-    for (let d = 1; d < last; d++) { const f = S.floors[d - 1], can = d > 3 && !(deep ? d % 10 === 9 || d % 10 === 0 : [10, 19].includes(d)); if (!!f.house?.big !== can) e.where++;
+  for (const deep of [0, 1]) for (let g = 0; g < (deep ? 6 : 40); g++) { const S = C.start([], { deep }), last = deep ? 100 : C.LAST; S.opt.nest = 1;
+    for (let d = 1; d < last; d++) { const f = S.floors[d - 1], can = d > 3 && !(deep ? d % 10 === 9 || d % 10 === 0 : [10, 19, 20, 29].includes(d)); if (!!f.house?.big !== can) e.where++;
       if (f.house?.big) { n++; const c = f.house.c, off = C.flow({ ...f, t: f.t.map((v, i) => f.rm[i] === c ? 0 : v) }, f.up), on = C.flow(f, f.up), hs = f.mobs.filter(m => m.hs), it = f.items.filter(o => inN(f, o));
         if ([f.down, f.shop, f.altar, f.slab, ...f.items.filter(o => !inN(f, o))].some(o => o && off[C.at(o.x, o.y)] > 900)) e.block++; if ([...f.items, ...f.mobs].some(o => on[C.at(o.x, o.y)] > 900)) e.far++; if (hs.length < 7 || it.length < 11 || it.some(o => o.it.k === 'homef')) e.few++; if (f.traps.some(o => inN(f, o))) e.trap++;
         // 入り口まで行って、踏みこむ。そのあと3回は、ねぐらの敵はたたいてこない

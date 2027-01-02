@@ -69,6 +69,7 @@ async def main():
     await f.evaluate("FB.db.goOffline()"); await a.wait_for_function("PT.role==='host'",timeout=15000); await f.wait_for_function("S.gone[0]",timeout=15000); ia,ib=await a.evaluate("S.p.inv.map(i=>i.id).join()"),await f.evaluate("S.p.inv.map(i=>i.id).join()")
     await asyncio.gather(a.evaluate("act({a:'wait'})"),f.evaluate("act({a:'wait'})")); await f.evaluate("FB.db.goOnline()"); await f.wait_for_function("!PT.on",timeout=15000); await a.wait_for_function("!PT.on",timeout=15000); ck('はぐれても持ち物はそのまま',ia==await a.evaluate("S.p.inv.map(i=>i.id).join()") and ib==await f.evaluate("S.p.inv.map(i=>i.id).join()")); await asyncio.gather(a.evaluate(WALK,4),f.evaluate(WALK,4)); ck('1人で続けられる',await a.evaluate("!S.ps&&!D.run.ps&&D.run.v===1"))
     # 開き直し → 1人で続き
+    ia=await a.evaluate("S.p.inv.map(i=>i.id).join()") # 歩く間に拾うことがある
     await a.reload(); await rdy(a); ck('開き直しても続き',await a.evaluate("!!S&&S.depth===2&&S.p.inv.map(i=>i.id).join()")==ia)
     # 帰る → もう一度2人で
     for x in (a,f):
@@ -85,6 +86,22 @@ async def main():
     await a.reload(); await rdy(a); await a.wait_for_selector('[data-home]')
     for x in (a,f): await x.click('[data-home]')
     await a.wait_for_timeout(400); m=[await x.evaluate("[D.tre.length,D.store.length+D.gear.length]") for x in (a,f)]; ck('宝と持ち物が倉庫に',m[0][0]==n[0][0]+1 and m[1][0]==n[1][0]+1 and m[0][1]==n[0][1] and m[1][1]==n[1][1]-1,[n,m])
+    # 地下30階の主：2人とも同じ映像を見て、一緒に戦い、灯を分けると2人とも外へ
+    await a.wait_for_function('NET.others.size===1'); await f.evaluate("()=>{sheet('');V.pk=null;V.cave()}"); await f.click('[data-pt=open]'); await a.evaluate("()=>{sheet('');V.pk=null;V.cave()}"); await a.wait_for_selector('[data-pt=join]',timeout=8000); await a.click('[data-pt=join]'); await a.wait_for_function('PT.on'); await same('主の前')
+    await f.evaluate("async()=>{while(S.depth<29){const t=F();t.mobs=[];t.traps=[];S.ps.forEach(q=>{q.p.hp=q.p.mhp=300;q.p.food=100});Core.co.use(S,PT.seat);S.p.x=t.down.x;S.p.y=t.down.y;const z=S.depth;let w=Date.now();Core.co.act(S,PT.seat,{a:'stairs'},w);if(S.depth===z)Core.co.act(S,PT.seat,{a:'stairs'},w+9000);Core.co.use(S,PT.seat)}const t=F(),o=S.ps[1-PT.seat].p;S.p.x=t.down.x;S.p.y=t.down.y;const q=DIRS.map(([x,y])=>({x:S.p.x+x,y:S.p.y+y})).find(q=>Core.canStep(t,S.p.x,S.p.y,q.x,q.y));o.x=q.x;o.y=q.y;S.vn++;ptSend();loadFloor();window.__g=act({a:'stairs'})}")
+    for x in (a,f): await x.wait_for_selector('#cine p.on',timeout=20000)
+    ck('2人とも、出会いの映像',await a.evaluate("S.depth")==30 and await f.evaluate("S.depth")==30); await f.wait_for_timeout(600)
+    for x in (a,f): await x.click('#cine button'); await x.wait_for_function('!CINE&&!busy',timeout=15000)
+    await same('30階'); ck('火皿と主が、相棒にも見える',await a.evaluate("F().fire.length===4&&fixed.filter(g=>g.dish).length===4&&lordM()?.mhp===F().mobs[0].hp"))
+    await f.evaluate("()=>{const p=S.p,o=S.ps[1-PT.seat].p;p.x=16;p.y=9;o.x=15;o.y=9;p.hp=o.hp=300;S.vn++;ptSend()}"); await same('主のそば')
+    LD="async n=>{for(let i=0;i<n&&S&&!lordM().kn;i++)await act({a:'move',d:0});return [lordM().hp,S.ln]}"
+    r=await asyncio.gather(a.evaluate(LD,5),f.evaluate(LD,5)); ck('一緒に戦える',r[0][0]<930,r); await same('主と戦ったあと')
+    await f.evaluate("()=>{const t=F();t.mark=[200,201,202];t.fire[0].on=0;S.vn++;ptSend()}"); await a.wait_for_function("LD.mk?.count===3&&fixed.filter(g=>g.dish&&!g.fl.visible).length===1",timeout=5000); ck('床の光と火皿が、相棒にも届く',True); await f.evaluate("()=>{F().mark=null;S.vn++;ptSend()}"); await same('光が消えたあと')
+    await f.evaluate("()=>{const m=lordM();m.hp=2;S.ps.forEach(q=>q.p.hp=300);S.vn++;ptSend()}"); await same('あと少し'); await asyncio.gather(a.evaluate(LD,12),f.evaluate(LD,12))
+    for x in (a,f): await x.wait_for_selector('#cine button, [data-lord]',timeout=15000); await x.evaluate("CINE&&$('cine').lastChild.click()"); await x.wait_for_selector('[data-lord]',timeout=15000)
+    ck('2人とも、灯を分ける札',True); await a.click('[data-lord]')
+    for x in (a,f): await x.wait_for_selector('#cine button',timeout=15000); await x.evaluate("$('cine').lastChild.click()"); await x.wait_for_function('!CINE&&!S',timeout=15000)
+    ck('2人とも外へ。宝も2人とも',all([await x.evaluate("D.tre.includes('大主の寝息')&&!D.run&&!PT.on&&D.nuw===1") for x in (a,f)])); await a.evaluate("sheet('')"); await f.evaluate("sheet('')")
     # 相棒が画面を閉じる
     await a.wait_for_function('NET.others.size===1'); await f.evaluate("()=>{sheet('');V.pk=null;V.cave()}"); await f.click('[data-pt=open]'); await a.evaluate("()=>{sheet('');V.pk=null;V.cave()}"); await a.wait_for_selector('[data-pt=join]',timeout=8000); await a.click('[data-pt=join]'); await a.wait_for_function('PT.on'); await same('3回目'); await c2.close(); await a.wait_for_function("PT.role==='host'&&S.gone[0]",timeout=15000); r=await a.evaluate(WALK,6); ck('相棒が閉じても、1人で続く',r>0)
     if SHOT: await a.screenshot(path='/tmp/p11.png')

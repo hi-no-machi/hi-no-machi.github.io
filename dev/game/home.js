@@ -26,7 +26,7 @@ const FAMN = { wood: ['木材', 16], stone: ['石材', 16], crystal: ['水晶', 
 const PROP = { // 家具 [名前, 材料]
   door: ['扉', 'wood'], window: ['窓', 'wood'], case: ['コレクションケース', 'wood'], sign: ['看板', 'wood'], stall: ['店の台', 'wood'], table: ['机', 'wood'], chair: ['いす', 'wood'], bed: ['ベッド', 'wood'], shelf: ['本棚', 'wood'], rug: ['じゅうたん', 'wheat'], lamp: ['ランタン', 'stone'], oven: ['かまど', 'stone'], barrel: ['たる', 'wood'], pot: ['花鉢', 'stone'], tree: ['庭木', 'wood'], fence: ['柵', 'wood'], chim: ['えんとつ', 'stone']
 };
-const treAt = i => i < 5 ? '地下3階' : i < 7 ? '地下10階' : i < 8 ? '地下20階' : `底なしの洞窟の${(i - 7) * 10}階`, TRE = Core.TREASURES, FIG = ['slime', 'rat', 'golem'];
+const treAt = i => i < 5 ? '地下3階' : i < 7 ? '地下10階' : i < 8 ? '地下20階' : i === 18 ? '地下30階' : `底なしの洞窟の${(i - 7) * 10}階`, TRE = Core.TREASURES, FIG = ['slime', 'rat', 'golem'];
 
 // ----- 家のデータ -----
 // 地下は家ごとに別の空間。土地の外側へ8マスずつ広がり、10段掘れる（すぐ下の1段だけは土地の中）

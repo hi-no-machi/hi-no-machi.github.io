@@ -2,7 +2,7 @@
 // D.pal = [{ k: 種類, n: 名前, d: 出会った階, z: 底なしの洞窟なら1, t: 日時, w: 1＝家の前で待っている, o: 1＝部屋に出ている }]。1種類に1体で、減ることはない
 // 街へは、部屋に出ている子だけを D.home.r の m = [[種類, 名前], ...] として送る（部屋の文字の中に入るので、街のルールは変わらない）。正しいのは D.pal で、m が抜けたら chSync が直す
 // 強さには関わらない。洞窟へは連れていけない。かげ（忘れられた人たち）、主、とても大きな敵は、友達にならない。種類の名前（k）は変えない
-const CHOUT = 5, CHNO = ['kage', 'umbra', 'dragon'], CHNAME = ['ポポ', 'モコ', 'コロ', 'ルル', 'ムニ', 'ネム', 'まめ', 'ゴン', 'ギギ', 'ユラ', 'フク', 'オト', 'ピノ', 'ころも', 'ぽつり', 'しずく'];
+const CHOUT = 5, CHNO = ['kage', 'umbra', 'dragon', 'nushi'], CHNAME = ['ポポ', 'モコ', 'コロ', 'ルル', 'ムニ', 'ネム', 'まめ', 'ゴン', 'ギギ', 'ユラ', 'フク', 'オト', 'ピノ', 'ころも', 'ぽつり', 'しずく'];
 const CH = { g: null, l: [], key: '', tick: 0, c: null, d: 0, t0: 0, at: null, told: 0, no: 0 };
 const chOk = k => typeof k === 'string' && Object.hasOwn(MOBS, k) && !MOBS[k].big && !CHNO.includes(k), chName = s => homeName(s).slice(0, 8);
 const cleanChums = m => Array.isArray(m) ? m.filter(q => Array.isArray(q) && chOk(q[0])).slice(0, CHOUT).map(([k, n]) => [k, chName(n) || MOBS[k].n.slice(0, 8)]) : []; // 街から届いた形も、ここで確かめる

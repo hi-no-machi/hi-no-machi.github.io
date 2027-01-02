@@ -41,7 +41,7 @@ const DEPTHS = [
   { bg: 0x200a0a, hemi: [0xffb890, 0x5a2a20, .78], sun: [0xffa070, .6], lamp: [0xffd0a0, 9], P: [0x8f5a4a, 0x845042, 0x6b3c32, 0x4a2826, 0x7a4034], tuft: [0xff8a3a, 0xffc24a], ui: ['#4a2420', '#260f0e', '#d9582a'], vig: .6, mote: [0xffb060, 1] }, // 火の眠る洞
   { bg: 0x0c0a22, hemi: [0xffe8b8, 0x4a3a6a, .9], sun: [0xffe0a0, .8], lamp: [0xfff0c8, 9], P: [0xc9b88a, 0xbcaa7c, 0x9c8a64, 0x6a5f7a, 0xd8b860], tuft: [0xffd86b, 0xfff2b0], ui: ['#3a2f52', '#1a1430', '#d9582a'], vig: .5, mote: [0xffe08a, 1] } // いちばん下
 ];
-const ZN = d => S?.deep ? d >= 100 ? 17 : 6 + Math.min(9, (d - 1) / 10 | 0) : d < 3 ? 0 : d < 5 ? 1 : d < 8 ? 2 : d < 12 ? 3 : d < 16 ? 4 : d < 20 ? 16 : 5, HOT = () => [4, 11].includes(ZN(S.depth)), GLOW = [[], [], [], [0x5fe8ff, 0x9fd0ff, 0x7affd8], [0xff9a4a, 0xffd06a, 0xff6a5a], [0xffe08a, 0xfff2c0, 0xffb8e0]];
+const ZN = d => S?.deep ? d >= 100 ? 17 : 6 + Math.min(9, (d - 1) / 10 | 0) : d < 3 ? 0 : d < 5 ? 1 : d < 8 ? 2 : d < 12 ? 3 : d < 16 ? 4 : d < 20 ? 16 : d < 21 ? 5 : d < 24 ? 18 : d < 27 ? 19 : d < 30 ? 20 : 21, HOT = () => [4, 11].includes(ZN(S.depth)), GLOW = [[], [], [], [0x5fe8ff, 0x9fd0ff, 0x7affd8], [0xff9a4a, 0xffd06a, 0xff6a5a], [0xffe08a, 0xfff2c0, 0xffb8e0]];
 let L = DEPTHS[0];
 const mat = (c, o = {}) => new T.MeshLambertMaterial({ color: c, flatShading: true, ...o }); // 面をはっきり見せる
 function texture() { // 岩肌のむら
@@ -150,7 +150,7 @@ function mobMesh(m) {
     for (const k of [-1, 1]) { add(b, 'cone', c3, k * .15, 1.38, .06, .055, .28, .055, -.45, 0, -k * .25); add(b, 'ball', glow(0xffe45a), k * .14, 1.17, .4, .05, .06, .03); add(b, 'ball', glow(0x1c1014), k * .14, 1.17, .43, .018, .05, .02); add(b, 'cone', 0xffffff, k * .09, .93, .56, .025, .08, .025, Math.PI); add(b, 'ball', c1, k * .28, .13, .1, .15, .13, .2); limb(b, c1, [k * .34, .66, .12], [k * .44, .46, .32], .07); limb(b, c3, [k * .2, .85, -.28], [k * .62, 1.25, -.5], .04); add(b, 'box', 0xd9704a, k * .48, .98, -.42, .46, .5, .04, 0, k * .4, k * .75); }
     for (let i = 0; i < 4; i++) add(b, 'cone', c3, 0, 1.3 - i * .24, -.12 - i * .12, .06, .18, .06, -.6 - i * .15); halo(b, 0xffb050, 0, .7, 0, 2.2);
   }
-  if (FOE3[m.k]) FOE3[m.k](b, g); if (MARK[m.k]) rune(b, ...MARK[m.k]); g.big = (MOBS[m.k].big || 1) * (m.boss ? 1.65 : 1); if (m.adv && !m.boss) add(g, 'tor', glow(TEAL, .55), 0, .02, 0, .42, .42, .16, Math.PI / 2); if (m.boss) { halo(b, 0xffd06a, 0, .7, -.3, 3.4); add(b, 'tor', glow(0xffd06a), 0, .03, 0, .62, .62, .3, Math.PI / 2); }
+  if (m.k === 'nushi') return lordMesh(g); if (FOE3[m.k]) FOE3[m.k](b, g); if (MARK[m.k]) rune(b, ...MARK[m.k]); g.big = (MOBS[m.k].big || 1) * (m.boss ? 1.65 : 1); if (m.adv && !m.boss) add(g, 'tor', glow(TEAL, .55), 0, .02, 0, .42, .42, .16, Math.PI / 2); if (m.boss) { halo(b, 0xffd06a, 0, .7, -.3, 3.4); add(b, 'tor', glow(0xffd06a), 0, .03, 0, .62, .62, .3, Math.PI / 2); }
   return g.pal && !m.id ? palStill(g) : g;
 }
 
@@ -232,7 +232,7 @@ function decor(x, y, h, d) { // 奥の岩の上に置く飾り
 }
 const spots = [0, 1, 2].map(() => { const l = new T.PointLight(0xffffff, 0, 5.5, 1.5); sc.add(l); return l; });
 function glowNear() { // いちばん近い3つの光だけを光源にする
-  const f = F(), near = sites.filter(q => f.seen[at(q.x, q.y)]).map(q => [Math.hypot(q.x - hero.position.x, q.y - hero.position.z), q]).sort((a, b) => a[0] - b[0]);
+  const f = F(), near = sites.filter(q => f.seen[at(q.x, q.y)] && (!q.q || q.q.on)).map(q => [Math.hypot(q.x - hero.position.x, q.y - hero.position.z), q]).sort((a, b) => a[0] - b[0]);
   spots.forEach((l, i) => { const q = near[i]; if (!q || q[0] > 9) { l.intensity = 0; return; } l.color.set(q[1].c); l.position.set(q[1].x, q[1].py + .5, q[1].y + .7); l.intensity = ZN(S.depth) > 1 ? 13 : 7; });
 }
 const motes = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(180).map(() => (Math.random() - .5) * 14), 3)), new T.PointsMaterial({ size: .13, map: haloT, color: 0x9dffe0, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); motes.frustumCulled = false; sc.add(motes);
@@ -249,7 +249,7 @@ function loadFloor() {
   const put = (g, p) => { g.position.set(p.x, 0, p.y); g.userData.p = p; things.add(g); fixed.push(g); return g; };
   if (!Core.oneway(S) || S.depth === 1) put(stairMesh(true), f.up).scale.y = .35; if (f.rest) { const g = grp(); add(g, 'hex', 0xb0a890, 0, .07, 0, .44, .14, .44); for (let i = 0; i < 5; i++) add(g, 'cyl', i % 2 ? 0x4a2a20 : 0x5f3826, Math.cos(i * 1.257) * .12, .2, Math.sin(i * 1.257) * .12, .04, .32, .04, Math.sin(i * 1.257) * 1.1, 0, -Math.cos(i * 1.257) * 1.1); fire(g, 0, .14, 0, .7, 1.05); halo(g, 0xff9a4a, 0, .6, 0, 3); sites.push({ x: f.rest.x, y: f.rest.y, c: 0xffa050, py: 1 }); put(g, f.rest); } if (f.down) put(stairMesh(false), f.down); if (f.tre) put(treasureMesh(), f.tre).userData.tre = 1; if (f.camp) { const g = grp(); for (let i = 0; i < 4; i++) add(g, 'cap', 0x8a5a34, Math.cos(i * .8) * .12, .07, Math.sin(i * .8) * .12, .05, .3, .05, 0, i * .8, Math.PI / 2); add(g, 'cone', glow(0xff8a3a), 0, .28, 0, .15, .42, .15); add(g, 'cone', glow(0xffe08a), 0, .22, .05, .08, .26, .08); halo(g, 0xff9a4a, 0, .3, 0, 2.6); for (let i = 0; i < 7; i++) add(g, 'rock', 0xaaa493, Math.cos(i * .9) * .32, .05, Math.sin(i * .9) * .32, .08); sites.push({ x: f.camp.x, y: f.camp.y, c: 0xffa050, py: .8 }); put(g, f.camp); }
   for (let y = 1; y < H; y++) for (let x = 0; x < W; x++) { const v = Math.sin(x * 12.99 + y * 78.23 + S.depth * 3.7) * 43758.5, h = v - Math.floor(v); if (h < .5 && !f.t[at(x, y)] && Core.walk(f, x, y + 1) && ![-1, 0, 1].some(k => Core.walk(f, x + k, y - 1))) put(ptMeld(decor(x, y, h / .5, ZN(S.depth) + 1)), { x, y }).position.y = .72; }
-  if (f.slab) put(slabMesh(), f.slab);
+  if (f.slab) put(slabMesh(), f.slab); for (const q of f.fire || []) { put(dishMesh(q), q); sites.push({ x: q.x, y: q.y, c: 0xffa050, py: 1.1, q }); }
   if (f.shop) put(keeperMesh(), f.shop); if (f.altar) { const g = put(altarMesh(), f.altar); g.userData.altar = 1; if (!f.altar.used) sites.push({ x: f.altar.x, y: f.altar.y, c: 0x7ff0e0, py: .9 }); }
   f.traps.forEach(t => put(trapMesh(t.k), t).userData.trap = t);
   hero = heroMesh(); actors.add(hero); hero.position.set(S.p.x, 0, S.p.y); hero.to = hero.position.clone(); hero.wk = null; hero.ang = null;
@@ -271,7 +271,7 @@ function sync(snap) {
   const live = new Set(), seenNow = new Set();
   for (const m of f.mobs) {
     live.add(m.id); let g = mobs.get(m.id); if (g && !!g.hide !== !!m.hide) { actors.remove(g); mobs.delete(m.id); g = null; }
-    if (!g) { if (m.hide) { g = grp(); g.body = grp(); g.add(g.body); const q = itemMesh(m.hide); q.scale.setScalar(1.25); g.body.add(q); g.hide = 1; } else g = ptMeld(mobMesh(m)); g.position.set(m.x, 0, m.y); g.to = g.position.clone(); g.k = m.k; mobs.set(m.id, g); actors.add(g); }
+    if (!g) { if (m.hide) { g = grp(); g.body = grp(); g.add(g.body); const q = itemMesh(m.hide); q.scale.setScalar(1.25); g.body.add(q); g.hide = 1; } else { g = mobMesh(m); if (!g.lord) g = ptMeld(g); } g.position.set(m.x, 0, m.y); g.to = g.position.clone(); g.k = m.k; mobs.set(m.id, g); actors.add(g); }
     const mx = m.x - g.to.x, mz = m.y - g.to.z; if (mx || mz) g.ang = Math.atan2(mx, mz); else if (m.al > 0 && !m.loot) g.ang = Math.atan2(p.x - m.x, p.y - m.y);
     const v = Core.visible(f, p, m.x, m.y) && !hid(m); if (snap || (!g.visible && v)) g.position.set(m.x, 0, m.y);
     g.to.set(m.x, 0, m.y); g.visible = m.hide ? !!f.seen[at(m.x, m.y)] : v; g.nap = !m.hide && (m.nap || m.slp > 0 && !m.gz); g.gz = !!m.gz; g.al = m.al > 0; if (v && !m.nap && !m.hide) seenNow.add(m.id);
@@ -279,7 +279,7 @@ function sync(snap) {
   }
   for (const [id, g] of mobs) if (!live.has(id)) { mobs.delete(id); if (g.visible && !snap) { g.dead = 1; palDie(g); fxs.push({ g, t: 0 }); } else actors.remove(g); }
   let fresh = false; for (const id of seenNow) if (!lastSeen.has(id)) fresh = true; lastSeen = seenNow;
-  hud(); return fresh;
+  lordSync(); hud(); return fresh;
 }
 const shieldOn = (h, k) => { const m = itemMesh(k, 1); m.position.set(-.29, .36, .17); m.rotation.y = -.5; m.scale.setScalar(.78); h.body.add(m); return m; };
 const saleHere = () => F().items.find(o => o.price && o.x === S.p.x && o.y === S.p.y), goAct = () => act({ a: saleHere() ? 'buy' : 'stairs' });
@@ -349,6 +349,7 @@ async function play(ev) {
     if (e.t === 'mheal' && g && vis) { actGo(g, 'glow'); burst(g.to.x, g.to.z, 0x8ff0a8, 12); beep(660, .12, 'sine', .05, 880); await wait(130); }
     if (e.t === 'fuse' && g) { g.warn = e.w0 ? performance.now() : 0; if (g.puff) g.puff.scale.setScalar(1.45); if (vis) pop(g.to.x, g.to.z, '！', '#ffb23c'); [330, 440, 587].forEach((h, i) => beep(h, .1, 'square', .05, h, i * .08)); stop = true; await wait(240); }
     if (e.t === 'boom') { SFX.fire(); beep(80, .4, 'sawtooth', .14, 40); for (let i = 0; i < 4; i++) burst(e.x + (i % 2) * .5 - .25, e.y + (i >> 1) * .5 - .25, i % 2 ? 0xffc04d : 0xf4603c, 12); shake = calm ? 0 : .26; await wait(260); }
+    if (LORDEV[e.t]) { stop = true; await LORDEV[e.t](e, g); } // 地下30階の主（lord.js）
     if (e.t === 'rest') { stop = true; setTimeout(restView, 260); }
     if (e.t === 'slab') { stop = true; setTimeout(() => slabRead(e.d), 260); }
     if (e.t === 'altar') { stop = true; setTimeout(altarView, 260); }
@@ -359,7 +360,7 @@ async function play(ev) {
     if (e.t === 'quake') { if (g) { if (g.puff) g.puff.scale.setScalar(1); actGo(g, 'quake'); await wait(200); } beep(60, .45, 'sawtooth', .16, 30); shake = calm ? 0 : .3; for (let i = 0; i < 14; i++) burst(e.x + Math.cos(i * .449) * e.r, e.y + Math.sin(i * .449) * e.r, i % 2 ? 0xd8c8a0 : 0x9a8a70, 3, .1); await wait(200); }
     if (e.t === 'fire' && g && vis) { g.ang = Math.atan2(e.x - g.to.x, e.y - g.to.z); actGo(g, 'cast'); await wait(calm ? 60 : 200); }
     if (e.t === 'fire') { SFX.fire(); const a = e.sx === undefined ? hero.to : { x: e.sx, z: e.sy }, n = 14, [c1, c2] = RAYC[e.c] || RAYC.fire; for (let i = 1; i <= n; i++) { if (e.short) burst(e.x, e.y, i % 2 ? c1 : c2, 2); else burst(a.x + (e.x - a.x) * i / n, a.z + (e.y - a.z) * i / n, i % 2 ? c1 : c2, 3); if (i % 3 === 0) await wait(20); } }
-    if (e.t === 'floor') { floor = true; SFX.floor(); $('view').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }); await wait(170); loadFloor(); $('view').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, fill: 'forwards' }); }
+    if (e.t === 'floor') { floor = true; SFX.floor(); $('view').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }); await wait(170); loadFloor(); $('view').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, fill: 'forwards' }); await lordFloor(); }
   }
   if (floor) return true;
   return sync(false) || stop;
@@ -423,7 +424,7 @@ const sheet = h => { SH.view = ''; $('sheet').hidden = !h; const b = $('sheet').
 const gname = i => Core.name(i), SKN = { reach: '2マス先に届く', wide: '3方向を斬る', stone: '石と土に1.5倍', crit: 'ときどき2倍', fire: 'ときどき火', sure: '必ず当たる', trap: 'わなを防ぐ', mirror: 'はね返す', sun: '早く回復', drain: '体力を吸う', ward: '火や氷を半分', calm: '毒や混乱を防ぐ' }; // 武器と盾の名前と、性能のひとこと
 const gstat = i => { const K = ITEMS[i.k]; if (!Core.gear(i)) return ''; const v = (K.pow || K.def) + (i.u ? 0 : i.p || 0), sk = [K.sk, ...(i.s || [])].filter(Boolean).map(s => SKN[s]); return `${K.pow ? '攻撃' : '守り'}${i.u ? `${v}くらい。装備するとわかる` : Math.max(0, v)}${sk.length ? `・${sk.join('・')}` : ''}`; };
 const FTIP = { slime: 'たたくと、ちぎれて増えることがある。火を使えば増えない。', rat: 'パンや道具を盗んで逃げる小さな鬼。パンを投げると、くわえて逃げていく。', golem: '力は強いが、2回に1回しか動かない。1歩下がりながら戦うと、たたかれにくい。石割りの大づちがよく効く。', bat: '祭りで使われた石の面。ふらふら飛んで、近づいたり離れたりする。通路で待つと戦いやすい。', kage: '2倍の速さで近づく。まぶしい光に弱く、光るキノコパンを食べると眠ってしまう。', beetle: '焼きしめた土がかたく、弱い武器では傷つかない。さび苔を投げると、もろくなる。石割りの大づちも効く。', wisp: 'まっすぐ並ぶと火をはく。ななめにずれて近づこう。火ふき草や火の剣は、逆に元気にしてしまう。', dragon: '火をはき、力もとても強い。さび苔で力を半分にするか、眠り草で足を止めよう。', slug: 'たたかれると、武器や盾がさびる。投げ物で倒すか、装備を外して戦う。甲羅の盾なら平気。', monkey: '離れていると石を投げてくる。物を投げても、受け止めて投げ返す。角を曲がって、近くで戦おう。', flute: '弱いが、笛で階じゅうの敵を起こす。見つけたら最初に倒したい。', mimic: '道具に化けている。気になる道具には、いらない物を投げてみよう。光るキノコパンでも見破れる。倒すと、よい装備を落とす。' };
-function foesView() { const l = Object.entries(D.foe || {}).filter(([k]) => MOBS[k]); sheet(`<div class="h"><h2>敵の覚え書き</h2><button class="x" ${S ? 'data-bag' : 'data-close'}>${S ? '戻る' : '閉じる'}</button></div><p class="how">一度倒した敵の、戦い方がわかります（${l.length}/${Object.keys(MOBS).length}）。地の底で目をさました、古いものたちです。</p><div class="row"><button data-rels>落とし物の一覧（${relN()}/${RLALL}）</button></div>${l.map(([k, n]) => `<div class="card foe"><canvas width="${PX}" height="${PX}" data-fo="${k}"></canvas><div><b>${MOBS[k].n}</b><small>${KIN(k)}　${n}回倒した</small><p>${FTIP[k]}${PALT[k] ? `<br><b>くせ</b>　${PALT[k]}` : ''}${XTIP[k] ? `<br><b>深い階では</b>${XTIP[k]}` : ''}</p><p class="how">落とし物：${D.rel?.[k] ? RL[k].n : '？？？'}</p></div></div>`).join('')}`); for (const c of $('sheet').querySelectorAll('[data-fo]')) foePic(c.dataset.fo, c); }
+function foesView() { const l = Object.entries(D.foe || {}).filter(([k]) => MOBS[k]); sheet(`<div class="h"><h2>敵の覚え書き</h2><button class="x" ${S ? 'data-bag' : 'data-close'}>${S ? '戻る' : '閉じる'}</button></div><p class="how">一度倒した敵の、戦い方がわかります（${l.length}/${Object.keys(MOBS).length - (D.foe?.nushi ? 0 : 1)}）。地の底で目をさました、古いものたちです。</p><div class="row"><button data-rels>落とし物の一覧（${relN()}/${RLALL}）</button></div>${l.map(([k, n]) => `<div class="card foe"><canvas width="${PX}" height="${PX}" data-fo="${k}"></canvas><div><b>${MOBS[k].n}</b><small>${KIN(k)}　${n}回${k === 'nushi' ? '灯を分けた' : '倒した'}</small><p>${FTIP[k]}${PALT[k] ? `<br><b>くせ</b>　${PALT[k]}` : ''}${XTIP[k] ? `<br><b>深い階では</b>${XTIP[k]}` : ''}</p>${RL[k] ? `<p class="how">落とし物：${D.rel?.[k] ? RL[k].n : '？？？'}</p>` : ''}</div></div>`).join('')}`); for (const c of $('sheet').querySelectorAll('[data-fo]')) foePic(c.dataset.fo, c); }
 function altarView() { if (!S || S.over || !F().altar || F().altar.used) return; sheet(`<div class="h"><h2>沈んだ祠</h2><button class="x" data-close>あとで</button></div><p>誰も知らない祠に、青い灯がともっている。願いを1つだけ聞いてくれそうだ。</p><div class="list">${[['体に灯を', '最大HPが10増えて、体力が全部戻る'], ['武具に灯を', '装備している武器と盾が+2になる'], ['道に灯を', `この階が全部見えて、${Core.lit(S) ? 'ふわふわブリオッシュ' : '帰り火'}を1つもらえる`]].map(([a, b], i) => `<button class="it" data-bless="${i}"${i === 1 && !S.p.wep && !S.p.shd ? ' disabled' : ''}><span>${a}<small>${b}</small></span></button>`).join('')}</div>`); }
 function bag() {
   if (busy || !S || S.over) return; const p = S.p;
@@ -444,16 +445,17 @@ $('sheet').addEventListener('click', e => {
     sheet(''); const id = +b.dataset.id;
     if (b.dataset.do === 'throw') { aim = id; $('aimt').textContent = 'どの方向へ投げる？'; $('aim').hidden = false; } else act({ a: b.dataset.do, id, to: +b.dataset.to || undefined });
   }
+  if (b.dataset.lord) { sheet(''); act({ a: 'share' }); }
   if (b.dataset.pick) overPick(b);
   if (b.dataset.keep) { settle(b.dataset.keep); }
   if (b.dataset.home !== undefined) settle(null);
 });
 
-function begin(s) { S = s; D.run = S; save(); document.body.classList.remove('intown'); $('hud').hidden = false; loadFloor(); resize(); }
+function begin(s) { S = s; D.run = S; save(); document.body.classList.remove('intown'); $('hud').hidden = false; Core.mend(s); loadFloor(); resize(); if (!s.over) lordBack(); }
 const bagList = () => { const e = Object.entries(S.bag || {}); return e.length ? `<div class="chips">${e.map(([k, n]) => `<span>${ICON(k)}${MATS[k]} ${n}</span>`).join('')}</div>` : ''; };
 const facts = () => `<div class="facts"><span><b>${S.p.lv}</b>レベル</span><span><b>${S.kills}</b>倒した敵</span><span><b>${S.turn}</b>ターン</span><span><b>${S.over.win ? '帰還' : '地下' + S.over.depth}</b>${S.over.win ? '結果' : '階で倒れた'}</span></div>`;
 function finish() {
-  const o = S.over, p = S.p; auto = held = null;
+  const o = S.over, p = S.p; auto = held = null; if (o.lord) return lordEnd();
   if (o.win) {
     SFX.win();
     sheet(`<h2>${S.treasure ? `「${S.treasure}」を持ち帰った！` : '無事に街へ帰った'}</h2><p>${S.treasure ? '街のみんなが集まってきた。宝は家の前の台に飾られる。お礼に水晶をもらった。' : '宝はなかったが、命があれば何度でも潜れる。'}持ち物と物資は全部、倉庫に入る。</p>${bagList()}${facts()}<button class="big" data-home>街へ</button>`);
@@ -565,18 +567,18 @@ function frame(now) {
     if (g.fists) { const up = Math.sin((g.lunge || 0) * Math.PI); g.fists.forEach((h, i) => { h.rotation.x = -up * 2.3 + (l > .06 ? Math.sin(t * 9 + i * 3) * .4 : 0); }); }
     g.flash = Math.max(0, (g.flash || 0) - dt * 6); if (g.flash) b.scale.multiplyScalar(1 + g.flash * .2);
     if (g.gz || g.gz0) { b.rotation.z = g.gz ? Math.sin(t * 4.5 + g.to.x * 2) * .16 : 0; g.gz0 = g.gz; } // 寝ぼけて、ふらふら
-    b.rotation.x = g.fallen ? -1.4 : 0; if (g.fallen) b.position.y = .15; if (g.big) b.scale.multiplyScalar(g.big); if (g.k && !g.hide) actFrame(g, b, dt, t, l); if (g.pal) palFrame(g, b, dt, t, l);
+    b.rotation.x = g.fallen ? -1.4 : 0; if (g.fallen) b.position.y = .15; if (g.big) b.scale.multiplyScalar(g.big); if (g.k && !g.hide && !g.lord) actFrame(g, b, dt, t, l); if (g.pal) palFrame(g, b, dt, t, l); if (g.lord) lordFrame(g, b, dt, t);
   };
   move(hero); if (CH.c) move(CH.c); for (const g of mobs.values()) if (g.visible) move(g); ptFrame(dt, t, move);
   for (let i = fxs.length - 1; i >= 0; i--) { const q = fxs[i]; q.t += dt * 4; q.g.scale.setScalar(Math.max(.01, 1 - q.t)); if (q.t >= 1) { actors.remove(q.g); fxs.splice(i, 1); } }
   for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.t += dt * 1.8; q.v[1] -= dt * 7; q.m.position.x += q.v[0] * dt; q.m.position.y = Math.max(.03, q.m.position.y + q.v[1] * dt); q.m.position.z += q.v[2] * dt; q.m.scale.multiplyScalar(1 - dt * 2.4); if (q.t >= 1) { fx.remove(q.m); q.m.material.dispose(); parts.splice(i, 1); } }
   for (let i = arcs.length - 1; i >= 0; i--) { const q = arcs[i]; q.t += dt * 5; q.m.material.opacity = .75 * (1 - q.t); if (q.t >= 1) { fx.remove(q.o); arcs.splice(i, 1); } }
   for (const g of itemM.values()) { g.position.y = .06 + Math.sin(t * 2.4 + g.position.x) * .04; g.rotation.y = t * .8; }
-  camPos.lerp(NV.at || hero.position, 1 - Math.pow(.001, dt)); const [h, z] = CAMS[D.cam] || CAMS[0], tall = innerWidth < innerHeight, k = (tall ? 1.75 : 1) * NV.k; cH += (h * k - cH) * .12; cZ += (z * k - cZ) * .12;
+  if (!LD.c) camPos.lerp(NV.at || hero.position, 1 - Math.pow(.001, dt)); const [h, z] = CAMS[D.cam] || CAMS[0], tall = innerWidth < innerHeight, k = (tall ? 1.75 : 1) * NV.k; cH += (h * k - cH) * .12; cZ += (z * k - cZ) * .12;
   motes.position.set(camPos.x, .8 + Math.sin(t * .5) * .3, camPos.z); motes.scale.y = .16; motes.rotation.y = t * .04; if ((glowT += dt) > .25) { glowT = 0; glowNear(); }
   shake = Math.max(0, shake - dt * .6); const sx = (Math.random() - .5) * shake, sy = (Math.random() - .5) * shake;
-  cam.position.set(camPos.x + sx, cH + sy, camPos.z + cZ); cam.lookAt(camPos.x + sx, .2, camPos.z);
+  if (LD.c) { LD.h += (LD.c.h - LD.h) * Math.min(1, dt * LD.c.v); LD.z += (LD.c.z - LD.z) * Math.min(1, dt * LD.c.v); LD.y += (LD.c.y - LD.y) * Math.min(1, dt * LD.c.v); camPos.lerp(LD.c.at, Math.min(1, dt * LD.c.v)); cam.position.set(camPos.x + sx, LD.h + sy, camPos.z + LD.z); cam.lookAt(camPos.x + sx, LD.y, camPos.z); } else { cam.position.set(camPos.x + sx, cH + sy, camPos.z + cZ); cam.lookAt(camPos.x + sx, .2, camPos.z); }
   if (tall) cam.setViewOffset(innerWidth, innerHeight, 0, innerHeight * .03, innerWidth, innerHeight); else cam.clearViewOffset();
   sun.position.set(camPos.x - 5, 11, camPos.z + 4); sun.target.position.copy(camPos); lamp.position.set(hero.position.x, 1.5, hero.position.z + .5);
-  sc.fog.near = cH + 5; sc.fog.far = cH + 20; R.render(sc, cam);
+  const fh = LD.c ? 9 : cH; sc.fog.near = fh + 5; sc.fog.far = fh + 20; R.render(sc, cam);
 }
