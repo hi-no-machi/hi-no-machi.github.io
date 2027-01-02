@@ -420,7 +420,7 @@ const Core = (() => {
   }
 
   // ----- 敵の番 -----
-  const cut = atk => Math.max(1, Math.round(atk * (.8 + Math.random() * .4) * .945 ** guard())); // 守り1ごとに、約5.5%ずつ軽くなる
+  const cut = atk => Math.max(1, Math.round(atk * (.8 + Math.random() * .4) * .945 ** guard() * (S.deep ? 1 : .92))); // 守り1ごとに、約5.5%ずつ軽くなる。20階の洞窟だけ、敵の力を8%ゆるめてある
   function mobTurn(m, dm, step) { // step：速い敵の、2回目の動き。近づくだけで、たたかない
     const f = F(), p = S.p, K = kd(m), d = cheb(m, p);
     if (m.hide) return; if (m.slp > 0) { m.slp--; return; }
@@ -495,7 +495,7 @@ const Core = (() => {
     do {
       S.turn++;
       const f = F();
-      if (S.turn % (S.depth < 4 && !S.deep ? 3 : 5) === 0) { if (p.food > 0) { p.food--; if (p.food === 20) log('お腹がすいてきた', 'bad'); if (p.food === 0) log('お腹がぺこぺこで倒れそうだ！', 'bad'); } }
+      if (S.turn % (S.depth < 4 && !S.deep ? 4 : 5) === 0) { if (p.food > 0) { p.food--; if (p.food === 20) log('お腹がすいてきた', 'bad'); if (p.food === 0) log('お腹がぺこぺこで倒れそうだ！', 'bad'); } }
       if (p.food === 0) hurt(1, '空腹'); else { p.reg = (p.reg || 0) + p.mhp / 130 * (has(shield(), 'sun') ? 3 : 1); while (p.reg >= 1) { p.reg--; if (p.hp < p.mhp) p.hp++; } }
       if (p.poi > 0) { p.poi--; if (p.poi % 2) { const n = Math.min(p.hp - 1, 1 + Math.round(p.mhp * .015)); if (n > 0) hurt(n, '毒'); } } if (p.conf > 0 && --p.conf === 0) log('頭がすっきりした'); if (p.seal > 0 && --p.seal === 0) log('口がきくようになった');
       if (p.buff > 0 && --p.buff === 0) log('くるみパンの力が切れた');
@@ -610,7 +610,7 @@ const Core = (() => {
   }
   function upkeep() { // 1人ぶんの、お腹と体力
     const p = S.p; S.turn++;
-    if (S.turn % (S.depth < 4 ? 3 : 5) === 0 && p.food > 0) { p.food--; if (p.food === 20) log('お腹がすいてきた', 'bad'); if (p.food === 0) log('お腹がぺこぺこで倒れそうだ！', 'bad'); }
+    if (S.turn % (S.depth < 4 ? 4 : 5) === 0 && p.food > 0) { p.food--; if (p.food === 20) log('お腹がすいてきた', 'bad'); if (p.food === 0) log('お腹がぺこぺこで倒れそうだ！', 'bad'); }
     if (p.food === 0) hurt(1, '空腹'); else { p.reg = (p.reg || 0) + p.mhp / 130 * (has(shield(), 'sun') ? 3 : 1); while (p.reg >= 1) { p.reg--; if (p.hp < p.mhp) p.hp++; } }
     if (p.poi > 0) { p.poi--; if (p.poi % 2) { const n = Math.min(p.hp - 1, 1 + Math.round(p.mhp * .015)); if (n > 0) hurt(n, '毒'); } } if (p.conf > 0 && --p.conf === 0) log('頭がすっきりした'); if (p.seal > 0 && --p.seal === 0) log('口がきくようになった'); if (p.buff > 0 && --p.buff === 0) log('くるみパンの力が切れた');
   }
