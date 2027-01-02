@@ -123,7 +123,7 @@ function musicTick() {
 }
 setInterval(musicTick, 120);
 for (const e of ['touchend', 'click']) addEventListener(e, wakeAC, true); // iPhoneは、指を離したときでないと音を始められないことがある
-document.addEventListener('visibilitychange', () => { if (!AC) return; if (document.hidden) AC.suspend(); else AC.resume().catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (!AC || window.HALT) return; if (document.hidden) AC.suspend(); else AC.resume().catch(() => {}); });
 { // 音のボタン：全部 → 音楽だけ消す → 全部消す
   const b = $('snd'), show = () => b.textContent = !D.snd ? '音 切' : D.nomu ? '曲 切' : '音 入'; b.onclick = () => { if (!D.snd) { D.snd = true; D.nomu = false; } else if (!D.nomu) D.nomu = true; else D.snd = false; show(); save(); musicTick(); say(!D.snd ? '音を全部消した' : D.nomu ? '音楽を消した。効果音は鳴る' : '音楽と効果音を鳴らす'); }; show();
 }

@@ -1,5 +1,5 @@
 #!/bin/bash
-# P=10 などを付けると、別の番号で、もう1つ同時に動かせる（guard.py だけ）。OLDRULE=1 で、守りのルールを貼る前の街（rules-old.js）
+# P=10 などを付けると、別の番号で、もう1つ同時に動かせる（guard.py、names.py、login.py など）。OLDRULE=1 で、守りのルールを貼る前の街（rules-old.js）
 # 2人以上をつなぐテスト： bash dev/test.sh t1.py （まねサーバーを立てるので、本物のデータにはさわらない）
 cd "$(dirname "$0")"; R=/tmp/rs$P.json; node rules.js testworldcode123456 testownerkey123456 > /tmp/r.json && node rt.js && node rt-guard.js; cp /tmp/r.json $R; [ -n "$OLDRULE" ] && node rules-old.js testworldcode123456 testownerkey123456 > $R
 [ -n "$NOMV" ] && node -e "const f=process.argv[1],r=require(f);for(const w of Object.values(r.rules.worlds))delete w.mv;require('fs').writeFileSync(f,JSON.stringify(r))" $R # mv のルールがない街

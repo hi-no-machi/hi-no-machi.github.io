@@ -12,7 +12,7 @@ function nmAll() { // 持ち主の番号 → 名前。今いる人、家、ほ�
 const nmTaken = n => { const k = nmKey(n); return [...nmAll().values()].some(v => nmKey(v) === k); };
 const nmFree = () => { let n = AVA0.name; for (let i = 2; nmTaken(n) && i < 999; i++) n = AVA0.name + i; return n; }; // 何も入れなかった人：旅人、旅人2、旅人3…
 const nmBad = s => !!s.trim() && !(D.ava && !D.nmq && nmKey(s) === nmKey(D.ava.name)) && nmTaken(s); // 今の名前のままなら、いつでもよい
-function nmShow() { const bad = MK.on && nmBad($('mkname').value); $('mknm').hidden = !bad; $('mkname').setAttribute('aria-invalid', bad); return bad; }
+function nmShow() { const bad = MK.on && nmBad($('mkname').value); $('mknm').hidden = !bad; $('mkold').hidden = !!D.ava || !LK.on(); $('mkname').setAttribute('aria-invalid', bad); return bad; }
 function nmPick() { // 「これにする」を押したとき。使えない名前なら null
   const s = $('mkname').value; if (nmShow()) { beep(160, .09); $('mkname').focus(); return null; }
   if (!D.ava || nmKey(s) !== nmKey(D.ava.name)) { if (NM.ok || typeof BT === 'undefined' || !BT.world) delete D.nmq; else D.nmq = 1; } else if (NM.ok) delete D.nmq;
