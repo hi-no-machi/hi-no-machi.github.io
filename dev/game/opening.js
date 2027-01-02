@@ -38,7 +38,7 @@ function opFrame(dt, t) {
 }
 function opTitle(first) { // first：ページを開いたとき
   OP.on = true; OP.beat = -1; OP.t = 0; OP.cut = true; OP.first = !!first; document.body.classList.add('op'); sheet(''); const go = S ? '洞窟の続きから' : D.ava ? '続きから' : 'はじめる';
-  $('op').innerHTML = `<div class="opt"><h1><span>灯</span><span>の</span><span>街</span></h1><p>${D.end ? 'おかえり、夜守り。' : '忘れられた街に、もう一度、灯を。'}</p></div><div class="opb"><button class="big" data-op="go">${go}</button><div><button data-op="tale">物語</button><button data-op="how">遊び方</button></div>${D.ava ? `<small>${esc(D.ava.name)}　集めた灯 ${Object.keys(D.lights || {}).length}</small>` : ''}</div>`; $('op').hidden = false;
+  $('op').innerHTML = `<div class="opt"><h1><span>灯</span><span>の</span><span>街</span></h1><p>${D.end ? 'おかえり、夜守り。' : '忘れられた街に、もう一度、灯を。'}</p></div><div class="opb"><button class="big" data-op="go">${go}</button><div><button data-op="tale">物語</button><button data-op="how">遊び方</button></div>${lkTitle()}${D.ava ? `<small>${esc(D.ava.name)}　集めた灯 ${Object.keys(D.lights || {}).length}</small>` : ''}</div>`; $('op').hidden = false;
 }
 OP.list = TALE;
 function opTale(after, list) { OP.list = list || TALE; OP.after = after; OP.beat = -1; $('op').innerHTML = '<div class="ops" role="status"></div><button class="opx" data-op="skip">とばす</button><p class="opn">画面を押すと、次へ</p>'; opNext(true); }

@@ -36,6 +36,8 @@ console.log(JSON.stringify({ rules: { '.read': false, '.write': false, worlds: {
   saves: { $s: { '.read': `${A} && $s.length >= 24`, '.write': `${A} && $s.length >= 24 && $s.length < 61 && newData.exists()`, '.validate': "newData.child('d').isString() && newData.child('d').val().length < 400000 && newData.child('t').isNumber()", ...only('d|t') } },
   keys: { $u: { '.write': `${A} && (${O} || !data.exists() && !${W}.child('shut').exists())`, '.validate': `${pid('$u')} && newData.isString() && newData.val().length == 64 && newData.val().matches(/^[0-9a-f]+$/)` } },
   mem: { $q: { $u: { '.write': `${A} && $u == auth.uid && newData.exists() && newData.val() == ${W}.child('keys/' + $q).val()` } } },
+  // 端末も3つの言葉もなくした人を、作った人が助けるための、自分専用の鍵の届け出。作った人だけが読める
+  find: { '.read': `${A} && ${O}`, $q: { '.write': `${A} && ${M('$q')} && newData.exists()`, '.validate': "newData.isString() && newData.val().matches(/^[a-z0-9]+$/) && newData.val().length >= 24 && newData.val().length < 61" } },
   // 困ったことの知らせ。1人1回。作った人は mod で、霧をかける（h）、晴らす（o）を決める
   rep: { '.read': A, $q: { $u: { '.write': `${A} && $u == auth.uid`, '.validate': `${pid('$q')} && newData.child('k').isNumber() && ${T}`, ...only('k|t') } } },
   mod: { '.read': A, $q: { '.write': `${A} && ${O}`, '.validate': `${pid('$q')} && newData.val().matches(/^[ho]$/)` } },

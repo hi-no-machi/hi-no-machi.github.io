@@ -8,7 +8,7 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const KEY = 'chika3-v1';
 let D = { store: ['stick', 'baguette', 'nemuri', 'hi'], rec: { dive: 0, win: 0, best: 0 }, tre: [], run: null, res: { wood: 1, stone: 0, crystal: 0, wheat: 2, shroom: 0 }, seeds: { kinoko: 0, nemuri: 0, hi: 0 }, plots: [], built: {}, orders: [], seen: 0, sky: 0, ava: null, snd: true, cam: 0 };
 try { D = { ...D, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} };
+const save = () => { if (window.HALT) return; try { /* HALT：ほかの端末で続きを開いたので、この画面はもう書かない（boot.js） */ localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} };
 
 // ----- 音 -----
 let AC = null;
