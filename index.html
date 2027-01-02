@@ -136,7 +136,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 #maker h2{padding:16px 18px 0;font-size:clamp(22px,6vw,32px);color:#26302c}
 #maker section{pointer-events:auto;height:58%;background:#3f4a42;border-radius:24px 24px 0 0;padding:14px 14px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
 #mkname{flex:1;font:700 16px/1 inherit;font-family:inherit;min-height:44px;border:0;border-radius:14px;padding:0 14px;background:#fff6e6;color:#26302c;user-select:text;-webkit-user-select:text;touch-action:auto}
-#maker .r{display:flex;gap:8px;align-items:center}#maker label{font-weight:700}
+#mknm{color:#ffcf9a;font-size:14px;font-weight:700;margin:0}#mknm[hidden]{display:none}#maker .r{display:flex;gap:8px;align-items:center}#maker label{font-weight:700}
 #mktabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#mktabs button{background:#26302c}#mktabs .on{background:#fbe9c8;color:#3f4a42}
 #mkopts{flex:1;overflow-y:auto;touch-action:pan-y;padding:0 2px}#mkopts h3{font-size:15px;margin:8px 0 6px;color:#e6dcc6}
 .list.ware canvas{width:64px;height:64px;flex:none;border-radius:12px;background:#3d5a55}.list.ware{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}.pics .wgot{opacity:1;color:var(--ink)}.rel canvas{width:220px;height:220px;border-radius:24px;box-shadow:0 0 34px #5fffd855}.rel button{width:100%}.pics .relno{color:#c8d4cc;font-size:12px;min-height:112px;align-content:center;opacity:.75}.relno i{font-style:normal;font-size:26px}
@@ -147,6 +147,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 </style>
 <div id="maker" hidden><h2 id="mkh"></h2><section>
 <div class="r"><label for="mkname">名前</label><input id="mkname" maxlength="8" placeholder="8文字まで" autocomplete="off"><button id="mkrand">おまかせ</button></div>
+<p id="mknm" role="status" hidden>その名前の人は、もう街にいます。別の名前にしてください。</p>
 <div id="mktabs"></div><div id="mkopts"></div>
 <div class="r"><button id="mkcancel">やめる</button><button id="mkok"></button></div></section></div>
 <style>
@@ -209,7 +210,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 <script src="lib/firebase-database-compat.js?v=58"></script>
 <script src="config.js?v=58"></script>
 <script src="fb.js?v=58"></script>
-<script>window.GAME_V = "58";window.GAME_FILES = ["core.js?v=58", "view.js?v=58", "guard.js?v=58", "chars.js?v=58", "maker.js?v=58", "shared.js?v=58", "lights.js?v=58", "home.js?v=58", "feel.js?v=58", "build.js?v=58", "order.js?v=58", "shop.js?v=58", "near.js?v=58", "net.js?v=58", "duel.js?v=58", "trial.js?v=58", "eco.js?v=58", "night.js?v=58", "out.js?v=58", "hurt.js?v=58", "co.js?v=58", "move.js?v=58", "lore.js?v=58", "life.js?v=58", "foes.js?v=58", "pals.js?v=58", "palmore.js?v=58", "relics.js?v=58", "neighbors.js?v=58", "opening.js?v=58", "gift.js?v=58", "tips.js?v=58", "forest.js?v=58", "far.js?v=58", "map.js?v=58", "fish.js?v=58", "gather.js?v=58", "pair.js?v=58", "ask.js?v=58", "wares.js?v=58", "chum.js?v=58", "town.js?v=58", "room.js?v=58", "look.js?v=58", "music.js?v=58"];</script>
+<script>window.GAME_V = "58";window.GAME_FILES = ["core.js?v=58", "view.js?v=58", "guard.js?v=58", "chars.js?v=58", "maker.js?v=58", "shared.js?v=58", "lights.js?v=58", "home.js?v=58", "feel.js?v=58", "build.js?v=58", "order.js?v=58", "shop.js?v=58", "near.js?v=58", "net.js?v=58", "duel.js?v=58", "names.js?v=58", "trial.js?v=58", "eco.js?v=58", "night.js?v=58", "out.js?v=58", "hurt.js?v=58", "co.js?v=58", "move.js?v=58", "lore.js?v=58", "life.js?v=58", "foes.js?v=58", "pals.js?v=58", "palmore.js?v=58", "relics.js?v=58", "neighbors.js?v=58", "opening.js?v=58", "gift.js?v=58", "tips.js?v=58", "forest.js?v=58", "far.js?v=58", "map.js?v=58", "fish.js?v=58", "gather.js?v=58", "pair.js?v=58", "ask.js?v=58", "wares.js?v=58", "chum.js?v=58", "town.js?v=58", "room.js?v=58", "look.js?v=58", "music.js?v=58"];</script>
 <script src="inapp.js?v=58"></script>
 <script src="boot.js?v=58"></script>
 </body>
