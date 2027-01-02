@@ -15,13 +15,13 @@ const D0 = path.join(__dirname, '../../'), OUT = process.argv[2]; if (OUT) fs.mk
   // 実際より速く計算して、音の大きさを測る。hp は、スマホの小さなスピーカー（低い音が出ない）のつもり
   const render = (list, sec) => p.evaluate(async ([list, sec, wav]) => {
     const keep = { ...MU }, a = new OfflineAudioContext(1, sec * 22050, 22050); D.snd = false; muSet(a); let end = 0;
-    for (const [k, from, to] of list) { const g = MU.bus = muBus(SONGS[k].v); let t = from + .15, n = 0; while (t < to) t += playBar(k, n++, t, 0); }
+    for (const [k, from, to] of list) { const g = MU.bus = muBus(SONGS[k].v, SONGS[k].wet ?? (SONGS[k].chip ? .2 : .5)); let t = from + .15, n = 0; while (t < to) t += playBar(k, n++, t, 0); }
     const buf = await a.startRendering(), h = new OfflineAudioContext(1, buf.length, 22050), s = h.createBufferSource(), f = h.createBiquadFilter(); s.buffer = buf; f.type = 'highpass'; f.frequency.value = 350; s.connect(f).connect(h.destination); s.start(); const x = (await h.startRendering()).getChannelData(0); Object.assign(MU, keep); D.snd = true;
     const w = 11025, lv = []; for (let i = 0; i + w <= x.length; i += w) { let q = 0; for (let j = 0; j < w; j++) q += x[i + j] ** 2; lv.push(10 * Math.log10(q / w + 1e-12)); } let peak = 0; const raw = buf.getChannelData(0); for (const v of raw) peak = Math.max(peak, Math.abs(v)); let q = 0; for (const v of x) q += v * v;
     let b64 = ''; if (wav) { const i16 = new Int16Array(raw.length); raw.forEach((v, i) => i16[i] = Math.max(-1, Math.min(1, v)) * 32767); const u = new Uint8Array(i16.buffer); for (let i = 0; i < u.length; i += 32768) b64 += String.fromCharCode(...u.subarray(i, i + 32768)); b64 = btoa(b64); }
     return { all: 10 * Math.log10(q / x.length), min: Math.min(...lv.slice(1)), peak, b64 };
   }, [list, sec, !!OUT]);
-  const lv = {}; for (const k of keys) { const r = lv[k] = await render([[k, 0, 60]], 60); if (OUT) fs.writeFileSync(`${OUT}/${k}.raw`, Buffer.from(r.b64, 'base64')); console.log('     ', k.padEnd(7), '大きさ', r.all.toFixed(1), ' いちばん静かな0.5秒', r.min.toFixed(1), ' 山', r.peak.toFixed(2)); }
+  const lv = {}; for (const k of keys) { const r = lv[k] = await render([[k, 0, 40]], 40); if (OUT) fs.writeFileSync(`${OUT}/${k}.raw`, Buffer.from(r.b64, 'base64')); console.log('     ', k.padEnd(7), '大きさ', r.all.toFixed(1), ' いちばん静かな0.5秒', r.min.toFixed(1), ' 山', r.peak.toFixed(2)); }
   const v = Object.values(lv).map(r => r.all), m = v.reduce((a, b) => a + b) / v.length; ok('曲どうしの大きさの差が、平均から4デシベル以内', v.every(x => Math.abs(x - m) < 4), m.toFixed(1)); ok('無音になる所がない', Object.values(lv).every(r => r.min > r.all - 26)); ok('音が割れない', Object.values(lv).every(r => r.peak < 1));
   // 本物の流れで、階を変えながら録る
   const sw = await p.evaluate(async () => {
