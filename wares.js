@@ -87,9 +87,9 @@ function wRecord() { // 曲そのものを、music.js に演奏してもらう
 }
 
 // ----- 2つの店 -----
-const WSHOP = { furni: ['家具屋', '家具屋のナラ', ['いらっしゃい。ふだん使いの家具なら、うちがいちばんだよ。', '家は、物が1つ増えるたびに、その人の家になっていくんだよ。', '置き場所に困ったら、奥の部屋を使うといいよ。']], lamp: ['灯りの道具屋', '道具屋のルク', ['ようこそ。灯の力で動く、からくりの店だよ。', '沈んだ街の人たちは、灯でいろんな物を動かしてたんだって。', '触ってごらん。家に置いたら、そばで押してみてね。']] };
+const WSHOP = { furni: ['家具屋', '家具屋のナラ', ['いらっしゃい。ふだん使いの家具なら、うちがいちばんだよ。', '家は、物が1つ増えるたびに、その人の家になっていくんだよ。', '家の中は、外から見るより広いからね。たくさん置けるよ。']], lamp: ['灯りの道具屋', '道具屋のルク', ['ようこそ。灯の力で動く、からくりの店だよ。', '沈んだ街の人たちは、灯でいろんな物を動かしてたんだって。', '触ってごらん。家に置いたら、そばで押してみてね。']] };
 function wareShop(at) {
-  const [n, who, l] = WSHOP[at], h = new Date().getHours(); sheet(`${head(n)}<div class="purse">${amb(D.amb || 0)}</div><p>${who}「${l[h % l.length]}」</p>${D.home ? '' : '<p class="how">家具を置くには、丘に自分の土地がいります。買っておいて、あとから置くこともできます。</p>'}<div class="list ware">${wOf(at).map(k => { const w = WARE[k], m = D.furn?.[k] || 0; return `<button class="it" data-wb="${k}"${(D.amb || 0) < w.p ? ' disabled' : ''}><canvas width="${PX}" height="${PX}" data-th="P:${k}"></canvas><span>${w.n}<small>${w.s}${m ? `<br>${m}つ持っている` : ''}</small></span>${amb(w.p)}</button>`; }).join('')}</div><p class="how">買った家具は、家や奥の部屋の「模様がえ」の「家具」から置けます。こわしても、手もとに戻ります。</p>`);
+  const [n, who, l] = WSHOP[at], h = new Date().getHours(); sheet(`${head(n)}<div class="purse">${amb(D.amb || 0)}</div><p>${who}「${l[h % l.length]}」</p>${D.home ? '' : '<p class="how">家具を置くには、丘に自分の土地がいります。買っておいて、あとから置くこともできます。</p>'}<div class="list ware">${wOf(at).map(k => { const w = WARE[k], m = D.furn?.[k] || 0; return `<button class="it" data-wb="${k}"${(D.amb || 0) < w.p ? ' disabled' : ''}><canvas width="${PX}" height="${PX}" data-th="P:${k}"></canvas><span>${w.n}<small>${w.s}${m ? `<br>${m}つ持っている` : ''}</small></span>${amb(w.p)}</button>`; }).join('')}</div><p class="how">買った家具は、家の中の「模様がえ」の「家具」から置けます。こわしても、手もとに戻ります。</p>`);
   SH.view = at; wareTh();
 }
 function wareTh() { const q = [...$('sheet').querySelectorAll('[data-th]')]; (function next() { for (let i = 0; i < 3 && q.length; i++) { const c = q.shift(); if (!c.isConnected) return; thumb(c.dataset.th, c); } if (q.length) requestAnimationFrame(next); })(); }

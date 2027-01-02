@@ -1,4 +1,4 @@
-// ===== 友達になった古いもの：洞窟でごくまれに、灯を分けた子が家に来て、奥の部屋で暮らす =====
+// ===== 友達になった古いもの：洞窟でごくまれに、灯を分けた子が家に来て、家の中で暮らす =====
 // D.pal = [{ k: 種類, n: 名前, d: 出会った階, z: 底なしの洞窟なら1, t: 日時, w: 1＝家の前で待っている, o: 1＝部屋に出ている }]。1種類に1体で、減ることはない
 // 街へは、部屋に出ている子だけを D.home.r の m = [[種類, 名前], ...] として送る（部屋の文字の中に入るので、街のルールは変わらない）。正しいのは D.pal で、m が抜けたら chSync が直す
 // 強さには関わらない。洞窟へは連れていけない。かげ（忘れられた人たち）、主、とても大きな敵は、友達にならない。種類の名前（k）は変えない
@@ -44,7 +44,7 @@ setInterval(() => { // 階を移った、画面を閉じた、開き直した。
 }, 1000);
 $('sheet').addEventListener('click', e => { const b = e.target.closest('[data-chq]'); if (b) chReply(b.dataset.chq === 'give'); });
 
-// ----- 家の前と、奥の部屋。見えている子を、毎コマ動かす -----
+// ----- 家の前と、家の中の部屋。見えている子を、毎コマ動かす -----
 function chClear() { for (const q of CH.l) { free(q.g); q.tag.material.map.dispose(); q.tag.material.dispose(); } CH.g?.clear(); CH.l = []; }
 function chBuild(key, l) { // l = [[種類, 名前, D.pal の中身], ...]
   chClear(); CH.key = key; if (!l.length) return; CH.g ||= grp(); const lot = RM ? null : chLot(), [lx, lz] = lotAt(RM ? ROOMI : lot), door = RM && roomDoor();
@@ -91,7 +91,7 @@ function chNameView(q) { // 名前をつける、かえる
 }
 function chNamed(q, s) {
   const n = chName(s), first = q.w; if (!n) { $('chn')?.focus(); return say('名前を入れるか、下から選ぼう'); } q.n = n; if (first) { q.w = 0; q.o = chOut().length < CHOUT ? 1 : 0; } save(); chSync(); tune([523, 659, 784]); if (!first) return chCard(q);
-  sheet(`<div class="reveal rel"><small>${MOBS[q.k].n}</small><canvas width="${PX}" height="${PX}"></canvas><h2>${esc(n)}</h2><p>名前を呼ぶと、うれしそうに体をゆらした。もう、暗がりへ帰らなくていい。</p><p class="how">${q.o ? '家の「奥の部屋」で暮らします。' : `部屋に出ていられるのは${CHOUT}体までなので、今は奥で休んでいます。部屋の入口の「友達の名札」で、入れかえられます。`}世話をしなくても、いなくなりません。</p><button class="big" data-room="${esc(D.pid)}">奥の部屋へ行く</button><button data-close>あとで</button></div>`); foePic(q.k, $('sheet').querySelector('canvas'));
+  sheet(`<div class="reveal rel"><small>${MOBS[q.k].n}</small><canvas width="${PX}" height="${PX}"></canvas><h2>${esc(n)}</h2><p>名前を呼ぶと、うれしそうに体をゆらした。もう、暗がりへ帰らなくていい。</p><p class="how">${q.o ? '家の中で暮らします。' : `部屋に出ていられるのは${CHOUT}体までなので、今は奥で休んでいます。部屋の入口の「友達の名札」で、入れかえられます。`}世話をしなくても、いなくなりません。</p><button class="big" data-room="${esc(D.pid)}">家の中へ行く</button><button data-close>あとで</button></div>`); foePic(q.k, $('sheet').querySelector('canvas'));
 }
 function chView() {
   const l = chHome(), w = chWait().length; sheet(`${head('友達の名札')}<p class="how">洞窟で灯を分けて、家に来た子たちです。部屋には${CHOUT}体まで出ていられます（今は${chOut().length}体）。ほかの子は、奥で休んでいます。</p>${w ? `<div class="card"><b>家の前で、${w}体が待っています</b></div>` : ''}<div class="pics">${l.map(q => `<button data-chc="${q.k}" class="${q.o ? 'on' : ''}"><canvas width="${PX}" height="${PX}"></canvas>${esc(q.n)}</button>`).join('')}</div>`); [...$('sheet').querySelectorAll('[data-chc]')].forEach(b => foePic(b.dataset.chc, b.firstChild));
