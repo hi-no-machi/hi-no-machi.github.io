@@ -39,7 +39,7 @@ function bubbleStep(o, x, y, z, dt) { if (!o.bub) return; o.bub.position.set(x, 
 // ----- 自分の様子を送る -----
 function tell(force) {
   if (!NET.room || !D.ava) return; const now = Date.now(); if (!force && now - NET.sent < 100) return; NET.sent = now; if (S) nrOff();
-  const { name, ...v } = D.ava, a = { ...v, lit: D.lit }, msg = { n: name, a, s: S ? S.depth : 0, p: nrSend(), ...(NR.key ? { m: NR.key } : {}), h: HM.on ? HM.page + 1 : 0, e: NET.stamp, w: NET.news, q: errands(), i: D.pid, g: DU.net, l: nightMsg(), c: ptWaiting(), r: PT.on ? PT.code : 0 }, key = JSON.stringify(msg); if (key === NET.last) return;
+  const { name, ...v } = D.ava, a = { ...v, lit: D.lit }, msg = { n: name, a, s: S ? S.test ? 1 : S.depth : 0, p: nrSend(), ...(NR.key ? { m: NR.key } : {}), h: HM.on ? HM.page + 1 : 0, e: NET.stamp, w: NET.news, q: errands(), i: D.pid, g: DU.net, l: nightMsg(), c: ptWaiting(), r: PT.on ? PT.code : 0 }, key = JSON.stringify(msg); if (key === NET.last) return;
   NET.last = key; NET.room.presence(msg).catch(() => {});
 }
 function stamp(i) { NET.stamp = { i, t: Date.now() }; if (me) talk(me, i); beep(560, .08); beep(760, .1, 'triangle', .08, 760, .08); tell(true); }
