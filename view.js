@@ -274,7 +274,7 @@ function sync(snap) {
     if (!g) { if (m.hide) { g = grp(); g.body = grp(); g.add(g.body); const q = itemMesh(m.hide); q.scale.setScalar(1.25); g.body.add(q); g.hide = 1; } else g = ptMeld(mobMesh(m)); g.position.set(m.x, 0, m.y); g.to = g.position.clone(); g.k = m.k; mobs.set(m.id, g); actors.add(g); }
     const mx = m.x - g.to.x, mz = m.y - g.to.z; if (mx || mz) g.ang = Math.atan2(mx, mz); else if (m.al > 0 && !m.loot) g.ang = Math.atan2(p.x - m.x, p.y - m.y);
     const v = Core.visible(f, p, m.x, m.y) && !hid(m); if (snap || (!g.visible && v)) g.position.set(m.x, 0, m.y);
-    g.to.set(m.x, 0, m.y); g.visible = m.hide ? !!f.seen[at(m.x, m.y)] : v; g.nap = !m.hide && (m.nap || m.slp > 0); g.al = m.al > 0; if (v && !m.nap && !m.hide) seenNow.add(m.id);
+    g.to.set(m.x, 0, m.y); g.visible = m.hide ? !!f.seen[at(m.x, m.y)] : v; g.nap = !m.hide && (m.nap || m.slp > 0 && !m.gz); g.gz = !!m.gz; g.al = m.al > 0; if (v && !m.nap && !m.hide) seenNow.add(m.id);
     if (m.loot && !g.loot) { g.loot = itemMesh(m.loot.k); g.loot.position.set(0, .3, .42); g.body.add(g.loot); }
   }
   for (const [id, g] of mobs) if (!live.has(id)) { mobs.delete(id); if (g.visible && !snap) { g.dead = 1; palDie(g); fxs.push({ g, t: 0 }); } else actors.remove(g); }
@@ -341,6 +341,7 @@ async function play(ev) {
     if (e.t === 'gap') await wait(120);
     if (e.t === 'trap') { SFX.trap(); burst(e.x ?? p.x, e.y ?? p.y, TC[e.k] || 0xffffff, 14, .1); shake = calm ? 0 : .1; await wait(260); }
     if (e.t === 'reveal') { sync(false); SFX.trap(); const q = mobs.get(e.id); if (q) { burst(q.to.x, q.to.z, 0xffcf4d, 12); q.lunge = 1; q.lx = q.lz = 0; } shake = calm ? 0 : .12; await wait(260); }
+    if (e.t === 'alarm' && e.b) { stop = true; await nestWake(); continue; }
     if (e.t === 'alarm') { [330, 262, 330, 262, 196].forEach((h, i) => beep(h, .16, 'sawtooth', .07, h * .9, i * .11)); if (!calm) { $('flash').animate([{ opacity: .4 }, { opacity: 0 }, { opacity: .3 }, { opacity: 0 }], 700); shake = .2; } await wait(520); }
     if (e.t === 'flute') { if (g) actGo(g, 'play'); if (e.d) [110, 110, 146, 110, 146].forEach((h, i) => beep(h, .16, 'triangle', .16, 60, i * .12)); else [988, 1175, 988, 1319, 1175].forEach((h, i) => beep(h, .14, 'sine', .07, h, i * .1)); if (g && vis) pop(g.to.x, g.to.z, e.d ? 'ドン' : '♪', '#c9bbff'); await wait(420); }
     if (e.t === 'pull') { SFX.throw(); if (g && e.id && vis) { actGo(g, 'grab'); for (let i = 1; i < 6; i++) burst(g.to.x + (hero.to.x - g.to.x) * i / 6, g.to.z + (hero.to.z - g.to.z) * i / 6, 0x8a6a48, 2); await wait(120); } hero.to.set(e.x, 0, e.y); await wait(170); }
@@ -538,6 +539,7 @@ $('cam').onclick = () => { if (!S) return changeSky(); D.cam = (D.cam + 1) % 3; 
 const sndT = () => $('snd').textContent = D.snd ? '音 入' : '音 切'; $('snd').onclick = () => { D.snd = !D.snd; sndT(); save(); }; sndT();
 
 // ----- 毎コマの描画 -----
+const NV = { k: 1, at: null }; // ねぐらが起きる場面（nest.js）だけ、カメラを少し引いて、部屋のまん中へ寄せる
 const camPos = new T.Vector3(), CAMS = [[6.9, 6.3], [4.2, 6.6], [11.4, 6.4]]; let slow = 16, lastT = 0, low = 0, lowAt = 3000, glowT = 1, shake = 0, cH = 8.6, cZ = 6.6, last = 0;
 function resize() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
@@ -562,6 +564,7 @@ function frame(now) {
     }
     if (g.fists) { const up = Math.sin((g.lunge || 0) * Math.PI); g.fists.forEach((h, i) => { h.rotation.x = -up * 2.3 + (l > .06 ? Math.sin(t * 9 + i * 3) * .4 : 0); }); }
     g.flash = Math.max(0, (g.flash || 0) - dt * 6); if (g.flash) b.scale.multiplyScalar(1 + g.flash * .2);
+    if (g.gz || g.gz0) { b.rotation.z = g.gz ? Math.sin(t * 4.5 + g.to.x * 2) * .16 : 0; g.gz0 = g.gz; } // 寝ぼけて、ふらふら
     b.rotation.x = g.fallen ? -1.4 : 0; if (g.fallen) b.position.y = .15; if (g.big) b.scale.multiplyScalar(g.big); if (g.k && !g.hide) actFrame(g, b, dt, t, l); if (g.pal) palFrame(g, b, dt, t, l);
   };
   move(hero); if (CH.c) move(CH.c); for (const g of mobs.values()) if (g.visible) move(g); ptFrame(dt, t, move);
@@ -569,7 +572,7 @@ function frame(now) {
   for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.t += dt * 1.8; q.v[1] -= dt * 7; q.m.position.x += q.v[0] * dt; q.m.position.y = Math.max(.03, q.m.position.y + q.v[1] * dt); q.m.position.z += q.v[2] * dt; q.m.scale.multiplyScalar(1 - dt * 2.4); if (q.t >= 1) { fx.remove(q.m); q.m.material.dispose(); parts.splice(i, 1); } }
   for (let i = arcs.length - 1; i >= 0; i--) { const q = arcs[i]; q.t += dt * 5; q.m.material.opacity = .75 * (1 - q.t); if (q.t >= 1) { fx.remove(q.o); arcs.splice(i, 1); } }
   for (const g of itemM.values()) { g.position.y = .06 + Math.sin(t * 2.4 + g.position.x) * .04; g.rotation.y = t * .8; }
-  camPos.lerp(hero.position, 1 - Math.pow(.001, dt)); const [h, z] = CAMS[D.cam] || CAMS[0], tall = innerWidth < innerHeight, k = tall ? 1.75 : 1; cH += (h * k - cH) * .12; cZ += (z * k - cZ) * .12;
+  camPos.lerp(NV.at || hero.position, 1 - Math.pow(.001, dt)); const [h, z] = CAMS[D.cam] || CAMS[0], tall = innerWidth < innerHeight, k = (tall ? 1.75 : 1) * NV.k; cH += (h * k - cH) * .12; cZ += (z * k - cZ) * .12;
   motes.position.set(camPos.x, .8 + Math.sin(t * .5) * .3, camPos.z); motes.scale.y = .16; motes.rotation.y = t * .04; if ((glowT += dt) > .25) { glowT = 0; glowNear(); }
   shake = Math.max(0, shake - dt * .6); const sx = (Math.random() - .5) * shake, sy = (Math.random() - .5) * shake;
   cam.position.set(camPos.x + sx, cH + sy, camPos.z + cZ); cam.lookAt(camPos.x + sx, .2, camPos.z);
