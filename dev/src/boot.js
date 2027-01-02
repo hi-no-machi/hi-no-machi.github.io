@@ -8,19 +8,36 @@ const btKey = n => { const c = 'abcdefghjkmnpqrstuvwxyz23456789'; return Array.f
 const btIOS = /iPhone|iPad/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1; let btAsk = null;
 if (!btIOS) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'app.webmanifest'; document.head.append(l); }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); btAsk = e; });
+// 前の入口（index.html）が端末に残っていると、新しいファイルと混ざって動かなくなる。ゲームを読みこむ前に番号を確かめ、古ければ入口から読み直す（1つの版につき1回だけ）
+async function btFresh() {
+  const q = new URLSearchParams(location.search); if (q.has('n')) history.replaceState(null, '', location.pathname + location.hash);
+  const v = await Promise.race([fetch(`version.txt?t=${Date.now()}`, { cache: 'no-store' }).then(r => r.ok ? r.text() : '').catch(() => ''), new Promise(r => setTimeout(r, 3000, ''))]), n = /^\d{1,6}\s*$/.test(v) ? +v : 0;
+  if (n <= +window.GAME_V) return true; try { if (sessionStorage.getItem('hi-re') === String(n)) return true; sessionStorage.setItem('hi-re', String(n)); } catch (e) { return true; }
+  location.replace(`${location.pathname}?n=${n}${location.hash}`); return false;
+}
+// 1つでも欠けたまま始めると、街が出なかったり、エラーが出続けたりする。全部そろうまで始めず、読めなければ、少し待ってやり直す
+const btWait = ms => new Promise(r => setTimeout(r, ms)), btTry = async f => { for (const ms of [0, 500, 1500, 4000]) { await btWait(ms); try { return await f(ms); } catch (e) {} } throw 0; };
+const btGet = f => btTry(async ms => { const r = await fetch(f, ms ? { cache: 'reload' } : {}); if (!r.ok) throw 0; await r.text(); });
+const btRun = f => btTry(ms => new Promise((ok, no) => { const s = document.createElement('script'); s.src = ms ? `${f}${f.includes('?') ? '&' : '?'}r=${ms}` : f; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.body.append(s); }));
+function btFail(f) {
+  if (typeof US !== 'undefined' && US.d) { US.d.e++; US.d.r = `版${window.GAME_V} 読めないファイル ${String(f).split('/').pop()}`.slice(0, 160); try { localStorage.setItem(BT.useK, JSON.stringify(US.d)); } catch (e) {} }
+  const p = document.getElementById('load'); if (!p) return; p.hidden = false; p.innerHTML = '<span style="text-align:center;padding:24px;line-height:1.8">ゲームの一部を、読みこめませんでした。<br>持ち物や家は、そのまま残っています。<br>電波のよい所で、もう一度開いてください。<br><button style="margin-top:16px;padding:0 24px;background:#26302c;color:#fff">もう一度開く</button></span>'; p.querySelector('button').onclick = () => location.reload();
+}
 const btRef = () => FB.db.ref(`${FB.W}/saves/${BT.me}`);
 (async () => {
+  const lack = typeof THREE === 'undefined' ? 'three.min.js' : typeof FB === 'undefined' ? 'fb.js' : typeof US === 'undefined' ? 'usage.js' : typeof IA === 'undefined' ? 'inapp.js' : ''; if (lack) return btFail(lack);
+  if (!await btFresh()) return;
   const h = new URLSearchParams(location.hash.slice(1)), w = h.get('w'), m = h.get('me'); if (btOk(w, 16)) lsSet('hi-w', w); BT.world = btOk(w, 16) ? w : lsGet('hi-w') || '';
   const own = lsGet('hi-me'); if (btOk(m, 24) && m !== own && (!own || !lsGet(BT.save) || confirm('このリンクは、別のキャラクターの物です。\nこの端末で、そのキャラクターに切り替えますか？\n（今のデータは控えに残ります）'))) { if (lsGet(BT.save)) lsSet('hi-old', JSON.stringify({ me: own, d: lsGet(BT.save) })); lsSet('hi-me', m); lsSet('hi-t', '0'); if (own) { try { localStorage.removeItem(BT.save); } catch (e) {} } }
   const ow = h.get('own'); if (btOk(ow, 16)) lsSet(BT.ownK, ow); // 作った人の鍵。アドレスからはすぐ消す
   BT.me = lsGet('hi-me') || btKey(26); lsSet('hi-me', BT.me); if (BT.world && (!h.get('me') || h.get('mv'))) history.replaceState(null, '', btLink(false)); // ふだんのアドレスは招待リンクと同じ。自分専用の鍵は載せない
   try { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) throw 0; } catch (e) { const p = [...document.querySelectorAll('p')].find(x => /読み込んで/.test(x.textContent)); if (p) p.innerHTML = 'このブラウザでは、3Dの画面を出せません。<br>SafariかChromeで開きなおしてください。'; return; }
   FB.start(window.FB_CONFIG, BT.world); BT.P.push(btPlace(FB.ready, () => btRef()));
-  usStart(); iaShow();
+  usStart(); iaShow(); let miss = ''; const got = Promise.all(window.GAME_FILES.map(f => btGet(f).catch(() => { miss ||= f; })));
   // 控えを確かめる。先に日時だけを読み、この端末より新しいときだけ、中身を読む。時間切れのあとに届いた分は使わず、その場所には書かない（新しい続きを、古い続きで消さないため）
   let late = false, have = +lsGet('hi-t') || 0; const limit = new Promise(r => setTimeout(r, 7000)), newer = t => t > have;
   await Promise.race([limit, Promise.all(BT.P.map(async p => { try { if (!await p.ready) return; const t = (await p.get().child('t').get()).val(); if (newer(t)) { const v = (await p.get().get()).val(); if (late) { p.err = true; return; } if (v && typeof v.d === 'string' && newer(v.t) && v.d !== lsGet(BT.save)) { JSON.parse(v.d); lsSet(BT.save, v.d); lsSet('hi-t', String(v.t)); have = v.t; } } p.checked = true; } catch (e) { p.err = true; } }))]); late = true;
-  BT.seen = lsGet(BT.save) || ''; for (const f of window.GAME_FILES) { const s = document.createElement('script'); s.src = f; s.async = false; document.body.append(s); }
+  BT.seen = lsGet(BT.save) || ''; await got; if (miss) return btFail(miss); for (const f of window.GAME_FILES) try { await btRun(f); } catch (e) { return btFail(f); }
   setInterval(btSave, 5000); addEventListener('pagehide', () => btSave(true)); document.addEventListener('visibilitychange', () => { if (document.hidden) btSave(true); });
 })();
 async function btSave(now) { // 変わったときだけ、30秒に1度、控えを送る

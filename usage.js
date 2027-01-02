@@ -17,7 +17,8 @@ async function usSend(force) {
 }
 function usStart() {
   usLoad(); const fr = () => { US.fr++; requestAnimationFrame(fr); }; requestAnimationFrame(fr); setInterval(usTick, 1000); addEventListener('pagehide', () => { usTick(); usSend(true); });
-  addEventListener('error', e => { if (!US.d) return; US.d.e++; US.d.r = `${e.message || ''} ${String(e.filename || '').split('/').pop().split('?')[0]}:${e.lineno || ''}`.slice(0, 160); });
+  // 残すのは、開いてから最初のエラー（あとの物は、最初の1つのせいで続いていることが多い）
+  addEventListener('error', e => { if (!US.d) return; US.d.e++; if (US.er) return; US.er = 1; US.d.r = `版${window.GAME_V} ${e.message || ''} ${String(e.filename || '').split('/').pop().split('?')[0]}:${e.lineno || ''}`.slice(0, 160); });
   document.addEventListener('visibilitychange', () => { // 裏に回って90秒たったら接続を切り、戻ったらつなぎなおす
     clearTimeout(US.hid); if (document.hidden) { usTick(); usSend(true); US.hid = setTimeout(() => { if (document.hidden && FB.db) { US.off = 1; btLine(false); } }, window.US_HIDE || 90000); } else if (US.off) { US.off = 0; US.t = Date.now(); btLine(true); } });
   FB.ready.then(async ok => { const k = lsGet(BT.ownK); if (!ok || !k) return; try { await FB.db.ref(`${FB.W}/owners/${FB.uid}`).set(k); US.own = true; } catch (e) { US.own = false; } });
