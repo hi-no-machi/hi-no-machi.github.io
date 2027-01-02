@@ -56,10 +56,22 @@ function chipWave(d) {
   else for (let n = 1; n < N; n++) for (let j = 0; j < 128; j++) { const q = j >> 2, y = (q < 16 ? q : 31 - q) / 7.5 - 1, w = 2 * Math.PI * n * (j + .5) / 128; re[n] += y * Math.cos(w) / 64; im[n] += y * Math.sin(w) / 64; }
   return CW[d] = MU.ac.createPeriodicWave(re, im);
 }
-function chip(d, m, t, len, v, soft = 0) { // 音の大きさは、なめらかにせず、段で下げる。d が 0 なら三角の波で、大きさは変わらない
+let CNEW = 1; // 今風の飾り（ふくらむ低音、やわらかい和音、左右の広がり、太鼓の強弱）。0 にすると、素朴な音だけの版に戻る
+function chipSide(x) { // 左右に振った出口。曲ごとに1つずつ作って使い回す
+  const g = MU.bus; if (!CNEW || !x || !MU.ac.createStereoPanner) return g; const k = x < 0 ? 'sl' : 'sr'; if (!g[k]) { g[k] = MU.ac.createStereoPanner(); g[k].pan.value = x; g[k].connect(g); } return g[k];
+}
+function chipWarm(Q, ch, r, t, bt) { // 素朴な音の下に、うすく敷く
+  const a = MU.ac, bar = Q.b * bt, end = t + bar + .25, k = bar / Q.n.length, kicks = [...Q.n].map((c, j) => c === 'k' ? t + j * k : 0).filter(Boolean);
+  const f = a.createBiquadFilter(), g = a.createGain(); f.type = 'lowpass'; f.frequency.setValueAtTime(650, t); f.frequency.linearRampToValueAtTime(1300, t + bar * .5); f.frequency.linearRampToValueAtTime(650, end); g.gain.value = 0; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + .22); g.gain.setValueAtTime(1, t + bar); g.gain.linearRampToValueAtTime(0, end); f.connect(g);
+  const duck = a.createGain(); for (const q of kicks) { duck.gain.setValueAtTime(.55, q); duck.gain.linearRampToValueAtTime(1, q + Math.min(.24, k * 2)); } g.connect(duck).connect(MU.bus); // どん、と鳴るたびに、和音が少し引く
+  ch.slice(0, 3).forEach((m, j) => { const o = a.createOscillator(), h = a.createGain(), p = a.createStereoPanner?.(); o.type = 'sawtooth'; o.frequency.value = 440 * 2 ** ((m + (m < 52 ? 12 : 0) - 69) / 12); o.detune.value = [-6, 5, 0][j]; h.gain.value = .02; o.connect(h); if (p) { p.pan.value = [-.6, .6, 0][j]; h.connect(p).connect(f); } else h.connect(f); o.start(t); o.stop(end + .02); });
+  for (const [b, x, l] of Q.l) { const o = a.createOscillator(), h = a.createGain(), at = t + b * bt, m = r + x + (r < 36 ? 12 : 0), L = l * bt; o.frequency.value = 440 * 2 ** ((m - 69) / 12); h.gain.value = 0; h.gain.setValueAtTime(0, at); h.gain.linearRampToValueAtTime(.11, at + .012); h.gain.setTargetAtTime(.06, at + .02, .12); h.gain.setTargetAtTime(0, at + L, .05); o.connect(h).connect(MU.bus); o.start(at); o.stop(at + L + .3); }
+  for (const q of kicks) { const o = a.createOscillator(), h = a.createGain(); o.frequency.setValueAtTime(120, q); o.frequency.exponentialRampToValueAtTime(46, q + .09); h.gain.value = 0; h.gain.setValueAtTime(.16, q); h.gain.setTargetAtTime(0, q + .03, .05); o.connect(h).connect(MU.bus); o.start(q); o.stop(q + .3); }
+}
+function chip(d, m, t, len, v, soft = 0, x = 0) { // 音の大きさは、なめらかにせず、段で下げる。d が 0 なら三角の波で、大きさは変わらない
   const a = MU.ac, o = a.createOscillator(), g = a.createGain(), f = 440 * 2 ** ((m - 69) / 12); g.gain.value = 0; o.setPeriodicWave(chipWave(d)); o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .003);
   if (d) { const st = soft ? [.7, .45, .25] : [.8, .65, .55, .45]; st.forEach((q, i) => { const at = t + (soft ? .035 : .07) * (i + 1); if (at < t + len - .01) g.gain.setValueAtTime(v * q, at); }); if (len > .4) for (let s = .25, i = 0; s < len; s += .045, i++) o.frequency.setValueAtTime(f * [1, 1.006, 1, .994][i % 4], t + s); } // 長い音は、少しふるわせる
-  g.gain.setTargetAtTime(0, t + len, .006); o.connect(g).connect(MU.bus); o.start(t); o.stop(t + len + .05);
+  g.gain.setTargetAtTime(0, t + len, .006); o.connect(g).connect(chipSide(x)); o.start(t); o.stop(t + len + .05);
 }
 function chipHit(c, t, v = 1) {
   const a = MU.ac; if (c === 'k') { const o = a.createOscillator(), g = a.createGain(); g.gain.value = 0; o.setPeriodicWave(chipWave(0)); [190, 130, 90, 62, 48].forEach((f, i) => o.frequency.setValueAtTime(f, t + i * .016)); g.gain.setValueAtTime(.2 * v, t); g.gain.setValueAtTime(.1 * v, t + .06); g.gain.setTargetAtTime(0, t + .09, .006); o.connect(g).connect(MU.bus); o.start(t); o.stop(t + .14); }
@@ -68,10 +80,10 @@ function chipHit(c, t, v = 1) {
 }
 function chipBar(Q, n, t, mood) {
   const L = Q.m.length, i = n % L, turn = Math.floor(n / L), up = Q.up || 0, bt = 60 / Q.t, C = Q.c[i], ch = C.n.map(x => C.r + x + up), r = C.r + up - (C.r + up > 47 ? 12 : 0), tone = j => ch[j % ch.length] + 12 * Math.floor(j / ch.length), d = turn % 2 ? (Q.d === .5 ? .25 : .5) : Q.d; // くり返すたびに、旋律の音色が入れかわる
-  for (const [b, l, m] of Q.m[i]) { chip(d, m + up, t + b * bt, l * bt * .88, .085); if (Q.e) chip(.125, m + up, t + (b + Q.e) * bt, l * bt * .6, .026, 1); }
-  (Q.a || []).forEach((j, q, a) => { if (j != null) { const w = Q.b * bt / a.length; chip(.125, tone(j) + (Q.ao || 0), t + q * w, w * .8, q % 4 ? .03 : .038, 1); } });
+  for (const [b, l, m] of Q.m[i]) { chip(d, m + up, t + b * bt, l * bt * .88, .085); if (Q.e) chip(.125, m + up, t + (b + Q.e) * bt, l * bt * .6, .026, 1, .5); }
+  (Q.a || []).forEach((j, q, a) => { if (j != null) { const w = Q.b * bt / a.length; chip(.125, tone(j) + (Q.ao || 0), t + q * w, w * .8, q % 4 ? .03 : .038, 1, q % 2 ? .5 : -.5); } });
   for (const [b, x, l] of Q.l) chip(0, r + x + (r < 36 ? 12 : 0), t + b * bt, l * bt, .13);
-  const k = Q.b * bt / Q.n.length; [...Q.n].forEach((c, j) => { if (c !== '.') chipHit(c, t + j * k); }); if (i % 8 === 7) for (let j = 0; j < 4; j++) chipHit('s', t + (Q.b - 1 + j * .25) * bt, .4 + j * .15); // 8小節の終わりに、たたたた
+  const k = Q.b * bt / Q.n.length; [...Q.n].forEach((c, j) => { if (c !== '.') chipHit(c, t + j * k, CNEW && c === 'h' ? [1, .6, .8, .5][j % 4] : 1); }); if (CNEW) chipWarm(Q, ch, r, t, bt); if (i % 8 === 7) for (let j = 0; j < 4; j++) chipHit('s', t + (Q.b - 1 + j * .25) * bt, .4 + j * .15); // 8小節の終わりに、たたたた
   if (mood) for (let b = 0; b < Q.b; b += .5) { chipHit(b % 1 ? 'h' : 'k', t + b * bt); chip(.25, r + 24, t + b * bt, bt * .2, .03, 1); } // 宝を取ったあとの、急ぎ足
   return Q.b * bt;
 }
@@ -91,17 +103,17 @@ function playBar(k, n, t, mood = 0) { // k番の曲の、n小節目をt秒から
   return Q.b * bt;
 }
 function scene() { // 今、流れる曲
-  if (OP.on) return OP.list[OP.beat]?.m || 'night'; if (MK.on) return MU.k || 'day'; if (S) return S.over ? '' : inHouseF() ? 'long' : CAVEM[ZN(S.depth)]; if (NG.on) return Date.now() - NG.t0 > NLEN * 1e3 ? '' : 'long'; if (WR.rec) return WR.rec; const h = HOUR(), n = h >= 19 || h < 5; if (HM.on) return n ? 'hilln' : 'hill'; return n ? 'night' : h >= 16 ? 'dusk' : 'day';
+  if (OP.on) return OP.list[OP.beat]?.m || 'night'; if (MK.on) return MU.k || 'day'; if (nestOn()) return 'nest'; if (S) return S.over ? '' : inHouseF() ? 'long' : CAVEM[ZN(S.depth)]; if (NG.on) return Date.now() - NG.t0 > NLEN * 1e3 ? '' : 'long'; if (WR.rec) return WR.rec; const h = HOUR(), n = h >= 19 || h < 5; if (HM.on) return n ? 'hilln' : 'hill'; return n ? 'night' : h >= 16 ? 'dusk' : 'day';
 }
 const inHouseF = () => { const f = S && !S.over && F(); return !!f?.house?.on && f.mobs.some(m => m.hs && !m.nap); };
-const moodNow = () => S && inHouseF() ? 1 : NG.on ? Math.min(2, Math.max(0, NG.wave)) : S && S.treasure ? 1 : 0;
+const moodNow = () => nestOn() ? 0 : S && inHouseF() ? 1 : NG.on ? Math.min(2, Math.max(0, NG.wave)) : S && S.treasure ? 1 : 0;
 const AHEAD = 2.5; // 何秒先まで音を予約しておくか。短いと、画面が重くなって次の予約が遅れたときに途切れる
 let wakeAt = 0;
 function wakeAC() { if (!AC || !D.snd || document.hidden || AC.state === 'running' || AC.state === 'closed') return; try { AC.resume().catch(() => {}); } catch (e) {} } // 電話や、ほかのアプリの音で止められたあと、鳴らしなおす
 function musicTick() {
   if (!AC || document.hidden) return; if (!MU.ac) { if (!D.snd || D.nomu) return; muSet(AC); } const now = AC.currentTime, k = D.snd && !D.nomu ? scene() : '';
   if (k !== MU.k) { const o = MU.bus, mix = S && CAVEM.includes(k) && CAVEM.includes(MU.k); if (o) { // mix：階を下りたときは、前の曲の残りと次の曲の始まりを、少し重ねる
-      o.gain.cancelScheduledValues(now); o.gain.setValueAtTime(o.gain.value, now); o.gain.linearRampToValueAtTime(0, now + (mix ? 1.3 : 1.1)); setTimeout(() => { o.disconnect(); o.send.disconnect(); }, 3500); } MU.bus = null; MU.k = k; MU.at = now + (mix ? .4 : o ? .7 : .15); if (k) { MU.bus = muBus(SONGS[k].v, SONGS[k].wet ?? (SONGS[k].chip ? .2 : .5)); if (k === 'long') MU.bar.long = 0; else MU.bar[k] = Math.ceil((MU.bar[k] || 0) / 8) * 8; } } // 同じ場所へ戻ったら、曲の区切りから続ける
+      o.gain.cancelScheduledValues(now); o.gain.setValueAtTime(o.gain.value, now); o.gain.linearRampToValueAtTime(0, now + (k === 'nest' ? .15 : mix ? 1.3 : 1.1)); setTimeout(() => { o.disconnect(); o.send.disconnect(); }, 3500); } MU.bus = null; MU.k = k; MU.at = now + (k === 'nest' ? 1 : mix ? .4 : o ? .7 : .15); if (k) { MU.bus = muBus(SONGS[k].v, SONGS[k].wet ?? (SONGS[k].chip ? .2 : .5)); if (k === 'long' || k === 'nest') MU.bar[k] = 0; else MU.bar[k] = Math.ceil((MU.bar[k] || 0) / 8) * 8; } } // 同じ場所へ戻ったら、曲の区切りから続ける
   if (AC.state !== 'running') { if (Date.now() - wakeAt > 1000) { wakeAt = Date.now(); wakeAC(); } return; } if (!k) return; if (MU.at < now) MU.at = now + .06; while (MU.at < now + AHEAD) { MU.at += playBar(k, MU.bar[k], MU.at, moodNow()); MU.bar[k]++; }
 }
 setInterval(musicTick, 120);

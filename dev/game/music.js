@@ -103,17 +103,17 @@ function playBar(k, n, t, mood = 0) { // k番の曲の、n小節目をt秒から
   return Q.b * bt;
 }
 function scene() { // 今、流れる曲
-  if (OP.on) return OP.list[OP.beat]?.m || 'night'; if (MK.on) return MU.k || 'day'; if (S) return S.over ? '' : inHouseF() ? 'long' : CAVEM[ZN(S.depth)]; if (NG.on) return Date.now() - NG.t0 > NLEN * 1e3 ? '' : 'long'; if (WR.rec) return WR.rec; const h = HOUR(), n = h >= 19 || h < 5; if (HM.on) return n ? 'hilln' : 'hill'; return n ? 'night' : h >= 16 ? 'dusk' : 'day';
+  if (OP.on) return OP.list[OP.beat]?.m || 'night'; if (MK.on) return MU.k || 'day'; if (nestOn()) return 'nest'; if (S) return S.over ? '' : inHouseF() ? 'long' : CAVEM[ZN(S.depth)]; if (NG.on) return Date.now() - NG.t0 > NLEN * 1e3 ? '' : 'long'; if (WR.rec) return WR.rec; const h = HOUR(), n = h >= 19 || h < 5; if (HM.on) return n ? 'hilln' : 'hill'; return n ? 'night' : h >= 16 ? 'dusk' : 'day';
 }
 const inHouseF = () => { const f = S && !S.over && F(); return !!f?.house?.on && f.mobs.some(m => m.hs && !m.nap); };
-const moodNow = () => S && inHouseF() ? 1 : NG.on ? Math.min(2, Math.max(0, NG.wave)) : S && S.treasure ? 1 : 0;
+const moodNow = () => nestOn() ? 0 : S && inHouseF() ? 1 : NG.on ? Math.min(2, Math.max(0, NG.wave)) : S && S.treasure ? 1 : 0;
 const AHEAD = 2.5; // 何秒先まで音を予約しておくか。短いと、画面が重くなって次の予約が遅れたときに途切れる
 let wakeAt = 0;
 function wakeAC() { if (!AC || !D.snd || document.hidden || AC.state === 'running' || AC.state === 'closed') return; try { AC.resume().catch(() => {}); } catch (e) {} } // 電話や、ほかのアプリの音で止められたあと、鳴らしなおす
 function musicTick() {
   if (!AC || document.hidden) return; if (!MU.ac) { if (!D.snd || D.nomu) return; muSet(AC); } const now = AC.currentTime, k = D.snd && !D.nomu ? scene() : '';
   if (k !== MU.k) { const o = MU.bus, mix = S && CAVEM.includes(k) && CAVEM.includes(MU.k); if (o) { // mix：階を下りたときは、前の曲の残りと次の曲の始まりを、少し重ねる
-      o.gain.cancelScheduledValues(now); o.gain.setValueAtTime(o.gain.value, now); o.gain.linearRampToValueAtTime(0, now + (mix ? 1.3 : 1.1)); setTimeout(() => { o.disconnect(); o.send.disconnect(); }, 3500); } MU.bus = null; MU.k = k; MU.at = now + (mix ? .4 : o ? .7 : .15); if (k) { MU.bus = muBus(SONGS[k].v, SONGS[k].wet ?? (SONGS[k].chip ? .2 : .5)); if (k === 'long') MU.bar.long = 0; else MU.bar[k] = Math.ceil((MU.bar[k] || 0) / 8) * 8; } } // 同じ場所へ戻ったら、曲の区切りから続ける
+      o.gain.cancelScheduledValues(now); o.gain.setValueAtTime(o.gain.value, now); o.gain.linearRampToValueAtTime(0, now + (k === 'nest' ? .15 : mix ? 1.3 : 1.1)); setTimeout(() => { o.disconnect(); o.send.disconnect(); }, 3500); } MU.bus = null; MU.k = k; MU.at = now + (k === 'nest' ? 1 : mix ? .4 : o ? .7 : .15); if (k) { MU.bus = muBus(SONGS[k].v, SONGS[k].wet ?? (SONGS[k].chip ? .2 : .5)); if (k === 'long' || k === 'nest') MU.bar[k] = 0; else MU.bar[k] = Math.ceil((MU.bar[k] || 0) / 8) * 8; } } // 同じ場所へ戻ったら、曲の区切りから続ける
   if (AC.state !== 'running') { if (Date.now() - wakeAt > 1000) { wakeAt = Date.now(); wakeAC(); } return; } if (!k) return; if (MU.at < now) MU.at = now + .06; while (MU.at < now + AHEAD) { MU.at += playBar(k, MU.bar[k], MU.at, moodNow()); MU.bar[k]++; }
 }
 setInterval(musicTick, 120);
