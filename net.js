@@ -39,7 +39,7 @@ function bubbleStep(o, x, y, z, dt) { if (!o.bub) return; o.bub.position.set(x, 
 // ----- 自分の様子を送る -----
 function tell(force) {
   if (!NET.room || !D.ava) return; const now = Date.now(); if (!force && now - NET.sent < 100) return; NET.sent = now; if (S) nrOff();
-  const { name, ...v } = D.ava, a = { ...v, lit: D.lit }, msg = { n: name, a, s: S ? S.depth : 0, p: nrSend(), ...(NR.key ? { m: NR.key } : {}), h: HM.on ? HM.page + 1 : 0, e: NET.stamp, w: NET.news, q: errands(), i: D.pid, g: DU.net, l: nightMsg(), c: ptWaiting() }, key = JSON.stringify(msg); if (key === NET.last) return;
+  const { name, ...v } = D.ava, a = { ...v, lit: D.lit }, msg = { n: name, a, s: S ? S.depth : 0, p: nrSend(), ...(NR.key ? { m: NR.key } : {}), h: HM.on ? HM.page + 1 : 0, e: NET.stamp, w: NET.news, q: errands(), i: D.pid, g: DU.net, l: nightMsg(), c: ptWaiting(), r: PT.on ? PT.code : 0 }, key = JSON.stringify(msg); if (key === NET.last) return;
   NET.last = key; NET.room.presence(msg).catch(() => {});
 }
 function stamp(i) { NET.stamp = { i, t: Date.now() }; if (me) talk(me, i); beep(560, .08); beep(760, .1, 'triangle', .08, 760, .08); tell(true); }
@@ -53,7 +53,7 @@ function hear(list) {
     relay(r.q); let o = NET.others.get(q.peer); const name = twName(r.i, cleanName(r.n)) + (q.isMe ? '（別の端末）' : ''), ava = cleanAva(r.a), look = JSON.stringify([name, ava]), s = pickN(r.s, 101, 0);
     if (!o) { o = { name, s, x: 0, z: 0, e: r.e?.t, w: r.w?.t }; NET.others.set(q.peer, o); if (!fresh && !S) say(`${name}が街に来た`, 'good'); }
     if (o.look !== look) { dropBody(o); o.look = look; o.name = name; o.ava = ava; }
-    const h = pickN(r.h, 500, 0), moved = o.h !== h; if (moved) { o.h = h; o.jump = true; } nrHear(o, r, moved); o.seenAt = Math.max(o.seenAt || 0, q.updatedAt); o.pid = idOk(r.i) ? r.i : null; o.du = cleanDuel(r.g); nightHear(o, r.l);
+    const h = pickN(r.h, 500, 0), moved = o.h !== h; if (moved) { o.h = h; o.jump = true; } nrHear(o, r, moved); o.seenAt = Math.max(o.seenAt || 0, q.updatedAt); o.pid = idOk(r.i) ? r.i : null; o.du = cleanDuel(r.g); o.duo = ptCodeOk(r.r) ? r.r : ''; nightHear(o, r.l);
     { const c = Array.isArray(r.c) && ptCodeOk(r.c[0]) && typeof r.c[1] === 'string' ? r.c : null; if (c?.[0] !== o.co?.[0]) { o.co = c; if (c && PT.ok !== false && !S) say(`${name}が、一緒に洞窟へ潜る相棒を待っている`, 'good'); if (!S && $('dive')) V.cave(); } }
     if (o.s !== s) { if (!S) { if (!o.s && s) say(`${name}が洞窟へ潜った`); } if (!s) o.jump = true; o.s = s; }
     if (r.e && Number.isFinite(r.e.t) && r.e.t !== o.e) { o.e = r.e.t; const i = pickN(r.e.i, STAMPS.length, -1); if (i >= 0) { o.say = i; if (!S && !o.s) beep(620, .08, 'sine', .05); } }

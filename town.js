@@ -311,7 +311,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !N
 // ----- はじまり -----
 OP.boot = !window.__notitle; initLights();
 if (D.run?.ps) D.run = Core.co.solo(D.run);
-if (D.run && D.run.v === 1) { $('load').hidden = true; fillOrders(); $('keys').textContent = KEYT[1]; begin(D.run); say('続きから始めます'); if (S.over) finish(); } else town();
+if (D.run && D.run.v === 1) { $('load').hidden = true; fillOrders(); $('keys').textContent = KEYT[1]; begin(Core.co.part(D.run)); say('続きから始めます'); if (S.over) finish(); } else town();
 document.fonts?.ready.then(() => { if (!S && !MK.on && !BM.on) buildTown(); });
 if (OP.boot) opTitle(true); OP.boot = false; connect(); openTown();
 window.__game = { BM, HM, openBuild, toHill, SH, NET, stamp, itemMesh, heroMesh, maker, MK, FOLK, TS, cam, R, get S() { return S; }, act, D, load: loadFloor, get me() { return me; }, get hero() { return hero; }, useNear, near: () => near, build: buildTown, info: () => R.info.render.calls };
