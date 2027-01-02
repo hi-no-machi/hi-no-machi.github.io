@@ -45,7 +45,7 @@ function farAt(t, hill) { // 山なみの置き場所と色。hill は、丘を�
 const farHid = [];
 function farStep(dt, t) { // 描く直前に、毎回よぶ。カメラを少し上へ向けて、遠くが見えるようにする
   const walk = HM.on && !RM && !HM.dark, tall = innerWidth < innerHeight ? .05 : 0, want = RM || HM.dark || NG.on || HM.inside ? 0 : ((HM.on ? .18 : .15) + tall) * (1 - FAR.s * .5); const vz = (me.position.z - FAR.z) / Math.max(dt, .001); FAR.z = me.position.z; FAR.s += ((vz > 1.5 ? 1 : 0) - FAR.s) * Math.min(1, dt); /* 手前へ歩き続けるときは、足もとの先が見えるように、少しずつ戻す */ FAR.tilt += (want - FAR.tilt) * Math.min(1, dt * 2.5); if (FAR.tilt > .001) { cam.rotateX(FAR.tilt); cam.updateMatrixWorld(); }
-  farAt(t, walk); if (walk) for (const o of TS.children) if (o.visible && o.position.z < 30 && o !== FAR.g && o !== HM.group && !o.isLight) { o.visible = false; farHid.push(o); } // 丘の後ろに、街が宙に浮いて見えないように
+  farAt(t, walk); if (walk) for (const o of TS.children) if (o.visible && o.position.z < 42 && o !== FAR.g && o !== HM.group && !o.isLight) { o.visible = false; farHid.push(o); } // 丘の後ろに、街が宙に浮いて見えないように
 }
 function farDone() { for (const o of farHid) o.visible = true; farHid.length = 0; } // 描き終えたら、すぐ戻す
 // ----- 街と丘をつなぐ橋。どちらの端からも伸びて、もやの中へ消える。見た目だけで、歩く範囲は変わらない -----

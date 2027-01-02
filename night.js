@@ -50,7 +50,7 @@ $('sheet').addEventListener('click', e => { const q = e.target.closest('button')
 
 // ----- 夜の街 -----
 const NPL = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-const BZ = [[-10, 1.6], [-5.3, -2.1], [-3.4, -7], [4.5, -6.6], [6.1, -1.5], [5.7, 2.7], [-1.5, 6.9], [-7.7, 6.5]];
+const BZ = [[-9.6, 1.9], [-8.4, -3.2], [-3.9, -6], [8.3, -6.6], [7.6, .9], [2.5, 8.2], [-2.5, 10.6], [-8.7, 12.8]];
 function nightStart(v) {
   if (NG.on || S || DU.on || (D.nlog || []).includes(v.i)) return; sheet(''); if (HM.on) toTown(); forestOff(); if (me.position.z < FZ0) me.position.set(0, 0, FZ0 + 1); runStop(); goal = null; $('nask').hidden = true; NG.ask = null; const el = NEL[D.nel] && (bestOf(D.nel) || D.nel === 'hi') ? D.nel : 'hi';
   Object.assign(NG, { on: true, id: v.i, t0: v.t, by: v.by || '', real: v.i.startsWith('long-'), sh: shadowsOf(v.i), me: [], others: new Map(), el, cap: el === 'mi' ? 5 : 3, ch: 0, lit: 0, hit: 0, cd: {}, dirty: true, st: null, over: 0, look: 0, tk: 0, g: null, said: {} });
@@ -63,9 +63,9 @@ function nightScene() { // 灯台と、かげと、闇に沈んだ街の影
   NG.gm = new T.MeshBasicMaterial({ color: 0x5ff0dc, transparent: true, opacity: 0, depthWrite: false, fog: false }); for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, r = 1.13 + (i % 3) * .1, h = 1.6 + (i * 7 % 5) * .7 + (Math.sin(a) < -.5 ? 3 : 0), x = Math.cos(a) * RX * r, z = CZ + Math.sin(a) * RZ * r, w = .8 + (i * 5 % 4) * .22; const b = add(g, 'box', NG.gm, x, h / 2 - .5, z, w, h, w, 0, i); b.castShadow = false; const c = add(g, i % 4 ? 'cone' : 'ball', NG.gm, x, h - .1, z, w * .82, i % 4 ? 1 : .5, w * .82, 0, i); c.castShadow = false; } g.traverse(o => { if (o.isMesh && (o.material.transparent || o.material.type === 'MeshBasicMaterial')) o.castShadow = o.receiveShadow = false; });
 }
 const nightLogs = () => [NG.me, ...[...NG.others.values()].map(o => o.e)], nightAct = (k, i) => { if (NG.me.length >= NMAX) return; NG.me.push({ k, i, t: +((Date.now() - NG.t0) / 1e3).toFixed(1), e: k === 1 ? NEL[NG.el][2] : 0 }); NG.dirty = true; tell(true); };
-const nightFast = () => NG.on && NG.el === 'yo' ? 1.28 : 1;
-const NRX = 13.2, NRZ = 8.9; // かげが浮かび上がる輪。守る広さは、街が広がっても変えない
-function shadowAt(s, T) { const b = NG.bz[s.b], q = Math.min(1, (T - s.t) / s.w), a = Math.atan2(b.z / NRZ, b.x / NRX) + s.a, x0 = Math.cos(a) * NRX * 1.12, z0 = Math.sin(a) * NRZ * 1.12, e = Math.atan2(z0 - b.z, x0 - b.x), r = s.big ? .95 : .72; const x1 = b.x + Math.cos(e + s.j) * r, z1 = b.z + Math.sin(e + s.j) * r; const u = dashQ(q), v = Math.sin(q * 6.283 + s.j) * .8 * (1 - u); return [x0 + (x1 - x0) * u - Math.sin(e) * v, z0 + (z1 - z0) * u + Math.cos(e) * v, q]; }
+const nightFast = () => NG.on ? NRUN * (NG.el === 'yo' ? 1.28 : 1) : 1;
+const NRX = 14.4, NRZ = 13, NCZ = 3, NRUN = 1.25; // かげが浮かび上がる輪（中心は z が NCZ）。守るのは広場のまわりだけ。街を広げて灯台が離れた分は、みんなの足を速くして、難しさを前と同じにする
+function shadowAt(s, T) { const b = NG.bz[s.b], q = Math.min(1, (T - s.t) / s.w), a = Math.atan2((b.z - NCZ) / NRZ, b.x / NRX) + s.a, x0 = Math.cos(a) * NRX * 1.12, z0 = NCZ + Math.sin(a) * NRZ * 1.12, e = Math.atan2(z0 - b.z, x0 - b.x), r = s.big ? .95 : .72; const x1 = b.x + Math.cos(e + s.j) * r, z1 = b.z + Math.sin(e + s.j) * r; const u = dashQ(q), v = Math.sin(q * 6.283 + s.j) * .8 * (1 - u); return [x0 + (x1 - x0) * u - Math.sin(e) * v, z0 + (z1 - z0) * u + Math.cos(e) * v, q]; }
 function nightStep(dt, t) {
   if (!NG.on) return; if (S) return nightStop(); if (HM.on) { toTown(); return; } if (NG.g.parent !== TS) { free(NG.g); nightScene(); } near = null; const T0 = (Date.now() - NG.t0) / 1e3, T = Math.min(NLEN, T0), p = me.position; if ((NG.tk -= dt) < 0 || NG.dirty) { NG.tk = .3; NG.dirty = false; NG.st = nightSim(NG.sh, nightLogs(), Math.max(0, T)); }
   const st = NG.st, mean = st.lv.reduce((a, b) => a + b, 0) / NB, dawn = Math.max(0, Math.min(1, (T0 - NLEN + 4) / 5)), B = NG.base; NG.look = Math.min(1, NG.look + dt / 3); const k = NG.look * (1 - dawn), mix2 = (a, b) => blend(a, b, k), gl = mean / 100; // 空は、灯台が明るいほど少しだけ青くなる

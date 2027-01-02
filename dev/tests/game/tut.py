@@ -16,7 +16,7 @@ async def new(b,size,tag,touch=True):
     async def to(js): await ev("p=>{me.position.set(p[0],0,p[1]);camT.copy(me.position)}",await ev(js)); await W(700)
     await ev("()=>{D.sky=1}"); await a.fill('#mkname','ルカ'); await a.click('#mkok'); await W(3800); await S(); await a.click('#sheet [data-close]'); await W(900); await S()
     ck(tag+'まずは、ひとまわり',await ev("walkOn()&&!stepAim()&&!document.querySelector('#state .chips')") and '見つけた場所' in await st(),await st()); far=await ev("ST.sg.filter(s=>s.visible).length"); ck(tag+'名札は近くだけ',far<6,far)
-    for k in ('board','mix','cook','build','shelf','home','store','furni'): await to(f"(()=>{{const s=spotsT.find(s=>s.id==='{k}');return [s.x,s.z]}})()")
+    for k in ('board','mix','cook','build','shelf','home','store','furni'): await to(f"(()=>{{const s=spotsT.find(s=>s.id==='{k}');return [s.x,s.z]}})()"); await a.wait_for_function("k=>Object.keys(D.walk.p).length>7||D.walk.p[k]",arg=k,timeout=9000)
     ck(tag+'8か所でひとまわり',await ev("D.walk.ok===1&&!walkOn()&&Object.keys(D.walk.p).length>=8"),await tip()); await S(); await to("[0,2.4]")
     ck(tag+'矢印は右',0.8<await ev("()=>{const q=stepAim(),p=me.position;return Math.atan2(q.x-p.x,p.z-q.z)}")<2.2,await st())
     await to("[PLOT(0).x-.6,PLOT(0).z+.6]"); await a.wait_for_function("$('step').innerText.includes('押そう')",timeout=8000); ck(tag+'畑に着いた','種をまく' in await st(),await st()); await ev("useNear()"); await W(300); await S(); ck(tag+'畑の案内',await a.locator('.tipc').count()==1); await a.click('[data-t=plantall]'); await W(1400); ck(tag+'つなぎ','パン' in await tip(),await tip()); await S()

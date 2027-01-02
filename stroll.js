@@ -1,0 +1,81 @@
+// ===== 歩く楽しさ：小川と石の橋、見晴らし台、木かげの庭、街の木。はじめての人の「見つけた場所」と、地図を押して走る道えらび =====
+// 新しい人だけ D.walk を持つ（p：見つけた場所、c：歩いたあたり、ok：ひとまわりが済んだ印）。D.walk がない人（前から遊んでいる人）には、地図も名札も、今まで通り全部見せる
+const TREES = [[-16.6, 1, 1.2], [-16.5, 6, 1], [-17.3, 10.3, 1.1], [-12.2, 15.6, 1.1], [-14, -5, 1.3], [-10.6, -5.9, 1.1], [14.2, -4.7, 1.2], [14.8, -1.4, 1.3], [18.8, -3.6, 1], [18.1, 6.6, 1.1], [15.5, 12, 1.2], [11, 13.9, 1], [-2.9, 15.5, 0.8], [7.8, 14.1, 0.9], [-21.9, -1.4, 1.2], [-27.3, 3.6, 1.3], [-28, 6.9, 1.2], [-27.7, 17.3, 1.1], [-24, 21.2, 1.3], [-17.9, 23, 1.1], [-12.3, 25.9, 1.2], [-2.9, 27.6, 0.9], [-8.8, 28, 1], [7.9, 27.9, 1], [21, 21.6, 1.2], [25.4, 17.9, 1.1], [28.3, 13.1, 1.2], [28.6, 7.1, 1], [27.2, 3.4, 1.3], [22.2, -1.7, 1.2], [-20.6, 17.3, 0.8], [12.8, 17.9, 0.8], [-27.6, 13.6, 1.2], [-25, 17.2, 1.1], [-16.4, 26.2, 1.2], [-11.1, 27.8, 1], [-7.6, 25, 0.9], [10, 28.1, 1.1], [20.4, 24.2, 1.2], [26.2, 13.1, 1.1], [27, 5.6, 1], [3.9, 7.2, 0.9], [-14.6, 11.2, 1], [-6.6, 8.2, 0.9], [12.4, 10.6, 1], [18.8, 2.6, 1.1], [20, 5.7, 0.9], [-15.6, 4, 1], [3.9, 13.5, 0.8], [11.6, 20.6, 1], [-14.9, 17, 1.1], [-5.5, -6.6, 0.8]]; // x, z, 大きさ
+const ST = { sit: 0, look: 0, z: 1, eye: new T.Vector3(), t: 0, sg: [], fl: [], fly: [] };
+const BROOK = [[-22.4, 10.2], [-18.6, 11.8], [-14, 13.6], [-9.6, 14.3], [-6, 15.4], [-4.2, 17.9], [-3.5, 21], [-4.3, 25], [-4.6, 31.6]], LOOKAT = [-20.8, 21], GARDEN = [17.6, 10];
+const brookL = (() => { const c = new T.CatmullRomCurve3(BROOK.map(([x, z]) => new T.Vector3(x, 0, z))); return c.getSpacedPoints(70); })(), brookD = (x, z) => { let m = 99; for (const p of brookL) m = Math.min(m, Math.hypot(p.x - x, p.z - z)); return m; };
+function ribbon(w, y, m) { // 川の帯
+  const P = [], I = [], N = brookL.length; brookL.forEach((p, i) => { const a = brookL[Math.max(0, i - 1)], b = brookL[Math.min(N - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z), nx = -(b.z - a.z) / l, nz = (b.x - a.x) / l, q = w * (.9 + Math.sin(i * 1.7) * .1); P.push(p.x + nx * q, y, p.z + nz * q, p.x - nx * q, y, p.z - nz * q); if (i) { const k = i * 2; I.push(k - 2, k, k - 1, k - 1, k, k + 1); } });
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); m.side = T.DoubleSide; const o = new T.Mesh(g, m); o.receiveShadow = true; ST.own.push(g); TS.add(o); return o;
+}
+function strollPut(A, wall, night) { // 街を作るときに呼ぶ（out.js）
+  for (const g of ST.own || []) g.dispose(); ST.own = []; ST.sit = ST.look = 0; const lamp = (g, x, y, z) => { add(g, 'ball', glow(0xffd98a), x, y, z, .1); halo(g, 0xffb860, x, y, z, night ? 2 : 1); };
+  // 小川。浅いので、どこでも歩いて渡れる
+  ribbon(.98, .03, mat(0xd9c79a)); ribbon(.66, .042, glow(night ? 0x2f6f9c : 0x6cc6e4)); ST.fl = Array.from({ length: 12 }, (_, i) => { const o = add(TS, 'box', glow(0xd6f5ff, .6), 0, .05, 0, .05, .01, .3); o.castShadow = o.receiveShadow = false; o.u = i / 12; return o; });
+  for (let i = 3; i < brookL.length; i += 5) { const p = brookL[i], k = i % 2 ? 1 : -1; if (Math.hypot(p.x + 3.95, p.z - 18.45) < 2.4 || Math.hypot(p.x + 20.35, p.z - 10.95) < 2) continue; A('rock', i % 3 ? 0xb9b2a4 : 0x9c9484, p.x + k * .78, .07, p.z + .3 * k, .2, .14, .17, 0, i); if (i % 3 === 0) for (let j = 0; j < 3; j++) A('cyl', 0x6f9a4a, p.x - k * .85 + j * .09, .25, p.z + j * .1, .02, .5, .02, 0, 0, (j - 1) * .15); }
+  const bridge = (x, z, r, big) => { const g = grp(), L = big ? 3 : 2.5, c1 = big ? 0xb9b2a4 : 0xa9743f, c2 = big ? 0xa49c8c : 0xb98450; g.position.set(x, 0, z); g.rotation.y = r; TS.add(g); for (let i = 0; i < 8; i++) add(g, 'box', i % 2 ? c1 : c2, 0, .045, -L / 2 + (i + .5) * L / 8, 1.9, .07, L / 8 - .02); // z の向きへ渡る
+    for (const k of [-1, 1]) { for (let i = 0; i < 5; i++) { const u = i / 4 * 2 - 1, h = big ? .5 - u * u * .18 : .4; add(g, 'box', big ? i % 2 ? 0xcfc8ba : 0xb9b2a4 : 0x7a4f32, k * 1.02, h / 2, u * L * .42, big ? .26 : .1, h, big ? L / 5 : .1); } if (!big) add(g, 'box', 0xa9743f, k * 1.02, .42, 0, .1, .07, L * .9); for (const e of [-1, 1]) { const v = e * (L / 2 + .05); if (big) { add(g, 'box', 0x9c9484, k * 1.02, .36, v, .34, .72, .34); lamp(g, k * 1.02, .84, v); } } for (const u of [-1, -.5, 0, .5, 1]) { const a = k * 1.02, b = u * L * .45; wall(x + Math.cos(r) * a + Math.sin(r) * b, z - Math.sin(r) * a + Math.cos(r) * b, .12); } } };
+  bridge(-3.95, 18.45, Math.atan2(3.7, -2.9), true); bridge(-20.35, 10.95, .1, false); sign('石の橋', -3.95, 1.75, 18.1);
+  // 見晴らし台
+  { const [x, z] = LOOKAT, g = grp(); g.position.set(x, 0, z); TS.add(g); for (let i = 0; i < 9; i++) add(g, 'box', i % 2 ? 0xa9743f : 0xb98450, -1.4 + i * .35, .035, 0, .34, .07, 2.6); for (let i = 0; i < 5; i++) { const u = -1.5 + i * .75; add(g, 'box', 0x7a4f32, u, .4, 1.3, .1, .8, .1); wall(x + u, z + 1.3, .2); } for (const k of [-1, 1]) { add(g, 'box', 0x7a4f32, -1.55, .4, k * .5, .1, .8, .1); wall(x - 1.55, z + k * .6, .2); } add(g, 'box', 0xa9743f, 0, .8, 1.3, 3.2, .08, .12); add(g, 'box', 0xa9743f, -1.55, .8, .3, .12, .08, 2.1);
+    add(g, 'cyl', 0x7a4f32, .2, .5, -1, .05, 1, .05); add(g, 'cyl', 0xe0b34a, .2, 1.12, -1.05, .11, .62, .11, Math.PI / 2 - .2); add(g, 'cyl', 0x7a4f32, .2, 1.18, -1.34, .135, .1, .135, Math.PI / 2 - .2); wall(x + .2, z - 1, .15); // 望遠鏡
+    add(g, 'cyl', 0x7a4f32, -1.55, 1.3, 1.3, .05, 2.6, .05); const f = ST.flag = grp(); f.position.set(-1.55, 2.3, 1.3); g.add(f); add(f, 'box', 0xe2603a, .36, 0, 0, .7, .4, .03); lamp(g, 1.5, .98, 1.3); spotsT.push({ id: 'view', x: x + .2, z: z - .1, r: 1.15 }); sign('見晴らし台', x + .2, 1.9, z - 1); }
+  // 木かげの庭
+  { const [x, z] = GARDEN, g = grp(); g.position.set(x, 0, z); TS.add(g); for (let i = 0; i < 3; i++) add(g, 'box', i % 2 ? 0xa9743f : 0xb98450, 0, .36, -.14 + i * .15, 1.7, .06, .13); for (let i = 0; i < 2; i++) add(g, 'box', i ? 0xa9743f : 0xb98450, 0, .62 + i * .2, -.3, 1.7, .15, .05, -.12); for (const k of [-1, 1]) { add(g, 'box', 0x7a4f32, k * .75, .18, 0, .1, .36, .42); wall(x + k * .5, z, .3); } wall(x, z, .3);
+    const B = [-1.9, .8]; add(g, 'cyl', 0xb9b2a4, B[0], .3, B[1], .14, .6, .14); add(g, 'cyl', 0xcfc8ba, B[0], .64, B[1], .42, .12, .42); add(g, 'cyl', glow(night ? 0x2f6f9c : 0x8fdcf2), B[0], .705, B[1], .34, .02, .34); wall(x + B[0], z + B[1], .35); // 小鳥の水場
+    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + .2, r = 2.5 + (i % 3) * .16, u = Math.cos(a) * r, w = Math.sin(a) * r * .85; if (w > .9 && Math.abs(u) < 1.6 || u < -1.4 && w > -.4) continue; add(g, 'cyl', 0x6f9a4a, u, .12, w, .015, .24, .015); add(g, 'ball', [0xf5806a, 0xffd86b, 0xffffff, 0xc79af0][i % 4], u, .27, w, .09, .07, .09); }
+    if (night) lamp(g, -1.2, .5, -.5); spotsT.push({ id: 'rest', x, z: z + .62, r: 1.1 }); sign('木かげの庭', x, 1.9, z - .6); }
+  ST.fly = [[...GARDEN], [GARDEN[0] - 1, GARDEN[1] + 1], [26, 9.4], [25, 9], [-3, 20], [6.6, 8]].map(([x, z], i) => { const o = grp(), c = glow([0xffe08a, 0xffffff, 0xf7a8c4, 0x9fd8ff][i % 4]); o.w = [-1, 1].map(k => { const w = grp(); o.add(w); add(w, 'ball', c, k * .085, 0, 0, .085, .012, .07); return w; }); Object.assign(o, { x, z, ph: i * 2.3 }); o.traverse(m => { m.castShadow = false; }); o.visible = !night; TS.add(o); return o; });
+}
+function trees(wall) { // 街の木。同じ形をまとめて描くので、増やしても軽い
+  const P = { cyl: [], cone: [], ball: [] }; for (const [x, z, s] of TREES) { wall(x, z, .45 * s); const pine = (x * 7 + z * 3 | 0) % 3 === 0, put = (k, c, dx, y, dz, a, b = a, d = a) => P[k].push([c, x + dx * s, y * s, z + dz * s, a * s, b * s, d * s]); put('cyl', 0x7f5636, 0, .4, 0, .13, .9, .13); if (pine) for (const [y, r] of [[1, .75], [1.5, .6], [1.95, .42]]) put('cone', y > 1.4 ? 0x5f9a5a : 0x4f8850, 0, y, 0, r, .85, r); else { put('ball', 0x79aa4a, 0, 1.35, 0, .72, .68, .7); put('ball', 0x8dbd58, -.28, 1.72, .15, .46); put('ball', 0x9acb64, .3, 1.6, .24, .38); } }
+  for (const k in P) { const m = new T.InstancedMesh(G[k], mat(0xffffff), P[k].length); P[k].forEach(([c, x, y, z, a, b, d], i) => { O.rotation.set(0, 0, 0); O.position.set(x, y, z); O.scale.set(a, b, d); O.updateMatrix(); m.setMatrixAt(i, O.matrix); m.setColorAt(i, C.set(c)); }); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; TS.add(m); }
+}
+function woods(g, keep) { // 北の森を、東西へ広げて見せる。歩けるのは、今まで通り小道だけ
+  const s = new T.Mesh(new T.CylinderGeometry(1, 1, 1, 48), mat(0x7ba653)); s.scale.set(31, .6, 18); s.position.set(0, -.335, -14); g.add(keep(s, 1)); const u = add(g, 'cyl', 0x7d5b3e, 0, -1.34, -14, 30.5, 1.4, 17.5); u.castShadow = false;
+  const r = farRnd(41), L = []; for (let i = 0; i < 2600 && L.length < 78; i++) { const x = (r() - .5) * 60, z = -31 + r() * 30, k = .8 + r() * .6; if (Math.hypot(x / 29.6, (z + 14) / 16.6) > 1 || edgeOf(x, z) < 1.1 || Math.hypot(x / 12.6, (z + 19.8) / 13.4) < 1 || L.some(q => Math.hypot(q[0] - x, q[1] - z) < 1.7)) continue; L.push([x, z, k]); }
+  const im = (geo, n, f) => { const m = new T.InstancedMesh(geo, mat(0xffffff), L.length * n); L.forEach(([x, z, k], i) => { for (let j = 0; j < n; j++) { const [y, w, h, c] = f(j); O.rotation.set(0, i + j, 0); O.position.set(x, y * k, z); O.scale.set(w * k, h * k, w * k); O.updateMatrix(); m.setMatrixAt(i * n + j, O.matrix); m.setColorAt(i * n + j, C.set(c).multiplyScalar(.9 + (i * 7 % 10) * .02)); } }); m.frustumCulled = false; g.add(keep(m)); };
+  im(G.cyl, 1, () => [.4, .15, .9, 0x6b4a34]); im(G.cone, 3, j => [[1.25, .98, 1.25, 0x578f4e], [1.95, .76, 1.1, 0x5f9a50], [2.6, .5, .95, 0x6da657]][j]);
+}
+
+// ----- ひと休みと、街を見わたす。歩きだすと、もとに戻る -----
+function stUse(k) { if (NG.on || HM.on || S) return; goal = null; if (k === 'view') { ST.look = ST.look ? 0 : 1; if (ST.look) { me.ang = Math.PI; SFX.floor(); } } else if (ST.sit) ST.sit = 0; else { me.position.set(GARDEN[0], 0, GARDEN[1] + .12); me.ang = 0; ST.sit = 1; beep(392, .12, 'sine', .05); } }
+function stPose(run) { // step(me) のあとに呼ぶ
+  if (run || NG.on || HM.on) { if (ST.sit && run) { me.position.z = GARDEN[1] + .75; } ST.sit = ST.look = 0; } LABEL.view = ST.look ? 'もどる' : '街を見わたす'; LABEL.rest = ST.sit ? '立つ' : 'すわる'; if (ST.sit) { me.legs[0].rotation.x = me.legs[1].rotation.x = -1.35; me.body.position.y = .16; }
+}
+function stEye(p) { ST.eye.set(ST.look ? -2 : p.x, 0, ST.look ? 12 : p.z); return ST.look ? ST.eye : p; }
+const stZoom = tall => ST.look ? (tall ? 3.5 : 2.9) : ST.sit ? .82 : 1;
+function strollStep(dt, t) {
+  if (HM.on) return; const p = me.position; if (!calm) { for (const o of ST.fl) { o.u = (o.u + dt * .035) % 1; const f = o.u * (brookL.length - 2), i = f | 0, a = brookL[i], b = brookL[i + 1], k = f - i, w = Math.sin(i * 2.1 + o.id) * .3; o.position.set(a.x + (b.x - a.x) * k + w, .05, a.z + (b.z - a.z) * k); o.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); } if (ST.flag) ST.flag.rotation.y = Math.sin(t * 1.8) * .25 - .3; }
+  for (const o of ST.fly) if (o.visible && Math.abs(o.x - p.x) + Math.abs(o.z - p.z) < 40) { const a = calm ? o.ph : t * .55 + o.ph, r = 1 + Math.sin(a * .7) * .5; o.position.set(o.x + Math.cos(a) * r, .75 + Math.sin(a * 2.3) * .25, o.z + Math.sin(a * 1.3) * r); o.rotation.y = -a; const f = calm ? .3 : Math.sin(t * 15 + o.ph) * .9; o.w[0].rotation.z = -f; o.w[1].rotation.z = f; }
+  if (me.run !== undefined && !calm && (me.x0 !== p.x || me.z0 !== p.z)) { if ((ST.sp = (ST.sp || 0) + dt) > .22) { ST.sp = 0; if (brookD(p.x, p.z) < .6 && Math.hypot(p.x + 3.95, p.z - 18.45) > 1.5 && Math.hypot(p.x + 20.35, p.z - 10.95) > 1.3) puff(p.x, p.z, 0xd6f5ff, 3, .1); } me.x0 = p.x; me.z0 = p.z; } // 小川に入ると、しぶきが立つ
+  if ((ST.t -= dt) < 0) { ST.t = .2; walkSee(p); }
+}
+
+// ----- 見つけた場所 -----
+const WKN = 14, WKS = 5, WKG = 8, walkD = () => { const w = D.walk; if (!w || typeof w !== 'object') return null; if (!w.p || typeof w.p !== 'object') w.p = {}; if (typeof w.c !== 'string' || w.c.length !== WKN * WKN) w.c = '0'.repeat(WKN * WKN); return w; }; // WKG か所で、ひとまわり
+const fresh = () => !!walkD() && !D.tip.all && !!D.fs && D.fs.length < STEPS.length, walkOn = () => fresh() && !D.walk.ok && !D.fs.length, walkFog = () => !!walkD() && !D.tip.all; // fresh：画面をすっきりさせる間。walkFog：地図に、行った所だけをかく間
+const places = () => [...spotsT.filter(s => MAPP[s.id]).map(s => ({ k: s.id, n: MAPP[s.id][1], x: s.x, z: s.z })), ...MAPN.map(([n, x, z, , gx = x, gz = z]) => ({ k: n, n, x, z, gx, gz }))], seenP = k => !walkFog() || !!D.walk.p[k];
+const cellAt = (x, z) => { const i = Math.floor((x + 35) / WKS), j = Math.floor((z + 35) / WKS); return i < 0 || j < 0 || i >= WKN || j >= WKN ? -1 : j * WKN + i; }, seenC = (x, z) => !walkFog() || D.walk.c[cellAt(x, z)] === '1';
+function walkSee(p) {
+  if (ST.fr !== fresh()) { ST.fr = fresh(); for (const s of ST.sg) s.visible = true; townHud(); } if (ST.fr && !NG.on) for (const s of ST.sg) s.visible = Math.hypot(s.position.x - p.x, s.position.z - p.z) < 6.5; // 名札は、近づくと出る
+  const w = walkD(); if (!w || NG.on || OP.on || MK.on || !D.hello) return; let c = w.c, ch = false; for (let j = 0; j < WKN; j++) for (let i = 0; i < WKN; i++) if (c[j * WKN + i] === '0' && Math.hypot((i + .5) * WKS - 35 - p.x, (j + .5) * WKS - 35 - p.z) < 6.5) { c = c.slice(0, j * WKN + i) + '1' + c.slice(j * WKN + i + 1); ch = true; } w.c = c;
+  const all = places(); for (const q of all) if (!w.p[q.k] && Math.hypot(q.x - p.x, q.z - p.z) < 4.2) { w.p[q.k] = 1; ch = true; if (walkFog() && $('sheet').hidden) { const n = Object.keys(w.p).length; say(`「${q.n.replace(/へ$/, '')}」を見つけた`, 'good'); beep(660, .1, 'sine', .06, 880); if (walkOn() && n >= WKG) { w.ok = 1; earn(SPAY, true); townHud(); tipCard(['街の子ハル', `いろいろ見つけたね！ おだちんに、${SPAY}こはくあげる。つぎは、畑に何か植えてみない？ 左上の札が、道を教えてくれるよ。`]); } } }
+  if (ch) save();
+}
+
+// ----- 地図を押して、そこまで走る -----
+function routeTo(x1, z1) { // 建物をよけて歩ける道。ます目は50cm
+  const H = .5, X0 = -32, Z0 = -25, W2 = 129, H2 = 113, N = W2 * H2, bad = new Uint8Array(N), q = new T.Vector3(), px = i => X0 + (i % W2) * H, pz = i => Z0 + (i / W2 | 0) * H, at = (x, z) => Math.min(H2 - 1, Math.max(0, Math.round((z - Z0) / H))) * W2 + Math.min(W2 - 1, Math.max(0, Math.round((x - X0) / H)));
+  for (let i = 0; i < N; i++) { q.set(px(i), 0, pz(i)); townEdge(q); if (Math.abs(q.x - px(i)) + Math.abs(q.z - pz(i)) > .01) bad[i] = 1; }
+  for (const [x, z, r] of solid) { const m = r + .3; for (let a = Math.ceil((z - m - Z0) / H); a <= (z + m - Z0) / H; a++) for (let b = Math.ceil((x - m - X0) / H); b <= (x + m - X0) / H; b++) if (a >= 0 && b >= 0 && a < H2 && b < W2 && Math.hypot(X0 + b * H - x, Z0 + a * H - z) < m) bad[a * W2 + b] = 1; }
+  const nearest = (x, z, ok) => { let b = -1, d = 1e9; for (let i = 0; i < N; i++) if (ok(i)) { const e = Math.hypot(px(i) - x, pz(i) - z); if (e < d) { d = e; b = i; } } return b; }, s = nearest(me.position.x, me.position.z, i => !bad[i]); if (s < 0) return null;
+  const g = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), B = [[s]]; g[s] = 0; // 今いる所から広げて、行けるますのうち、行き先にいちばん近いますへ
+  for (let k = 0; k < B.length; k++) for (const i of B[k] || []) { if (g[i] < k / 4 - .01) continue; const a = i % W2, b = i / W2 | 0; for (let dz = -1; dz < 2; dz++) for (let dx = -1; dx < 2; dx++) { const u = a + dx, v = b + dz, j = v * W2 + u; if (!dx && !dz || u < 0 || v < 0 || u >= W2 || v >= H2 || bad[j] || dx && dz && (bad[b * W2 + u] || bad[v * W2 + a])) continue; const c = g[i] + (dx && dz ? 1.414 : 1); if (c < g[j] - .001) { g[j] = c; from[j] = i; (B[c * 4 | 0] ||= []).push(j); } } }
+  const l = []; for (let i = nearest(x1, z1, i => g[i] < 1e8); i >= 0; i = from[i]) l.unshift([px(i), pz(i)]);
+  const see = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .2); for (let i = 1; i < n; i++) if (bad[at(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)]) return false; return true; }, out = []; let i = 0; while (i < l.length - 1) { let j = Math.min(l.length - 1, i + 40); while (j > i + 1 && !see(l[i], l[j])) j--; out.push(l[j]); i = j; } return out;
+}
+function runTo(x, z) { const l = routeTo(x, z); if (!l?.length) return false; const [a, b] = l.shift(); goal = { x: a, z: b, path: l, end: [x, z] }; return true; }
+function goalNext() { // 道の次の角へ。つかえたら、1度だけ道をえらび直す。まだ続くなら true
+  if (goal.stuck > .5) { if (goal.re || !goal.end) return false; const e = goal.end; if (!runTo(...e)) return false; goal.re = 1; return true; } if (!goal.path?.length) return false; [goal.x, goal.z] = goal.path.shift(); goal.stuck = 0; return true;
+}

@@ -62,8 +62,8 @@ $('sheet').addEventListener('click', e => { const b = e.target.closest('[data-gv
 
 // ----- はじめの一歩：新しく来た人に、次にすることを1つずつ案内する -----
 const STEPS = [
-  ['畑で、小麦を植える', '街の右側にある畑で「植える」を選びます。2分ほどで育ちます。', () => D.plots.some(Boolean), () => PLOT(0)],
-  ['台所で、まるパンを焼く', '左の台所で、手持ちの小麦2つを使います。', () => D.store.includes('maru') || D.done > 0, () => spotsT.find(s => s.id === 'cook')],
+  ['畑で、小麦を植える', '街の東の畑で「植える」を選びます。2分ほどで育ちます。', () => D.plots.some(Boolean), () => PLOT(0)],
+  ['台所で、まるパンを焼く', '街の西の台所で、手持ちの小麦2つを使います。', () => D.store.includes('maru') || D.done > 0, () => spotsT.find(s => s.id === 'cook')],
   ['掲示板の頼みごとを、1つかなえる', '広場の掲示板を見て、住人に物を届けます。', () => D.done > 0, () => spotsT.find(s => s.id === 'board')],
   ['丘に、自分のテントを張る', '南の門から「みんなの丘」へ行き、案内板で土地を選びます。', () => !!D.home, () => spotsT.find(s => s.id === (HM.on ? 'guide' : 'hill'))],
   ['洞窟を、のぞいてみる', '街の北の、森の奥にあります。森の入口で、ミナが待っています。地下1階で引き返しても大丈夫です。', () => D.rec.dive > 0, () => me.position.z > FZ0 && !GD.on ? folk.find(g => g.who === 'mina')?.position : spotsT.find(s => s.id === 'cave')]
@@ -71,7 +71,7 @@ const STEPS = [
 const stepNow = () => D.fs ? STEPS.findIndex((_, i) => !D.fs.includes(i)) : -1;
 const stepCard = () => { const n = stepNow(); return n < 0 ? '' : `<div class="card fsteps"><b>はじめの一歩</b>${STEPS.map(([a, b], i) => `<p class="${D.fs.includes(i) ? 'ok' : i === n ? 'now' : ''}"><i>${D.fs.includes(i) ? '済' : i + 1}</i><span>${a}${i === n ? `<small>${b}</small>` : ''}</span></p>`).join('')}</div>`; };
 function stepAim() { // 次の一歩の行き先。丘にいるときに街の用事なら、街への出口
-  if (NG.on || HM.dark || RM && !NX.go) return null; if (NX.go) { const g = nxAim(); if (g || NX.go) return g || null; } const n = stepNow(); if (n < 0 || D.tip.all) return null; if (HM.on && (n !== 3 || HM.page === COP)) return spotsT.find(s => s.id === 'back') || null; if (n === 1 && have('wheat') < 2) return PLOT(0); return STEPS[n][3]() || null;
+  if (NG.on || HM.dark || RM && !NX.go) return null; if (NX.go) { const g = nxAim(); if (g || NX.go) return g || null; } const n = stepNow(); if (n < 0 || D.tip.all || walkOn()) return null; if (HM.on && (n !== 3 || HM.page === COP)) return spotsT.find(s => s.id === 'back') || null; if (n === 1 && have('wheat') < 2) return PLOT(0); return STEPS[n][3]() || null;
 }
 const STEPD = { near: ['種をまく', '料理する', '頼みごとを見る', '案内板を見る', '洞窟へ潜る'] };
 function stepText(n, d) { // 近づいたら、押すボタンの名前を教える
@@ -79,8 +79,8 @@ function stepText(n, d) { // 近づいたら、押すボタンの名前を教え
   return d < 2.2 ? `「${w}」を押そう` : `あと${Math.max(1, Math.round(d))}歩くらい`;
 }
 function stepHud() { // 左上の札。行き先があれば矢印、なければ「次は何をしよう？」。押すと、街の人に聞ける（ask.js）
-  const g = NX.go, n = g || D.tip.all ? -1 : stepNow(), b = $('step'), idle = !g && n < 0; b.hidden = !!S; document.body.classList.toggle('hasstep', !S); if (S || !me) return;
-  const q = stepAim(), p = me.position, d = q ? Math.hypot(q.x - p.x, q.z - p.z) : 0, sub = idle ? '押すと、街の人に聞ける' : q ? g ? d < 2.2 ? `「${q.lb}」を押そう` : `あと${Math.max(1, Math.round(d))}歩くらい` : stepText(n, d) : g ? '外へ出たら、案内します' : `はじめの一歩 ${n + 1}/${STEPS.length}`, h = `<svg viewBox="0 0 32 32" aria-hidden="true"${q ? '' : ' hidden'}><path d="M16 2L28 27L16 21L4 27Z"/></svg><span>${idle ? '次は何をしよう？' : g ? g.t : STEPS[n][0]}<small>${sub}</small></span><i aria-hidden="true">？</i>`; if (b.h !== h) { b.h = h; b.innerHTML = h; b.classList.toggle('idle', idle); document.body.style.setProperty('--logy', `${b.offsetTop + b.offsetHeight + 18}px`); }
+  const g = NX.go, wk = !g && walkOn(), n = g || D.tip.all ? -1 : stepNow(), b = $('step'), idle = !g && n < 0; b.hidden = !!S; document.body.classList.toggle('hasstep', !S); if (S || !me) return;
+  const q = stepAim(), p = me.position, d = q ? Math.hypot(q.x - p.x, q.z - p.z) : 0, sub = wk ? `見つけた場所 ${Object.keys(D.walk.p).length}/${WKG}` : idle ? '押すと、街の人に聞ける' : q ? g ? d < 2.2 ? `「${q.lb}」を押そう` : `あと${Math.max(1, Math.round(d))}歩くらい` : stepText(n, d) : g ? '外へ出たら、案内します' : `はじめの一歩 ${n + 1}/${STEPS.length}`, h = `<svg viewBox="0 0 32 32" aria-hidden="true"${q ? '' : ' hidden'}><path d="M16 2L28 27L16 21L4 27Z"/></svg><span>${wk ? '街を、ひとまわり歩いてみる' : idle ? '次は何をしよう？' : g ? g.t : STEPS[n][0]}<small>${sub}</small></span><i aria-hidden="true">？</i>`; if (b.h !== h) { b.h = h; b.innerHTML = h; b.classList.toggle('idle', idle); document.body.style.setProperty('--logy', `${b.offsetTop + b.offsetHeight + 18}px`); }
   if (q) b.firstChild.style.transform = d < 1 ? 'rotate(180deg)' : `rotate(${Math.atan2(q.x - p.x, p.z - q.z)}rad)`;
 }
 $('step').onclick = () => { if (!S && !NG.on && !OP.on && !MK.on && !BM.on && !DU.on && $('sheet').hidden) nxView(); };

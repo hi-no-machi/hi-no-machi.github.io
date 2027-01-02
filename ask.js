@@ -38,12 +38,12 @@ function nxPick() { // 種類ごとに1つ。今ちょうどできることが�
 }
 function nxView() {
   const n = nxStep(), g = NX.go;
-  sheet(`${head('次は何をしよう？')}<p class="how">街のみんなに聞いてみました。どれからでも、気が向いたものだけで大丈夫です。</p>${g ? `<div class="card"><b>今の行き先：${g.t}</b><button data-nx="stop">行くのをやめる</button></div>` : ''}${n >= 0 ? `<div class="card"><b>はじめの一歩 ${n + 1}/${STEPS.length}：${STEPS[n][0]}</b><p>${STEPS[n][1]}</p><button data-nx="step">これにする</button></div>` : ''}<div class="list one">${nxPick().map(x => `<button class="it nxi" data-nx="go" data-i="${x.i}">${ICON(NXT[x.c][1])}<span><small>${NXT[x.c][0]}　${x.who}</small>「${x.s}」<b>${x.t}</b></span></button>`).join('')}</div><div class="row"><button data-nx="more">ほかの話も聞く</button><button data-gv="aim">遊び方を読む</button></div>`);
+  sheet(`${head('次は何をしよう？')}<p class="how">街のみんなに聞いてみました。どれからでも、気が向いたものだけで大丈夫です。</p>${g ? `<div class="card"><b>今の行き先：${g.t}</b><button data-nx="stop">行くのをやめる</button></div>` : ''}${walkOn() ? `<p class="how">今は、街をひとまわりしているところ。歩きながら、気になる場所をのぞくだけでも大丈夫です。</p>` : ''}${n >= 0 ? `<div class="card"><b>はじめの一歩 ${n + 1}/${STEPS.length}：${STEPS[n][0]}</b><p>${STEPS[n][1]}</p><button data-nx="step">これにする</button></div>` : ''}<div class="list one">${nxPick().map(x => `<button class="it nxi" data-nx="go" data-i="${x.i}">${ICON(NXT[x.c][1])}<span><small>${NXT[x.c][0]}　${x.who}</small>「${x.s}」<b>${x.t}</b></span></button>`).join('')}</div><div class="row"><button data-nx="more">ほかの話も聞く</button><button data-gv="aim">遊び方を読む</button></div>`);
 }
 $('sheet').addEventListener('click', e => {
   const q = e.target.closest('[data-nx]')?.dataset; if (!q || S) return; beep(520, .07);
   if (q.nx === 'more') { NX.n++; return nxView(); }
-  NX.go = q.nx === 'go' ? NXI[+q.i] : null; sheet(''); stepHud();
+  NX.go = q.nx === 'go' ? NXI[+q.i] : null; if (q.nx === 'step' && walkOn()) { D.walk.ok = 1; save(); townHud(); } sheet(''); stepHud();
 });
 function nxAim() { // 選んだ行き先。丘と街をまたぐときは、先に出入口へ
   const g = NX.go; if (!g) return null; const hill = g.at === 'lot' || g.at === 'guide', plot = g.at === 'ripe' || g.at === 'empty', spot = id => { const s = spotsT.find(s => s.id === id); return s && { x: s.x, z: s.z, lb: LABEL[id] }; };
