@@ -429,7 +429,7 @@ function altarView() { if (!S || S.over || !F().altar || F().altar.used) return;
 function bag() {
   if (busy || !S || S.over) return; const p = S.p;
   const bg = Object.entries(S.bag || {});
-  sheet(`<div class="h"><h2>持ち物</h2><button class="x" data-close>閉じる</button></div>${Object.keys(D.foe || {}).length ? '<div class="row"><button data-foes>敵の覚え書き</button><button data-rels>落とし物</button></div>' : ''}${bg.length ? `<div class="chips">${bg.map(([k, n]) => `<span>${ICON(k)}${MATS[k]} ${n}</span>`).join('')}</div><p class="how">物資は街まで持ち帰ると使えます。</p>` : ''}${p.inv.length ? `<div class="list">${p.inv.map(i => `<button class="it${p.wep === i.id || p.shd === i.id ? ' on' : ''}" data-item="${i.id}">${ICON(i.k)}<span>${gname(i)}<small>${p.wep === i.id || p.shd === i.id ? '装備中。' : ''}${gstat(i) || (i.b ? '街から持ってきた' : '拾った物')}</small></span></button>`).join('')}</div>` : '<p>何も持っていない。床の道具は、上を歩くと拾える。</p>'}`);
+  sheet(`<div class="h"><h2>持ち物</h2><button class="x" data-close>閉じる</button></div>${S.test ? '<div class="row"><button data-try="end">ためし歩きを終えて、街へ戻る</button></div>' : ''}${Object.keys(D.foe || {}).length ? '<div class="row"><button data-foes>敵の覚え書き</button><button data-rels>落とし物</button></div>' : ''}${bg.length ? `<div class="chips">${bg.map(([k, n]) => `<span>${ICON(k)}${MATS[k]} ${n}</span>`).join('')}</div><p class="how">物資は街まで持ち帰ると使えます。</p>` : ''}${p.inv.length ? `<div class="list">${p.inv.map(i => `<button class="it${p.wep === i.id || p.shd === i.id ? ' on' : ''}" data-item="${i.id}">${ICON(i.k)}<span>${gname(i)}<small>${p.wep === i.id || p.shd === i.id ? '装備中。' : ''}${gstat(i) || (i.b ? '街から持ってきた' : '拾った物')}</small></span></button>`).join('')}</div>` : '<p>何も持っていない。床の道具は、上を歩くと拾える。</p>'}`);
 }
 function itemMenu(id) {
   const p = S.p, i = p.inv.find(o => o.id === id); if (!i) return bag(); const K = ITEMS[i.k];
@@ -456,6 +456,7 @@ const bagList = () => { const e = Object.entries(S.bag || {}); return e.length ?
 const facts = () => `<div class="facts"><span><b>${S.p.lv}</b>レベル</span><span><b>${S.kills}</b>倒した敵</span><span><b>${S.turn}</b>ターン</span><span><b>${S.over.win ? '帰還' : '地下' + S.over.depth}</b>${S.over.win ? '結果' : '階で倒れた'}</span></div>`;
 function finish() {
   const o = S.over, p = S.p; auto = held = null; if (o.lord) return lordEnd();
+  if (S.test) { if (o.win) SFX.win(); else { SFX.lose(); hero.fallen = 1; } sheet(`<h2>${o.win ? 'ためし歩きは、ここまで' : `${o.cause}で倒れた`}</h2><p>ためし歩きなので、拾った物も記録も残りません。街の物も減っていません。</p>${facts()}<button class="big" data-home>街へ戻る</button>`); return overHold(); }
   if (o.win) {
     SFX.win();
     sheet(`<h2>${S.treasure ? `「${S.treasure}」を持ち帰った！` : '無事に街へ帰った'}</h2><p>${S.treasure ? '街のみんなが集まってきた。宝は家の前の台に飾られる。お礼に水晶をもらった。' : '宝はなかったが、命があれば何度でも潜れる。'}持ち物と物資は全部、倉庫に入る。</p>${bagList()}${facts()}<button class="big" data-home>街へ</button>`);
