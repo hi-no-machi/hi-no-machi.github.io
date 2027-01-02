@@ -13,15 +13,16 @@ const D0 = path.join(__dirname, '../../'), OUT = process.argv[2]; if (OUT) fs.mk
   const keys = [...new Set([...at.a, ...at.b])];
   ok('小節の数と拍の数が合う', await p.evaluate(ks => ks.every(k => { const Q = SONGS[k]; return Q.m.length === Q.c.length && Q.c.every(c => c.n && !isNaN(c.r)) && Q.m.every(b => b.every(n => n.every(x => !isNaN(x)) && n[0] + n[1] <= Q.b + .001)); }), keys));
   // 実際より速く計算して、音の大きさを測る。hp は、スマホの小さなスピーカー（低い音が出ない）のつもり
-  const render = (list, sec) => p.evaluate(async ([list, sec, wav]) => {
-    const keep = { ...MU }, a = new OfflineAudioContext(1, sec * 22050, 22050); D.snd = false; muSet(a); let end = 0;
+  const render = (list, sec, old) => p.evaluate(async ([list, sec, wav, old]) => {
+    CNEW = old ? 0 : 1; const T0 = performance.now(), AP = AudioNode.prototype, con = AP.connect; let nodes = 0; AP.connect = function (...x) { nodes++; return con.apply(this, x); };
+    const keep = { ...MU }, a = new OfflineAudioContext(2, sec * 22050, 22050); D.snd = false; muSet(a); let end = 0;
     for (const [k, from, to] of list) { const g = MU.bus = muBus(SONGS[k].v, SONGS[k].wet ?? (SONGS[k].chip ? .2 : .5)); let t = from + .15, n = 0; while (t < to) t += playBar(k, n++, t, 0); }
-    const buf = await a.startRendering(), h = new OfflineAudioContext(1, buf.length, 22050), s = h.createBufferSource(), f = h.createBiquadFilter(); s.buffer = buf; f.type = 'highpass'; f.frequency.value = 350; s.connect(f).connect(h.destination); s.start(); const x = (await h.startRendering()).getChannelData(0); Object.assign(MU, keep); D.snd = true;
-    const w = 11025, lv = []; for (let i = 0; i + w <= x.length; i += w) { let q = 0; for (let j = 0; j < w; j++) q += x[i + j] ** 2; lv.push(10 * Math.log10(q / w + 1e-12)); } let peak = 0; const raw = buf.getChannelData(0); for (const v of raw) peak = Math.max(peak, Math.abs(v)); let q = 0; for (const v of x) q += v * v;
+    AP.connect = con; const R0 = performance.now(), buf = await a.startRendering(), cost = performance.now() - R0, h = new OfflineAudioContext(1, buf.length, 22050), s = h.createBufferSource(), f = h.createBiquadFilter(); s.buffer = buf; f.type = 'highpass'; f.frequency.value = 350; s.connect(f).connect(h.destination); s.start(); const x = (await h.startRendering()).getChannelData(0); Object.assign(MU, keep); D.snd = true;
+    const w = 11025, lv = []; for (let i = 0; i + w <= x.length; i += w) { let q = 0; for (let j = 0; j < w; j++) q += x[i + j] ** 2; lv.push(10 * Math.log10(q / w + 1e-12)); } let peak = 0; const l = buf.getChannelData(0), rr = buf.getChannelData(1), raw = new Float32Array(l.length * 2); l.forEach((v, i) => { raw[i * 2] = v; raw[i * 2 + 1] = rr[i]; }); for (const v of raw) peak = Math.max(peak, Math.abs(v)); let q = 0; for (const v of x) q += v * v;
     let b64 = ''; if (wav) { const i16 = new Int16Array(raw.length); raw.forEach((v, i) => i16[i] = Math.max(-1, Math.min(1, v)) * 32767); const u = new Uint8Array(i16.buffer); for (let i = 0; i < u.length; i += 32768) b64 += String.fromCharCode(...u.subarray(i, i + 32768)); b64 = btoa(b64); }
-    return { all: 10 * Math.log10(q / x.length), min: Math.min(...lv.slice(1)), peak, b64 };
-  }, [list, sec, !!OUT]);
-  const lv = {}; for (const k of keys) { const r = lv[k] = await render([[k, 0, 40]], 40); if (OUT) fs.writeFileSync(`${OUT}/${k}.raw`, Buffer.from(r.b64, 'base64')); console.log('     ', k.padEnd(7), '大きさ', r.all.toFixed(1), ' いちばん静かな0.5秒', r.min.toFixed(1), ' 山', r.peak.toFixed(2)); }
+    return { all: 10 * Math.log10(q / x.length), min: Math.min(...lv.slice(1)), peak, b64, cost, nodes };
+  }, [list, sec, !!OUT, old]);
+  const lv = {}; for (const k of keys) { const r = lv[k] = await render([[k, 0, 40]], 40); const o = await render([[k, 0, 20]], 20, 1); if (OUT) { fs.writeFileSync(`${OUT}/${k}.raw`, Buffer.from(r.b64, 'base64')); fs.writeFileSync(`${OUT}/${k}_old.raw`, Buffer.from(o.b64, 'base64')); } console.log('     ', k.padEnd(7), '大きさ', r.all.toFixed(1), ' いちばん静かな0.5秒', r.min.toFixed(1), ' 山', r.peak.toFixed(2), ` 計算 1秒ぶんに ${(r.cost / 40).toFixed(1)}ms（飾りなし ${(o.cost / 20).toFixed(1)}ms、大きさ ${o.all.toFixed(1)}） つなぎ ${r.nodes / 40 | 0}/秒（${o.nodes / 20 | 0}）`); }
   const v = Object.values(lv).map(r => r.all), m = v.reduce((a, b) => a + b) / v.length; ok('曲どうしの大きさの差が、平均から4デシベル以内', v.every(x => Math.abs(x - m) < 4), m.toFixed(1)); ok('無音になる所がない', Object.values(lv).every(r => r.min > r.all - 26)); ok('音が割れない', Object.values(lv).every(r => r.peak < 1));
   // 本物の流れで、階を変えながら録る
   const sw = await p.evaluate(async () => {
