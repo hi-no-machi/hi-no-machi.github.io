@@ -54,8 +54,8 @@ const COMP = [ // [番号, 名前, 何をするか, 中身 [名前, 見つけた
   ['z2', '自分の灯', '自分の種火で灯せる灯を、ぜんぶ灯す', null, '満ちた灯', [0xffb040, 0xffffff], ['hi', 'ka'], 'もう混ぜる色がない、と思った朝に、もう一色見えた。', () => [Math.min(MINE, ownN()), MINE]],
   ['z3', '石板めぐり', '6枚の石板を、写しではなく、自分の目で読む', () => SKEY.map(d => [`地下${d}階`, D.slabs.includes(d)]), '石読みの灯', [0x8f8672, 0xffe6a0], ['ku', 'ka'], '指でなぞると、書いた人の手の速さがわかる。'],
   ['z4', '武器と盾', '洞窟で拾って、街へ持ち帰る', () => Object.keys(ITEMS).filter(k => ITEMS[k].pow || ITEMS[k].def).map(k => [ITEMS[k].n, D.gz[k], k]), '武具庫の灯', [0x8aa0b8, 0xffd0a0], ['ka', 'ku'], 'いちばん使いこんだ物は、いちばん飾り気がない。'],
-  ['z5', '敵の覚え書き', '洞窟の敵を、ぜんぶ1度は倒す', () => Object.keys(MOBS).map(k => [MOBS[k].n, D.foe?.[k]]), '好敵の灯', [0xd05a5a, 0x5fd0b0], ['yo', 'mi'], '相手のくせを知るほど、きらいではなくなる。'],
-  ['z6', '洞窟の宝', '洞窟と底なしの洞窟の宝を、ぜんぶ持ち帰る', () => Core.TREASURES.map((t, i) => [t, D.tz[t], null, treAt(i)]), '宝守りの灯', [0xffc21a, 0x4a7aff], ['hi', 'mi'], '持ち帰ったのは宝ではなく、置いていった人の時間だった。'],
+  ['z5', '敵の覚え書き', '洞窟の敵を、ぜんぶ1度は倒す', () => Object.keys(MOBS).filter(k => k !== 'nushi').map(k => [MOBS[k].n, D.foe?.[k]]), '好敵の灯', [0xd05a5a, 0x5fd0b0], ['yo', 'mi'], '相手のくせを知るほど、きらいではなくなる。'],
+  ['z6', '洞窟の宝', '洞窟と底なしの洞窟の宝を、ぜんぶ持ち帰る', () => Core.TREASURES.map((t, i) => [t, D.tz[t], null, treAt(i)]), '宝守りの灯', [0xffc21a, 0x4a7aff], ['hi', 'mi'], '持ち帰ったのは宝ではなく、置いていった人の時間だった。', () => { const n = Core.TREASURES.filter(t => D.tz[t]).length; return [Math.min(18, n), 18]; }], // 大主の宝（19こ目）は、おまけ。前に18こで、この頁をうめた人の達成を、減らさない
   ['z7', '家具と帽子', 'トトのよろず屋で集める', () => [...Object.keys(FURN).filter(k => FURN[k][1] > 0).map(k => [FURN[k][0], D.furn?.[k]]), ...Object.keys(HATS).map(k => [HEAD.find(h => h[0] === k)[1], D.hats?.[k]])], '暮らしの灯', [0xff9fb0, 0xfff0d0], ['hi', 'ku'], '帰ると、いつもの場所に、いつもの物がある。'],
   ['z8', '試練', '灯の祠の試練を、ぜんぶ乗りこえる', () => Object.keys(TR).map(k => [TR[k][1], D.lights[`t.${k}`]]), '試し火の灯', [0x4a6aff, 0xff8a4a], ['mi', 'hi'], 'できないと言った日の自分を、少しからかう。'],
   ['z9', '暮らしの腕前', '5つの腕前を、ぜんぶ「名人」まで上げる', () => LIFEK.map(k => [`${LIFE[k].n}　${LTITLE[lifeLv(k) - 1]}`, lifeLv(k) >= 7]), '暮らし上手の灯', [0xb8e07a, 0xffb46a], ['ku', 'hi'], '何でもない日が、いちばん長く燃えている。']

@@ -103,7 +103,7 @@ function warePut(A, wall, house, night) { // 南西の通りの2軒。もとか�
 const WG = { l: [] }; function wareSway(t) { if (!calm) WG.l.forEach((g, i) => { g.rotation.z = Math.sin(t * 1.5 + i * .9) * .12; }); }
 
 // ----- 洞窟の飾り。敵を倒したとき、まれに見つかる。倒した数がたまるほど見つかりやすく、主からは特に出やすい -----
-const WMAX = 3, wDepth = () => S ? S.depth + (S.deep ? 20 : 0) : 0, wPool = (d = wDepth()) => wOf('cave').filter(k => WARE[k].d <= d && (D.furn?.[k] || 0) < WMAX);
+const WMAX = 3, wDepth = () => S ? S.deep ? S.depth + 20 : Math.min(20, S.depth) : 0, wPool = (d = wDepth()) => wOf('cave').filter(k => WARE[k].d <= d && (D.furn?.[k] || 0) < WMAX);
 const wRate = (n, all) => Math.min(.14, .006 + n * .0018) * (all ? .3 : 1);
 function wareDrop(k, boss) {
   const l = wPool(); if (!l.length) return false; const fresh = l.filter(k => !D.furn?.[k]), n = D.wn = (D.wn || 0) + 1; if (Math.random() >= wRate(n, !fresh.length) + (boss || MOBS[k]?.big ? .2 : 0)) return false;

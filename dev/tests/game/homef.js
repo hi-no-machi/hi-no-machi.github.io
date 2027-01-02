@@ -3,8 +3,8 @@ const C=new Function(require('fs').readFileSync('core.js','utf8')+';return Core'
 const F=S=>S.floors[S.depth-1],hs=S=>F(S).items.filter(o=>o.it.k==='homef'),fire=S=>({id:++S.seq,k:'homef'});
 const down=S=>{const f=F(S);f.mobs=[];S.p.x=f.down.x;S.p.y=f.down.y;C.act(S,{a:'stairs'})};
 const step=(S,t)=>{const f=F(S);f.mobs=[];f.traps=[];f.items=f.items.filter(o=>o.x===t.x&&o.y===t.y||o.price);const i=C.DIRS.findIndex(([x,y])=>C.canStep(f,t.x-x,t.y-y,t.x,t.y));S.p.x=t.x-C.DIRS[i][0];S.p.y=t.y-C.DIRS[i][1];return C.act(S,{a:'move',d:i})};
-const FIX=[3,6,13,17];
-for(let g=0;g<150;g++){const deep=g%3===2?1:0,top=deep?40:20;
+const FIX=[3,6,13,17,23,27];
+for(let g=0;g<150;g++){const deep=g%3===2?1:0,top=deep?40:C.LAST;
  { // 拾わずに下りる：決まった階に必ずある。1つの階に2つはない
   const S=C.start(['maru'],{deep});for(let d=1;d<=top;d++){const free=hs(S).filter(o=>!o.price).length,want=deep?d%10===5:FIX.includes(d);ok(free===(want?1:0),`${deep?'底なし':''}${d}階に${free}`);ok(hs(S).length<2,'同じ階に2つ');if(d<top)down(S)}}
  { // 拾ったら、宝でも、祠でも、店でも、もう出ない

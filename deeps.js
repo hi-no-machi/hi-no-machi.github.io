@@ -1,8 +1,8 @@
 // ===== 洞窟の立札：だれが、どこまで深く灯を届けたか。順位の数字は付けない =====
-// 自分の記録は D.rec.deep（20階の洞窟）と D.rec.bot（底なしの洞窟）。下りた時に数えるので、倒れても残る
+// 自分の記録は D.rec.deep（30階の洞窟）と D.rec.bot（底なしの洞窟）。下りた時に数えるので、倒れても残る
 // 街へは、灯の記録と同じ所に lights/dive-{a か b}{階}-{持ち主} の名前で置く。深くなるたびに1つ増え、いちばん深い物だけを見せる
 // この形なら、街のルールを変えなくてよい。前の版の人の画面では、灯の番号ではないので読みとばされる（light() が null）
-const DP = { l: new Map(), got: false, sent: {}, tab: 'a' }, DPK = { a: ['deep', 20, '20階の洞窟'], b: ['bot', 100, '底なしの洞窟'] };
+const DP = { l: new Map(), got: false, sent: {}, tab: 'a' }, DPK = { a: ['deep', 30, '30階の洞窟'], b: ['bot', 100, '底なしの洞窟'] };
 const dpMine = c => num(D.rec[DPK[c][0]], 0, DPK[c][1]);
 function dpSee() { // 洞窟で1手進むたびに呼ばれる
   if (!S || S.test) return; const k = S.deep ? 'bot' : 'deep'; if (S.depth > (D.rec[k] || 0)) { D.rec[k] = S.depth; save(); }
