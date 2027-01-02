@@ -1,6 +1,6 @@
 // ===== ゲームのルール（画面とは切り離してある）=====
 const Core = (() => {
-  const W = 34, H = 26, LAST = 20, HOARD = [3, 10, 20], DEEP = 100, SLABS = [2, 5, 8, 12, 16, 20]; // 宝のある階、石板のある階
+  const W = 34, H = 26, LAST = 20, HOARD = [3, 10, 20], DEEP = 100, NEST = .03, SLABS = [2, 5, 8, 12, 16, 20]; // 宝のある階、石板のある階
   const eff = d => S?.deep ? 2.5 + d * .36 : d < 4 ? d : 3 + (d - 3) * .58, last = () => S?.deep ? DEEP : LAST; // 階の数字を「きびしさ」に直す。深い洞窟は、ゆるやかに長く続く
   const DIRS = [[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
   const at = (x, y) => y * W + x;
@@ -165,6 +165,8 @@ const Core = (() => {
     const e = genD = eff(depth), deep = !!S?.deep, rest = deep && depth % 10 === 0, end = last();
     const t = Array(W * H).fill(0), rm = Array(W * H).fill(-1), cells = [];
     const order = [...Array(9).keys()].sort(() => Math.random() - .5), small = new Set(order.slice(0, 1 + rnd(3)));
+    const nest = depth > 3 && !rest && (deep ? depth % 10 !== 9 : depth < 19 && !HOARD.includes(depth)) && (opt.nest || Math.random() < NEST) ? pick([0, 1, 3, 4, 6, 7]) : -1, inN = c => nest >= 0 && (c === nest || c === nest + 1); // ごくたまにある「ねぐら」。横にならんだ2部屋ぶんを、1つの広い部屋にする
+    if (nest >= 0) { small.delete(nest); small.delete(nest + 1); }
     for (let c = 0; c < 9; c++) {
       const cx = c % 3, cy = (c / 3) | 0, s = small.has(c);
       const w = s ? 1 : 4 + rnd(5), h = s ? 1 : 3 + rnd(4);
@@ -190,22 +192,25 @@ const Core = (() => {
     const edges = [];
     for (let c = 0; c < 9; c++) { if (c % 3 < 2) edges.push([c, c + 1, true]); if (c < 6) edges.push([c, c + 3, false]); }
     const par = [...Array(9).keys()], root = i => par[i] === i ? i : root(par[i]);
-    edges.sort(() => Math.random() - .5).forEach(([a, b, h]) => {
+    edges.sort(() => Math.random() - .5); let doors = 0; if (nest >= 0) edges.sort((a, b) => (inN(a[0]) || inN(a[1])) - (inN(b[0]) || inN(b[1]))); // ねぐらは最後につなぐ。だから、通らなくても必ず下り階段へ行ける
+    edges.forEach(([a, b, h]) => {
+      if (inN(a) || inN(b)) { if (!(inN(a) && inN(b)) && (doors++ < 2 || Math.random() < .3)) join(a, b, h); return; } // 入り口は2つ以上
       if (root(a) !== root(b)) { par[root(a)] = root(b); join(a, b, h); } else if (Math.random() < .3) join(a, b, h);
     });
-    if (depth > 1) cells.forEach((r, c) => { if (r.s || r.w < 6 || r.h < 5 || Math.random() < .4) return; const x0 = r.x + 2, y0 = r.y + 2, w = r.w - 4, h = r.h - 4; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) t[at(x0 + x, y0 + y)] = 3; }); // 部屋のまん中の水たまり。まわりは必ず歩ける
+    if (nest >= 0) { const A = cells[nest], B = cells[nest + 1], cx = nest % 3 * 11, cy = (nest / 3 | 0) * 8, x0 = Math.min(A.x, cx + 3), x1 = Math.max(B.x + B.w - 1, cx + 19), y0 = Math.min(A.y, B.y, cy + 2), y1 = Math.max(A.y + A.h, B.y + B.h, cy + 7) - 1; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { t[at(x, y)] = 1; rm[at(x, y)] = nest; } cells[nest] = cells[nest + 1] = { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, s: false }; }
+    if (depth > 1) cells.forEach((r, c) => { if (inN(c) || r.s || r.w < 6 || r.h < 5 || Math.random() < .4) return; const x0 = r.x + 2, y0 = r.y + 2, w = r.w - 4, h = r.h - 4; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) t[at(x0 + x, y0 + y)] = 3; }); // 部屋のまん中の水たまり。まわりは必ず歩ける
     const f = { t, rm, seen: Array(W * H).fill(0), items: [], mobs: [], traps: [], tre: null, up: null, down: null, spawn: 0 };
     const used = new Set();
     const spot = (not = -1, only = -1) => {
       for (;;) {
         const x = rnd(W), y = rnd(H), i = at(x, y);
-        if (t[i] === 1 && !used.has(i) && rm[i] !== not && (only < 0 || rm[i] === only)) { used.add(i); return { x, y }; }
+        if (t[i] === 1 && !used.has(i) && rm[i] !== not && (only < 0 ? nest < 0 || rm[i] !== nest : rm[i] === only)) { used.add(i); return { x, y }; }
       }
     };
     f.up = spot();
     const start = rm[at(f.up.x, f.up.y)], d = flow(f, f.up);
     let far = -1, best = -1;
-    cells.forEach((r, c) => { if (!r.s && c !== start) { const v = d[at(r.x, r.y)]; if (v > best) { best = v; far = c; } } });
+    cells.forEach((r, c) => { if (!r.s && c !== start && !inN(c)) { const v = d[at(r.x, r.y)]; if (v > best) { best = v; far = c; } } });
     const goal = spot(-1, far);
     if (rest || !deep && HOARD.includes(depth)) f.tre = goal; if (depth < end) f.down = f.tre ? spot(start) : goal; if (rest) { f.calm = 1; f.rest = { ...spot(start), used: 0 }; }
     for (let i = 0; i < (depth < 4 ? 5 : 6); i++) f.items.push({ ...spot(), it: found(randomKind(), e) });
@@ -216,22 +221,32 @@ const Core = (() => {
     if (depth > 3) f.items.push({ ...spot(), it: lot(pick(['wood', 'stone']), e) }); // 深い階ほど、家の材料が多い
     if (depth === 2 && opt.camp) f.camp = { ...spot(start), used: 0 }; // 工務店が建てた休憩所
     // 特別な部屋：同じ階に2つまで
-    const free = cells.map((r, c) => c).filter(c => !cells[c].s && c !== start && c !== far && cells[c].w * cells[c].h >= 16).sort(() => Math.random() - .5), into = c => { for (let n = 0; n < 300; n++) { const r = cells[c], x = r.x + rnd(r.w), y = r.y + rnd(r.h), i = at(x, y); if (t[i] === 1 && !used.has(i)) { used.add(i); return { x, y }; } } return null; };
+    const free = cells.map((r, c) => c).filter(c => !cells[c].s && c !== start && c !== far && !inN(c) && cells[c].w * cells[c].h >= 16).sort(() => Math.random() - .5), into = c => { for (let n = 0; n < 300; n++) { const r = cells[c], x = r.x + rnd(r.w), y = r.y + rnd(r.h), i = at(x, y); if (t[i] === 1 && !used.has(i)) { used.add(i); return { x, y }; } } return null; };
     if (depth > 1 && free.length && (opt.shop || rest || Math.random() < .2)) { const c = free.pop(), k = into(c); f.shop = { c, ...k }; for (let i = 0; i < 5; i++) { const q = into(c); if (!q) break; const it = i ? found(i < 3 ? pick(['whet', 'oil', 'yakuso', 'maru', 'warp', 'fuse', 'brioche']) : randomKind(true), e + 1) : newItem(depth > 3 ? 'homef' : 'brioche'); it.u = 0; if (it.p < 0) it.p = 0; f.items.push({ ...q, it, price: price(it) }); } }
     if (!deep && SLABS.includes(depth)) f.slab = spot(start); // 古い石板
     if (depth > 3 && free.length && (opt.altar || Math.random() < (deep ? .1 : .13))) { const q = into(free.pop()); if (q) f.altar = { ...q, used: 0 }; }
-    if (depth > 2 && !rest && free.length && (opt.house || Math.random() < .13)) { const c = free.pop(); f.house = { c, on: 0 }; for (let i = 0; i < Math.min(8, 4 + (e >> 1)); i++) { const q = into(c); if (q) addMob(f, depth, q, true).hs = 1; } for (let i = 0; i < 6; i++) { const q = into(c); if (q) f.items.push({ ...q, it: found(randomKind(i < 2), e + 1) }); } }
+    if (nest >= 0) { // ねぐらの中身。逃げられなくなる敵（速い、しびれさせる、引きよせる、とても大きい、など）は入れない。入り口のそばには寝かせない
+      f.house = { c: nest, on: 0, big: 1 }; const gate = []; t.forEach((v, i) => { const x = i % W, y = i / W | 0; if (v && rm[i] !== nest && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => rm[at(x + a, y + b)] === nest)) gate.push({ x, y }); });
+      const ks = nestKinds(depth), bed = () => { for (let n = 0; n < 200; n++) { const q = into(nest); if (!q) return null; if (gate.every(g => cheb(g, q) > (n < 120 ? 3 : 1))) return q; used.delete(at(q.x, q.y)); } return null; }, n = Math.min(12, 7 + (e >> 1));
+      for (let i = 0; i < n; i++) { const q = bed(); if (q) addMob(f, depth, q, true, ks[i % ks.length]).hs = 1; }
+      const lay = it => { const q = into(nest); if (q) f.items.push({ ...q, it }); }; for (let i = 0; i < 9; i++) { let k; do k = randomKind(i < 3); while (k === 'homef'); lay(found(k, e + 1)); } for (let i = 0; i < 2; i++) lay({ ...newItem('amb'), n: 20 + rnd(20 + e * 12 | 0) + (e * 6 | 0) }); lay(lot(pick(['wood', 'stone', 'crystal']), e)); // この階にふつうに落ちている道具とは別
+    }
+    if (nest < 0 && depth > 2 && !rest && free.length && (opt.house || Math.random() < .13)) { const c = free.pop(); f.house = { c, on: 0 }; for (let i = 0; i < Math.min(8, 4 + (e >> 1)); i++) { const q = into(c); if (q) addMob(f, depth, q, true).hs = 1; } for (let i = 0; i < 6; i++) { const q = into(c); if (q) f.items.push({ ...q, it: found(randomKind(i < 2), e + 1) }); } }
     for (let i = 0; i < 2 + rnd(3); i++) f.items.push({ ...spot(), it: { ...newItem('amb'), n: 10 + rnd(12 + e * 9 | 0) + (e * 4 | 0) } });
     if (depth > 3 && !rest && Math.random() < Math.min(.5, .28 + e * .02)) { const m = addMob(f, depth, spot(start), true, 'mimic'); m.hide = pick(['whet', 'fuse', 'brioche', 'sword', 'cshield', 'homef']); }
     if (!rest) for (let i = 0; i < Math.min(9, 3 + depth); i++) {
       const p = spot(start), ks = [...(depth < end && !(deep && depth % 10 === 9) && !(S?.one && depth === 3) ? ['pit'] : []), 'sleep', 'warp', 'spike', ...(depth > 2 ? ['rust'] : [])];
       f.traps.push({ ...p, k: pick(ks), on: 0 });
     }
-    if (!rest) for (let i = 0; i < Math.min(8, 3 + depth); i++) addMob(f, depth, spot(start), Math.random() < .45);
+    if (!rest) for (let i = 0; i < (nest < 0 ? Math.min(8, 3 + depth) : 4); i++) addMob(f, depth, spot(start), Math.random() < .45);
     const L = deep && depth % 10 === 9 ? LORDS[depth / 10 | 0] : !deep && depth === 19 ? ['dragon', '火守りの古竜'] : null; if (L) { const q = into(far) || spot(start), m = addMob(f, depth, q, true, L[0]); m.boss = L[1]; if (MORE[m.k]) m.adv = 1; m.hp = m.mhp = Math.round(m.hp * 2.6); m.atk = Math.round(m.atk * 1.15); }
     return f;
   }
   const price = it => { const K = ITEMS[it.k]; return Math.round((K.pow || K.def ? 30 + (K.pow || K.def) * 26 + Math.max(0, it.p || 0) * 40 : { maru: 40, brioche: 90, kinoko: 80, chikara: 90, yakuso: 45, nemuri: 50, warp: 70, hi: 60, whet: 120, oil: 120, moss: 40, fuse: 280, homef: 220 }[it.k] || 60) / 10) * 10; };
+  function nestKinds(depth) { // ねぐらで一緒に眠っている仲間、3種類まで
+    const l = []; for (let n = 0; n < 80 && l.length < 3; n++) { const k = addMob({ mobs: [] }, depth, { x: 0, y: 0 }, true).k, K = { ...MOBS[k], ...(eff(depth) >= 9 ? MORE[k] : 0) }, bad = [K.on, K.on2, K.ray?.[3], K.ray2?.[3]]; if (l.includes(k) || K.big || K.fast || K.spawn || K.drum || K.boom || K.pull || K.phase || K.fixed || K.inv || k === 'flute' || k === 'dragon' || bad.some(q => ['stun', 'conf', 'web', 'bolt', 'ice', 'seal'].includes(q))) continue; l.push(k); }
+    return l.length ? l : ['golem'];
+  }
   function addMob(f, depth, p, nap, kind) {
     const r = Math.random();
     const deep = !!S?.deep, e = eff(depth), z = Math.min(9, (depth - 1) / 10 | 0), pool = l => { const t = l.reduce((a, [, w]) => a + w, 0); let q = r * t; return (l.find(([, w]) => (q -= w) < 0) || l[0])[0]; };
@@ -267,9 +282,10 @@ const Core = (() => {
   const mate = (x, y) => !!S.ps && S.ps.some((q, i) => i !== S.at && !S.gone[i] && q.p.x === x && q.p.y === y); // 2人で潜っているとき、相棒がそこにいるか
   const mobAt = (f, x, y) => f.mobs.find(m => m.x === x && m.y === y);
   function freeSpot(f, away) {
+    const nz = f.house?.big && !f.house.on ? f.house.c : -2; // 眠っているねぐらの中へは、飛ばされない
     for (let n = 0; n < 500; n++) {
       const x = rnd(W), y = rnd(H);
-      if (f.t[at(x, y)] === 1 && !mobAt(f, x, y) && !mate(x, y) && !(S.p.x === x && S.p.y === y) && (!away || (cheb({ x, y }, S.p) > 7 && !visible(f, S.p, x, y)))) return { x, y };
+      if (f.t[at(x, y)] === 1 && f.rm[at(x, y)] !== nz && !mobAt(f, x, y) && !mate(x, y) && !(S.p.x === x && S.p.y === y) && (!away || (cheb({ x, y }, S.p) > 7 && !visible(f, S.p, x, y)))) return { x, y };
     }
     return null;
   }
@@ -423,8 +439,8 @@ const Core = (() => {
   const cut = atk => Math.max(1, Math.round(atk * (.8 + Math.random() * .4) * .945 ** guard() * (S.deep ? 1 : .92))); // 守り1ごとに、約5.5%ずつ軽くなる。20階の洞窟だけ、敵の力を8%ゆるめてある
   function mobTurn(m, dm, step) { // step：速い敵の、2回目の動き。近づくだけで、たたかない
     const f = F(), p = S.p, K = kd(m), d = cheb(m, p);
-    if (m.hide) return; if (m.slp > 0) { m.slp--; return; }
-    if (m.nap) { if (d <= 4 && Math.random() < .3) { m.nap = false; m.al = 8; } return; }
+    if (m.hide) return; if (m.slp > 0) { if (!--m.slp && m.gz) m.gz = 0; return; }
+    if (m.nap) { if (m.hs && f.house?.big && !f.house.on) return;  if (d <= 4 && Math.random() < .3) { m.nap = false; m.al = 8; } return; }
     if (m.bf > 0) m.bf--; if (K.slow && (m.tick = !m.tick)) return;
     const sees = visible(f, m, p.x, p.y);
     if (sees) m.al = 9; else if (m.al > 0) m.al--;
@@ -510,6 +526,10 @@ const Core = (() => {
   }
   function rooms() { // 特別な部屋に入ったときのこと
     const f = F(), p = S.p, r = f.rm[at(p.x, p.y)]; if (S.over) return;
+    if (f.house?.big && !f.house.on && r === f.house.c) { // ねぐら。目をさましても、しばらくは寝ぼけている。そのあいだに逃げるか、拾うか、構えるか
+      f.house.on = 1; ev.push({ t:'alarm', b: 1 }); log('古いものたちの、ねぐらだ！ 起こしてしまった！', 'bad'); log('まだ寝ぼけている。逃げるなら、今のうち！', 'bad'); if (S.ps && awake(1 - S.at)) { if (visible(f, S.ps[1 - S.at].p, p.x, p.y)) ev.push({ t:'alarm', b: 1, w: 1 - S.at }); tellTo(1 - S.at, `${ME2}が、古いものたちのねぐらを起こしてしまった！`, 'bad'); }
+      for (const m of f.mobs) if (m.hs && m.nap) { m.slp = 3 + rnd(4); if (Math.random() < .25) continue; m.nap = false; m.gz = 1; m.al = 12; }
+    }
     if (f.house && !f.house.on && r === f.house.c) { f.house.on = 1; ev.push({ t:'alarm' }); log('しまった！ かげのすみかだ！', 'bad'); f.mobs.forEach(m => { if (m.hs) { m.nap = Math.random() < .35; m.al = 20; } }); }
     if (f.shop && r === f.shop.c !== !!f.shop.in) { f.shop.in = r === f.shop.c; if (f.shop.in) log(f.shop.met ? 'もぐら商人「また来たね。ゆっくり見てって」' : 'もぐら商人「おや、お客さん。洞窟で拾ったこはくで買えるよ。いらない物も買い取るよ」', 'good'); f.shop.met = 1; }
   }
@@ -600,6 +620,7 @@ const Core = (() => {
   function more() { // 2人なので、敵を増やし、食べ物と薬草も少し足す
     const f = F(); if (f.co || !here(0) || !here(1)) return; f.co = 1; const n = Math.round(Math.min(8, 3 + S.depth) * .6);
     for (let i = 0; i < n; i++) { const q = freeSpot(f, true); if (q && !(f.shop && f.rm[at(q.x, q.y)] === f.shop.c)) addMob(f, S.depth, q, Math.random() < .55); }
+    if (f.house?.big) { const c = [...f.rm.keys()].filter(i => f.rm[i] === f.house.c && !mobAt(f, i % W, i / W | 0)), hs = f.mobs.filter(m => m.hs), ks = [...new Set(hs.map(m => m.k))]; for (let i = Math.round(hs.length * .3); i > 0 && c.length && ks.length; i--) { const q = c.splice(rnd(c.length), 1)[0]; addMob(f, S.depth, { x: q % W, y: q / W | 0 }, true, pick(ks)).hs = 1; } }
     for (const k of ['maru', 'yakuso', ...(Math.random() < .5 ? [pick(['maru', 'yakuso', 'hi', 'nemuri'])] : [])]) { const q = freeSpot(f, true); if (q) dropItem(f, q.x, q.y, newItem(k)); }
     f.mobs.forEach(m => { if (m.boss) { m.hp = m.mhp = Math.round(m.mhp * 1.5); } });
   }
