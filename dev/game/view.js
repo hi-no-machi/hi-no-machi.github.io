@@ -443,6 +443,7 @@ $('sheet').addEventListener('click', e => {
     sheet(''); const id = +b.dataset.id;
     if (b.dataset.do === 'throw') { aim = id; $('aimt').textContent = 'どの方向へ投げる？'; $('aim').hidden = false; } else act({ a: b.dataset.do, id, to: +b.dataset.to || undefined });
   }
+  if (b.dataset.pick) overPick(b);
   if (b.dataset.keep) { settle(b.dataset.keep); }
   if (b.dataset.home !== undefined) settle(null);
 });
@@ -457,8 +458,23 @@ function finish() {
     sheet(`<h2>${S.treasure ? `「${S.treasure}」を持ち帰った！` : '無事に街へ帰った'}</h2><p>${S.treasure ? '街のみんなが集まってきた。宝は家の前の台に飾られる。お礼に水晶をもらった。' : '宝はなかったが、命があれば何度でも潜れる。'}持ち物と物資は全部、倉庫に入る。</p>${bagList()}${facts()}<button class="big" data-home>街へ</button>`);
   } else {
     SFX.lose(); hero.fallen = 1; const own = p.inv.filter(i => i.b);
-    sheet(`<h2>${o.cause}で倒れた</h2><p>${S.treasure ? `「${S.treasure}」は地下へ転がり落ちてしまった。` : ''}拾った物と物資は失った。${own.length ? '街から持ってきた物を1つだけ残せる。どれにする？' : '街から持ってきた物は、もう残っていなかった。'}</p>${facts()}${own.length ? `<div class="list">${own.map(i => `<button class="it" data-keep="${i.id}">${ICON(i.k)}<span>${gname(i)}${gstat(i) ? `<small>${gstat(i)}</small>` : ''}</span></button>`).join('')}</div>` : '<button class="big" data-home>街へ戻る</button>'}`);
+    sheet(`<h2>${o.cause}で倒れた</h2><p>${S.treasure ? `「${S.treasure}」は地下へ転がり落ちてしまった。` : ''}拾った物と物資は失った。${own.length ? '街から持ってきた物を1つだけ残せる。' : '街から持ってきた物は、もう残っていなかった。'}</p>${facts()}${own.length ? `<div class="list">${own.map(i => `<button class="it" data-pick="${i.id}">${ICON(i.k)}<span>${gname(i)}${gstat(i) ? `<small>${gstat(i)}</small>` : ''}</span></button>`).join('')}</div><button class="big" data-keep="">どれを残す？</button>` : '<button class="big" data-home>街へ戻る</button>'}`);
+    if (own.length === 1) overPick($('sheet').querySelector('[data-pick]'));
   }
+  overHold();
+}
+// 倒れる直前まで連打しているので、結果の画面は、手が止まるまで押せない。残す物は、選んでから、下のボタンで決める
+let tapN = 0; for (const t of ['pointerdown', 'keydown']) addEventListener(t, e => { if (!e.repeat) tapN++; }, true);
+function overHold() { // 画面が出て1秒たち、最後に押してから0.7秒たったら押せる。重い端末では、押した知らせが遅れて届くので、1回に数える時間は0.1秒まで
+  const l = [...$('sheet').querySelectorAll('[data-pick],[data-keep],[data-home]')]; let all = 0, calm0 = 0, n = tapN, t0 = performance.now(); l.forEach(b => b.disabled = true);
+  const look = () => {
+    if (!l[0]?.isConnected) return; const t = performance.now(), d = Math.min(100, t - t0); t0 = t; all += d; calm0 = n === tapN ? calm0 + d : 0; n = tapN;
+    if (all < 1000 || calm0 < 700) setTimeout(look, 50); else l.forEach(b => b.disabled = b.dataset.keep === '');
+  }; look();
+}
+function overPick(b) {
+  const i = S?.p.inv.find(o => o.id === +b.dataset.pick), k = $('sheet').querySelector('[data-keep]'); if (!i || !k) return;
+  $('sheet').querySelectorAll('[data-pick]').forEach(q => { q.classList.toggle('on', q === b); q.setAttribute('aria-pressed', q === b); }); k.dataset.keep = i.id; k.textContent = `${gname(i)}を残して、街へ戻る`; k.disabled = false;
 }
 D.gear = Array.isArray(D.gear) ? D.gear : []; // プラスや特別な力の付いた武器と盾。何も付いていない物は、ふつうに倉庫へ
 function stow(i) { if (Core.gear(i)) (D.gz ||= {})[i.k] = 1; if (Core.gear(i) && (i.p || i.s?.length)) { D.gear.push({ k: i.k, p: i.p || 0, s: i.s || [] }); D.gear = D.gear.slice(-30); } else D.store.push(i.k); }

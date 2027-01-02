@@ -8,6 +8,10 @@ async def main():
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); errs=[]; bad=[]
     def ck(n,ok,x=''): print('ok ' if ok else 'NG ',n,x,flush=True); ok or bad.append(n)
     rdy=lambda x:x.wait_for_function('typeof musicTick==="function"',timeout=30000)
+    async def leave(x): # 倒れた画面で、残す物を選んで街へ
+      await x.wait_for_selector('[data-keep],[data-home]',timeout=9000)
+      if await x.locator('[data-pick]').count(): await x.locator('[data-pick]').first.click()
+      await x.click('[data-keep],[data-home]')
     async def pg(n):
       c=await b.new_context(viewport={'width':390,'height':780})
       await c.route('**/config.js*',lambda r:r.fulfill(content_type='text/javascript',body="(()=>{const u=sessionStorage.u||=('U'+Math.random().toString(36).slice(2,8));window.FB_CONFIG={apiKey:'x',projectId:'demo',databaseURL:'http://localhost:5555?ns='+u.toLowerCase(),test:u.toLowerCase()}})()"))
@@ -24,13 +28,13 @@ async def main():
     TAG="sc.children.filter(o=>o.isSprite&&o.renderOrder===8).length"; DIVE="()=>{sheet('');V.pk=null;V.cave();document.querySelector('[data-t=dive]').click()}"
     # 2人とも倒れて（または帰って）街へ → それぞれ1人で入り直す。前の相棒の名前が残らないか
     await pair(a,f); await a.evaluate("()=>{S.ps.forEach((q,i)=>{const p=i===PT.seat?S.p:q.p;p.hp=1;p.food=0;p.inv=p.inv.filter(i=>i.k!=='life')});S.vn++;ptSend()}"); await f.wait_for_function('S.p.hp===1'); await f.evaluate("act({a:'wait'})"); await a.wait_for_function('S.ps[1].p.dn===1',timeout=5000); await a.evaluate("act({a:'wait'})")
-    for n,x in (('子',f),('親',a)): await x.click('[data-keep],[data-home]',timeout=9000); await x.wait_for_function('!S'); await x.evaluate(DIVE); await x.wait_for_timeout(700); ck(n+'が1人で入り直すと、前の相棒の名前は出ない',await x.evaluate('!!S&&!S.ps') and await x.evaluate(TAG)==0,await x.evaluate(TAG))
+    for n,x in (('子',f),('親',a)): await leave(x); await x.wait_for_function('!S'); await x.evaluate(DIVE); await x.wait_for_timeout(700); ck(n+'が1人で入り直すと、前の相棒の名前は出ない',await x.evaluate('!!S&&!S.ps') and await x.evaluate(TAG)==0,await x.evaluate(TAG))
     if SHOT: await f.screenshot(path='/tmp/again.png')
     for x in (a,f): await x.evaluate("()=>{S.over={win:true};finish()}"); await x.click('[data-home]'); await x.wait_for_function('!S')
     for who,stay,left in (('来た側',a,f),('呼んだ側',f,a)):
       await pair(a,f); seat=await left.evaluate('PT.seat')
       await a.evaluate("i=>{const p=S.ps[i].p;if(i===PT.seat){S.p.hp=1;S.p.food=0;S.p.inv=S.p.inv.filter(i=>i.k!=='life')}else{p.hp=1;p.food=0;p.inv=p.inv.filter(i=>i.k!=='life')}S.vn++;ptSend()}",seat); await left.wait_for_function('S.p.hp===1'); await left.evaluate("act({a:'wait'})"); await stay.wait_for_function('S.ps[1-PT.seat].p.dn===1',timeout=5000)
-      await left.reload(); await rdy(left); ck(who+'は倒れたあと、開き直すと1人で続き',await left.evaluate('!!S&&!S.ps&&S.p.hp>0')); await left.evaluate(HOME); await left.click('[data-keep],[data-home]'); await left.wait_for_function('!S')
+      await left.reload(); await rdy(left); ck(who+'は倒れたあと、開き直すと1人で続き',await left.evaluate('!!S&&!S.ps&&S.p.hp>0')); await left.evaluate(HOME); await leave(left); await left.wait_for_function('!S')
       await stay.wait_for_timeout(4500); s=await stay.evaluate(SEE); ck(who+'が街に帰ると、相棒の姿と欄が消える',not s['bar'] and not s['tag'],s)
       if SHOT: await stay.screenshot(path=f'/tmp/left{seat}.png')
       n=await stay.evaluate("[S.turn,S.p.inv.length,act({a:'wait'})].slice(0,2)"); await stay.wait_for_timeout(300); ck('残った人は、持ち物そのままで続けられる',await stay.evaluate("S.turn")>n[0] and await stay.evaluate("S.p.inv.length")==n[1] and await stay.evaluate("D.run&&!D.run.ps"))
