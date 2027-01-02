@@ -22,7 +22,7 @@ const FISH = { // n 名前, w 釣れやすさ, p 値段, s 大きさ(cm), c 色,
   lamp: { n: 'さびたランタン', w: 6, p: 8, t: '持ち手が、すりへっている。だれかが、夜どおし持って歩いた物らしい。' }
 };
 const FEE = 30, FEEN = 5; // 1回の料金（こはく）と、釣れる数。売りすぎて安くなった日でも、ならすと損をしない額
-const FULL = 12, HALF = 30, FGIFT = 10, POND = [-16, 7], FSPOT = [-13.15, 6.65], FBOB = [-15.75, 7.05]; // 1日に、ふつうの値段で売れる数、半分の値段になる数。帳面が何種類でお礼が届くか。池と、立つ場所と、うきの場所
+const FULL = 12, HALF = 30, FGIFT = 10, POND = [-23.5, 9], FSPOT = [-20.65, 8.65], FBOB = [-23.25, 9.05]; // 1日に、ふつうの値段で売れる数、半分の値段になる数。帳面が何種類でお礼が届くか。池と、立つ場所と、うきの場所
 const catchOf = k => Object.hasOwn(FISH, k) ? FISH[k] : Object.hasOwn(JUNK, k) ? JUNK[k] : null, fishN = () => Object.keys(FISH).filter(k => fishD().rec[k]).length;
 function fishD() { // 古いデータや、こわれたデータでも動くようにする
   const o = v => v && typeof v === 'object' && !Array.isArray(v); if (!o(D.fish)) D.fish = {}; const f = D.fish; if (!o(f.bag)) f.bag = {}; if (!o(f.rec)) f.rec = {}; if (!Number.isInteger(f.left) || f.left < 0) f.left = 0; return f;
@@ -59,7 +59,7 @@ const fishCv = k => `<canvas width="${PX}" height="${PX}" data-fp="${k}"></canva
 // ----- 釣り堀のお店 -----
 const FS = { on: false, st: '', t: 0, g: null, tank: [], keep: null, k: '', nib: [] }, FKEEP = { type: 'animal', kind: 'tanuki', wear: 'happi', c1: 3, c2: 8, c3: 1, head: 'straw', neck: 'none', back: 'none', eye: 'smile' };
 function fishPut(A, wall, night) { // 街を作るときに呼ぶ（out.js）
-  if (FS.keep) unbake(FS.keep); FS.tank = []; const g = grp(), x = -13.9, z = 3.95; g.position.set(x, 0, z); TS.add(g); wall(x, z, .95);
+  if (FS.keep) unbake(FS.keep); FS.tank = []; const g = grp(), x = -20.9, z = 5.9; g.position.set(x, 0, z); TS.add(g); wall(x, z, .95);
   for (const k of [-1, 1]) for (const q of [-.45, .45]) add(g, 'box', 0x7a4f32, k * .92, .95, q, .1, 1.9, .1); for (let i = 0; i < 8; i++) add(g, 'box', i % 2 ? 0xfff6e6 : 0x4f8fb0, -.91 + i * .26, 1.94, .08, .26, .06, 1.2, .24);
   add(g, 'box', 0xa9743f, 0, .34, .4, 1.9, .62, .3); add(g, 'box', 0xc99a62, 0, .68, .42, 2, .07, .42); for (const k of [-.62, .1]) add(g, 'box', 0x8a5a34, k, .34, .56, .05, .62, .02);
   for (let i = 0; i < 3; i++) limb(g, 0xc9a04a, [-1.08 - i * .08, 0, .3 - i * .12], [-1.2 - i * .1, 1.75, .12 - i * .14], .018); // 貸しざお
@@ -67,7 +67,7 @@ function fishPut(A, wall, night) { // 街を作るときに呼ぶ（out.js）
   const own = Object.keys(FISH).filter(k => fishD().rec[k]); (own.length ? own : ['medaka']).sort(() => Math.random() - .5).slice(0, 3).forEach((k, i) => { const m = fishMesh(k); m.scale.setScalar(.26 / FISH[k].l); m.position.set(.48, .87 + i * .1, .42); g.add(m); FS.tank.push({ m, ph: i * 2.1, y: .87 + i * .1 }); });
   if (night) halo(g, 0xffb860, -.7, 1.45, .6, 1.8); add(g, 'box', glow(night ? 0xffd98a : 0xffeeb8), -.72, 1.45, .56, .16, .22, .16);
   const m = FS.keep = bake(heroMesh(FKEEP)); m.scale.setScalar(1.1); m.position.set(x - .35, 0, z - .1); TS.add(m); sign('釣り堀', x, 2.6, z);
-  spotsT.push({ id: 'fishya', x: -13.05, z: 5.15, r: 1.05 }, { id: 'fish', x: FSPOT[0], z: FSPOT[1], r: 1 }); if (FS.g) TS.add(FS.g); // 釣っている途中で街が作り直されても、続けられる
+  spotsT.push({ id: 'fishya', x: -20.05, z: 7.1, r: 1.05 }, { id: 'fish', x: FSPOT[0], z: FSPOT[1], r: 1 }); if (FS.g) TS.add(FS.g); // 釣っている途中で街が作り直されても、続けられる
 }
 const YF = { tab: 'sell' };
 VS.fishya = () => {

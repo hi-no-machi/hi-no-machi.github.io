@@ -155,7 +155,7 @@ setInterval(() => { if (SH.view !== 'mix' || $('sheet').hidden) return; let end 
 $('book').onclick = () => { if (!S) bookView(); };
 
 // ----- 街の祠と、浮かぶ灯 -----
-const SHRINE = [-3.1, 4.3]; let orbG = null;
+const SHRINE = [-4.6, 4.9]; let orbG = null;
 function shrine(wall) {
   const g = grp(); g.position.set(SHRINE[0], 0, SHRINE[1]); TS.add(g); wall(SHRINE[0], SHRINE[1], .62); const m = mat(0xa9a294, { flatShading: true });
   add(g, 'cyl', 0x8f887b, 0, .06, 0, .85, .12, .85); add(g, 'cyl', 0xb9b2a4, 0, .16, 0, .62, .12, .62); for (let i = 0; i < 5; i++) { const q = i * 1.257 + .3; add(g, 'rock', m, Math.sin(q) * .82, .2, Math.cos(q) * .82, .13, .22, .12); }
