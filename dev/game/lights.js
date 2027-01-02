@@ -93,6 +93,7 @@ let toastQ = [], toastOn = false;
 function toast(l) { toastQ.push(l); if (!toastOn) nextToast(); }
 function nextToast() { const l = toastQ.shift(), b = $('toast'); if (!l) { toastOn = false; b.hidden = true; return; } toastOn = true; b.innerHTML = `${flame(l)}<span><small>新しい灯</small>${l.n}</span>`; b.hidden = false; if (!calm) b.animate([{ transform: 'translate(-50%,-30px)', opacity: 0 }, { transform: 'translate(-50%,0)', opacity: 1 }], { duration: 320, easing: 'ease-out' }); tune([523, 659, 988]); setTimeout(nextToast, 3400); }
 function watchCave(ev) { // 洞窟での出来事から灯を見つける
+  dpSee();
   const at3 = `地下${S.depth}階で`; if (S.depth >= 2) { spark('kinoko', '地下2階に初めて下りた'); if (!S.cv) { S.cv = 1; D.cv = (D.cv || 0) + 1; save(); } } if (S.depth >= 3) spark('deep', '地下3階に初めて下りた'); if (S.bag?.crystal) spark('crystal', `${at3}水晶を拾った`);
   for (const e of ev) { if (e.t === 'die' && MOBS[e.k]) spark(e.k, `${at3}${MOBS[e.k].n}を倒した`); if (e.t === 'used' && (e.k === 'hi' || e.k === 'nemuri')) spark(e.k, `${at3}${ITEMS[e.k].n}を使った`); }
 }
@@ -102,6 +103,7 @@ function watchTown() { const h = new Date().getHours(); if (h >= 19 || h < 5) sp
 SH.lights = new Map();
 function tellTown(id) { const k = id.replaceAll('.', '-'); if (!SH.lights.has(k) && !D.pend.some(q => q.o === 'l' && q.s === k)) { D.pend.push({ i: newId(), o: 'l', s: k }); save(); flush(); } }
 function onLights(s) {
+  dpHear(rows(s)); // 同じ所に、洞窟の立札の記録もある（deeps.js）
   SH.lights = new Map(rows(s).filter(x => light(x.id.replaceAll('-', '.'))).map(x => [x.id, { by: cleanName(x.n), p: String(x.p), t: num(x.t, 0, 1e14) }])); if (s.metadata.fromCache) return;
   D.pend = D.pend.filter(q => q.o !== 'l' || !SH.lights.has(q.s)); save(); if (!SH.told) { SH.told = 1; for (const id of Object.keys(D.lights)) tellTown(id); }
 }

@@ -132,6 +132,7 @@ function buildTown() {
   place('cave', '洞窟', 0, CVZ + 1.9, 1.7, 4.6, 0, CVZ + .6); place('cook', '台所', -6.7, -.7, 1.6, 3.5, -7.6, -2.3); place('build', '工務店', -6.6, 4.3, 1.7, 3.4, -8, 3.3); place('board', openOrders().some(o => enough(ORDERS[o.i][1])) ? '掲示板 ！' : '掲示板', -2, -.8, 1.15, 2.2, -2.3, -1.7); place('mix', '灯の祠', -2.7, 3.4, 1.35, 3.1, SHRINE[0], SHRINE[1]); place('shelf', 'みんなの棚', 1.9, -1.15, 1.15, 2.35, 2.1, -2.2); place('store', 'よろず屋', 1.55, 6.5, 1.15, 2.9, 3.2, 6.2); place('furni', '家具屋', -5, 10.95, 1.2, 2.9, -5.4, 9.2); place('lamp', '灯りの道具屋', -6.85, 15, 1.2, 2.9, -7.6, 13.2); place('hill', 'みんなの丘へ', 0, 16.6, 1.4, 1.7); place('site', 'みんなの現場へ', 3.2, 15.1, 1.2, 2.1, 3.2, 15.9); place('home', '倉庫', 4.8, -2.7, 1.5, 3.4, 5.6, -4.1); if (B.forge) place('forge', '鍛冶場', -4.4, -3.9, 1.3, 2.9, -4.9, -5.3); sign('畑', 8.7, 1.5, 4.7);
   // 噴水
   if (B.fountain) { const g = grp(); g.position.set(0, 0, .3); TS.add(g); wall(0, .3, 1); add(g, 'cyl', 0xb9b2a4, 0, .16, 0, .95, .32, .95); add(g, 'cyl', glow(0x5fc2e8), 0, .3, 0, .82, .06, .82); add(g, 'cyl', 0xcfc8ba, 0, .5, 0, .16, .8, .16); add(g, 'cyl', 0xb9b2a4, 0, .9, 0, .44, .1, .44); add(g, 'cyl', glow(0x7fd6f2), 0, .95, 0, .38, .04, .38); for (const [x, h, a] of [[0, .5, 0], [.09, .3, -.4], [-.09, .3, .4]]) add(g, 'cone', glow(0x9fe6ff), x, .95 + h / 2, 0, .07, h, .07, 0, 0, a); for (let i = 0; i < 8; i++) { const q = i * .785; add(g, 'cap', glow(0xd6f5ff, .7), Math.cos(q) * .52, .6, Math.sin(q) * .52, .018, .16, .018, Math.sin(q) * .5, 0, -Math.cos(q) * .5); } halo(g, 0x7fd8ff, 0, 1.1, 0, night ? 2.8 : 1.4); }
+  place('deeps', '洞窟の立札', DPAT[0], DPAT[1] + .75, 1, 2.4, ...DPAT); dpPut(wall, night);
   // みんなの棚
   { const g = grp(); g.position.set(2.1, 0, -2.2); g.rotation.y = -.25; TS.add(g); wall(1.75, -2.2, .5); wall(2.45, -2.1, .5); for (const [x, z] of [[-.75, -.3], [.75, -.3], [-.75, .3], [.75, .3]]) add(g, 'box', 0x7a4f32, x, .85, z, .09, 1.7, .09); add(g, 'box', 0xa9743f, 0, .5, 0, 1.6, .08, .7); add(g, 'box', 0xc08a52, 0, .27, .33, 1.6, .42, .05); add(g, 'box', 0xa9743f, 0, .98, -.18, 1.6, .06, .32); for (let i = 0; i < 8; i++) add(g, 'box', i % 2 ? 0xfff6e6 : 0x3f8f88, -.77 + i * .22, 1.72, .06, .22, .06, 1.05, .28); SH.shelf.filter(x => !x.w && !x.shop).slice(0, 10).forEach((x, i) => { const o = itemMesh(x.k); o.position.set(-.58 + (i % 5) * .29, i < 5 ? .55 : 1.02, i < 5 ? .08 : -.18); o.scale.setScalar(.8); g.add(o); }); }
   outskirts(A, wall, house, night); warePut(A, wall, house, night); hurtPut(); shrine(wall); pairStones(); dropsPut();
@@ -173,7 +174,7 @@ function findNear() {
   if (!b) for (const o of NET.others.values()) if (o.g?.visible) { const d = Math.hypot(o.g.position.x - p.x, o.g.position.z - p.z); if (d < 1.4 && d < bd) { bd = d; b = { t: 'hi', o }; } }
   return b;
 }
-const LABEL = { chum: 'なでる', chumw: '声をかける', rpal: '友達の名札を見る', furni: '家具屋に入る', lamp: '灯りの道具屋に入る', fish: '釣りをする', fishya: '釣り堀を見る', walk: '話す', site: 'みんなの現場へ', co: '現場を見る', store: 'よろず屋に入る', stall: 'お店を見る', up: '地上へ出る', hill: 'みんなの丘へ', back: '街へ戻る', guide: '案内板を見る', lot: '建てる', visit: '家の様子', orn: 'よく見る', case: 'ケースを開ける', hi: 'あいさつ', cave: '洞窟へ潜る', cook: '料理する', build: '工務店に入る', board: '頼みごとを見る', home: '倉庫を開く', mix: '灯の祠を開く', shelf: '棚を見る', forge: '武器を作る' };
+const LABEL = { deeps: '立札を読む', chum: 'なでる', chumw: '声をかける', rpal: '友達の名札を見る', furni: '家具屋に入る', lamp: '灯りの道具屋に入る', fish: '釣りをする', fishya: '釣り堀を見る', walk: '話す', site: 'みんなの現場へ', co: '現場を見る', store: 'よろず屋に入る', stall: 'お店を見る', up: '地上へ出る', hill: 'みんなの丘へ', back: '街へ戻る', guide: '案内板を見る', lot: '建てる', visit: '家の様子', orn: 'よく見る', case: 'ケースを開ける', hi: 'あいさつ', cave: '洞窟へ潜る', cook: '料理する', build: '工務店に入る', board: '頼みごとを見る', home: '倉庫を開く', mix: '灯の祠を開く', shelf: '棚を見る', forge: '武器を作る' };
 const STK = { on: false, x: 0, y: 0, run: false }, RUNP = 1.75; let shiftOn = false; for (const n of ['keydown', 'keyup']) addEventListener(n, e => { shiftOn = e.shiftKey; }); addEventListener('blur', () => { shiftOn = false; });
 function townFrame(dt, t) {
   if (MK.on) return makerFrame(dt, t);
@@ -280,7 +281,7 @@ function town(from) { // 街を開く
   if (PT.on) ptEnd(); S = null; D.run = null; fillOrders(); if (me && from === 'cave') { me.position.set(0, 0, CVZ + 3.4); GD.on = 0; }
   sheet(''); document.body.classList.add('intown'); $('hud').hidden = false; $('load').hidden = true; $('view').getAnimations().forEach(a => a.cancel()); skin(DEPTHS[0]); document.documentElement.style.setProperty('--vig', .12);
   logs.length = 0; $('log').replaceChildren(); $('keys').textContent = KEYT[0]; padC('調べる'); buildTown(); camT.copy(me.position); townFrame.n = openOrders().length; save(); townHud();
-  if (from === 'cave') say('街へ戻ってきた'); const r = Array.from({ length: plotN() }, (_, i) => D.plots[i]).filter(p => p && grown(p) >= 1).length; if (r) say(`畑で作物が${r}つ、収穫を待っている`, 'good');
+  if (from === 'cave') { say('街へ戻ってきた'); dpSend(); } const r = Array.from({ length: plotN() }, (_, i) => D.plots[i]).filter(p => p && grown(p) >= 1).length; if (r) say(`畑で作物が${r}つ、収穫を待っている`, 'good');
   if (OP.boot) return; if (!D.ava) maker(true); else hello();
 }
 function hello() {
