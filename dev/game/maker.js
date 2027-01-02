@@ -33,10 +33,10 @@ function drawTabs() {
 function randomA() { const p = l => l[Math.floor(Math.random() * l.length)][0], n = l => Math.floor(Math.random() * l.length); let c1 = n(COLORS), c2 = n(COLORS); if (c1 === c2) c2 = (c1 + 3) % COLORS.length; return { name: MK.a.name, type: Math.random() < .5 ? 'human' : 'animal', skin: n(SKINS), hair: p(HAIRS), hairc: n(HAIRC), kind: p(Object.entries(KINDS)), fur: Math.floor(Math.random() * 3), eye: p(EYEF), eyec: n(EYES), wear: p(WEAR), c1, c2, c3: n(COLORS), head: p(ownL(HEAD)), glass: Math.random() < .6 ? 'none' : p(ownL(GLASS)), neck: p(ownL(NECK)), back: p(ownL(BACK)) }; }
 function maker(first) { // first: はじめて遊ぶとき
   sheet(''); Object.assign(MK, { on: true, first: !!first, tab: 'body', spin: .35 }); MK.a = { ...AVA0, ...(D.ava || D.draft || { ...AVA0, name: '' }) };
-  $('hud').hidden = true; $('maker').hidden = false; $('mkh').textContent = first ? 'あなたの姿を決めよう' : '着替え'; $('mkcancel').hidden = !!first; $('mkok').textContent = first ? 'この姿で始める' : 'これにする'; $('mkname').value = MK.a.name; wearNow(); drawTabs(); $('mkopts').scrollTop = 0;
+  $('hud').hidden = true; $('maker').hidden = false; $('mkh').textContent = first ? 'あなたの姿を決めよう' : '着替え'; $('mkcancel').hidden = !!first; $('mkok').textContent = first ? 'この姿で始める' : 'これにする'; $('mkname').value = MK.a.name; wearNow(); drawTabs(); $('mkopts').scrollTop = 0; nmShow();
 }
 function closeMaker(ok) {
-  if (ok) { MK.a.name = $('mkname').value.trim().slice(0, 8) || AVA0.name; D.ava = { ...MK.a }; SFX.lv(); } D.draft = null; save(); MK.on = false; MK.job++; $('maker').hidden = true; $('hud').hidden = false; buildTown(); townHud(); if (ok) { puff(me.position.x, me.position.z, 0xffd75e, 14, 1); if (!MK.first) say('着替えた'); tell(true); } hello();
+  const old = D.ava?.name; if (ok) { const n = nmPick(); if (!n) return; MK.a.name = n; D.ava = { ...MK.a }; SFX.lv(); } D.draft = null; save(); MK.on = false; MK.job++; $('maker').hidden = true; $('hud').hidden = false; buildTown(); townHud(); if (ok) { if (old && old !== D.ava.name) nmSpread(old); puff(me.position.x, me.position.z, 0xffd75e, 14, 1); if (!MK.first) say('着替えた'); tell(true); } hello();
 }
 function makerFrame(dt, t) {
   const g = MK.g, wide = innerWidth >= 760; MK.hop = Math.max(0, (MK.hop || 0) - dt * 3.2); if (!MK.drag && !calm) MK.spin += Math.sin(t * .5) * dt * .12; g.rotation.y = MK.spin; g.body.position.y = Math.sin(MK.hop * Math.PI) * .13; g.body.scale.y = 1 + Math.sin(t * 2.6) * .014;
@@ -49,7 +49,7 @@ $('maker').addEventListener('click', e => {
   if (b.id === 'mkrand') { MK.a = randomA(); MK.spin = .35; tune([440, 660]); wearNow(); drawTabs(); }
   if (b.id === 'mkok') closeMaker(true); if (b.id === 'mkcancel') closeMaker(false);
 });
-$('mkname').addEventListener('input', () => { MK.a.name = $('mkname').value; D.draft = MK.a; save(); });
+$('mkname').addEventListener('input', () => { MK.a.name = $('mkname').value; D.draft = MK.a; save(); nmShow(); });
 $('view').addEventListener('pointerdown', e => { if (MK.on) { MK.drag = [e.clientX, MK.spin]; $('view').setPointerCapture(e.pointerId); } });
 $('view').addEventListener('pointermove', e => { if (MK.on && MK.drag) MK.spin = MK.drag[1] + (e.clientX - MK.drag[0]) * .012; });
 for (const t of ['pointerup', 'pointercancel']) $('view').addEventListener(t, () => { MK.drag = null; });

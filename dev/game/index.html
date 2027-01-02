@@ -125,7 +125,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 #maker h2{padding:16px 18px 0;font-size:clamp(22px,6vw,32px);color:#26302c}
 #maker section{pointer-events:auto;height:58%;background:#3f4a42;border-radius:24px 24px 0 0;padding:14px 14px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
 #mkname{flex:1;font:700 16px/1 inherit;font-family:inherit;min-height:44px;border:0;border-radius:14px;padding:0 14px;background:#fff6e6;color:#26302c;user-select:text;-webkit-user-select:text;touch-action:auto}
-#maker .r{display:flex;gap:8px;align-items:center}#maker label{font-weight:700}
+#mknm{color:#ffcf9a;font-size:14px;font-weight:700;margin:0}#mknm[hidden]{display:none}#maker .r{display:flex;gap:8px;align-items:center}#maker label{font-weight:700}
 #mktabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#mktabs button{background:#26302c}#mktabs .on{background:#fbe9c8;color:#3f4a42}
 #mkopts{flex:1;overflow-y:auto;touch-action:pan-y;padding:0 2px}#mkopts h3{font-size:15px;margin:8px 0 6px;color:#e6dcc6}
 .list.ware canvas{width:64px;height:64px;flex:none;border-radius:12px;background:#3d5a55}.list.ware{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}.pics .wgot{opacity:1;color:var(--ink)}.rel canvas{width:220px;height:220px;border-radius:24px;box-shadow:0 0 34px #5fffd855}.rel button{width:100%}.pics .relno{color:#c8d4cc;font-size:12px;min-height:112px;align-content:center;opacity:.75}.relno i{font-style:normal;font-size:26px}
@@ -136,6 +136,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 </style>
 <div id="maker" hidden><h2 id="mkh"></h2><section>
 <div class="r"><label for="mkname">名前</label><input id="mkname" maxlength="8" placeholder="8文字まで" autocomplete="off"><button id="mkrand">おまかせ</button></div>
+<p id="mknm" role="status" hidden>その名前の人は、もう街にいます。別の名前にしてください。</p>
 <div id="mktabs"></div><div id="mkopts"></div>
 <div class="r"><button id="mkcancel">やめる</button><button id="mkok"></button></div></section></div>
 <style>
@@ -207,6 +208,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 <script src="near.js"></script>
 <script src="net.js"></script>
 <script src="duel.js"></script>
+<script src="names.js"></script>
 <script src="trial.js"></script>
 <script src="eco.js"></script>
 <script src="night.js"></script>

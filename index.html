@@ -136,7 +136,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 #maker h2{padding:16px 18px 0;font-size:clamp(22px,6vw,32px);color:#26302c}
 #maker section{pointer-events:auto;height:58%;background:#3f4a42;border-radius:24px 24px 0 0;padding:14px 14px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
 #mkname{flex:1;font:700 16px/1 inherit;font-family:inherit;min-height:44px;border:0;border-radius:14px;padding:0 14px;background:#fff6e6;color:#26302c;user-select:text;-webkit-user-select:text;touch-action:auto}
-#maker .r{display:flex;gap:8px;align-items:center}#maker label{font-weight:700}
+#mknm{color:#ffcf9a;font-size:14px;font-weight:700;margin:0}#mknm[hidden]{display:none}#maker .r{display:flex;gap:8px;align-items:center}#maker label{font-weight:700}
 #mktabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#mktabs button{background:#26302c}#mktabs .on{background:#fbe9c8;color:#3f4a42}
 #mkopts{flex:1;overflow-y:auto;touch-action:pan-y;padding:0 2px}#mkopts h3{font-size:15px;margin:8px 0 6px;color:#e6dcc6}
 .list.ware canvas{width:64px;height:64px;flex:none;border-radius:12px;background:#3d5a55}.list.ware{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}.pics .wgot{opacity:1;color:var(--ink)}.rel canvas{width:220px;height:220px;border-radius:24px;box-shadow:0 0 34px #5fffd855}.rel button{width:100%}.pics .relno{color:#c8d4cc;font-size:12px;min-height:112px;align-content:center;opacity:.75}.relno i{font-style:normal;font-size:26px}
@@ -147,6 +147,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 </style>
 <div id="maker" hidden><h2 id="mkh"></h2><section>
 <div class="r"><label for="mkname">名前</label><input id="mkname" maxlength="8" placeholder="8文字まで" autocomplete="off"><button id="mkrand">おまかせ</button></div>
+<p id="mknm" role="status" hidden>その名前の人は、もう街にいます。別の名前にしてください。</p>
 <div id="mktabs"></div><div id="mkopts"></div>
 <div class="r"><button id="mkcancel">やめる</button><button id="mkok"></button></div></section></div>
 <style>
@@ -202,15 +203,15 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
 <div id="op" hidden></div>
 <div id="sheet" hidden><div></div></div>
 
-<script src="usage.js?v=56"></script>
-<script src="lib/three.min.js?v=56"></script>
-<script src="lib/firebase-app-compat.js?v=56"></script>
-<script src="lib/firebase-auth-compat.js?v=56"></script>
-<script src="lib/firebase-database-compat.js?v=56"></script>
-<script src="config.js?v=56"></script>
-<script src="fb.js?v=56"></script>
-<script>window.GAME_V = "56";window.GAME_FILES = ["core.js?v=56", "view.js?v=56", "guard.js?v=56", "chars.js?v=56", "maker.js?v=56", "shared.js?v=56", "lights.js?v=56", "home.js?v=56", "feel.js?v=56", "build.js?v=56", "order.js?v=56", "shop.js?v=56", "near.js?v=56", "net.js?v=56", "duel.js?v=56", "trial.js?v=56", "eco.js?v=56", "night.js?v=56", "out.js?v=56", "hurt.js?v=56", "co.js?v=56", "move.js?v=56", "lore.js?v=56", "life.js?v=56", "foes.js?v=56", "pals.js?v=56", "palmore.js?v=56", "relics.js?v=56", "neighbors.js?v=56", "opening.js?v=56", "gift.js?v=56", "tips.js?v=56", "forest.js?v=56", "far.js?v=56", "map.js?v=56", "fish.js?v=56", "gather.js?v=56", "pair.js?v=56", "ask.js?v=56", "wares.js?v=56", "chum.js?v=56", "town.js?v=56", "room.js?v=56", "look.js?v=56", "music.js?v=56"];</script>
-<script src="inapp.js?v=56"></script>
-<script src="boot.js?v=56"></script>
+<script src="usage.js?v=57"></script>
+<script src="lib/three.min.js?v=57"></script>
+<script src="lib/firebase-app-compat.js?v=57"></script>
+<script src="lib/firebase-auth-compat.js?v=57"></script>
+<script src="lib/firebase-database-compat.js?v=57"></script>
+<script src="config.js?v=57"></script>
+<script src="fb.js?v=57"></script>
+<script>window.GAME_V = "57";window.GAME_FILES = ["core.js?v=57", "view.js?v=57", "guard.js?v=57", "chars.js?v=57", "maker.js?v=57", "shared.js?v=57", "lights.js?v=57", "home.js?v=57", "feel.js?v=57", "build.js?v=57", "order.js?v=57", "shop.js?v=57", "near.js?v=57", "net.js?v=57", "duel.js?v=57", "names.js?v=57", "trial.js?v=57", "eco.js?v=57", "night.js?v=57", "out.js?v=57", "hurt.js?v=57", "co.js?v=57", "move.js?v=57", "lore.js?v=57", "life.js?v=57", "foes.js?v=57", "pals.js?v=57", "palmore.js?v=57", "relics.js?v=57", "neighbors.js?v=57", "opening.js?v=57", "gift.js?v=57", "tips.js?v=57", "forest.js?v=57", "far.js?v=57", "map.js?v=57", "fish.js?v=57", "gather.js?v=57", "pair.js?v=57", "ask.js?v=57", "wares.js?v=57", "chum.js?v=57", "town.js?v=57", "room.js?v=57", "look.js?v=57", "music.js?v=57"];</script>
+<script src="inapp.js?v=57"></script>
+<script src="boot.js?v=57"></script>
 </body>
 </html>
